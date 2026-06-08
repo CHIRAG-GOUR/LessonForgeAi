@@ -26,7 +26,7 @@ export default function Sidebar() {
   const navContent = (
     <>
       <div className="p-6 pb-2">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col items-center justify-center text-center gap-2">
           <img src="/logo-main-cut.png" alt="LessonForge" className="w-[100px] object-contain drop-shadow-md" />
           <div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-white font-serif">

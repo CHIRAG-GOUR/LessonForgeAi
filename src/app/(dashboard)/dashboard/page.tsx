@@ -9,13 +9,6 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Welcome back, Educator 👋</h1>
           <p className="text-sm text-slate-500 mt-1">What would you like to build today?</p>
         </div>
-        
-        {/* Mock Search Bar from Dribbble Spec */}
-        <div className="hidden md:flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full px-4 py-2 w-80 shadow-sm">
-          <svg className="w-4 h-4 text-slate-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-          <input type="text" placeholder="Search for tools..." className="bg-transparent border-none outline-none text-xs w-full text-slate-800 dark:text-slate-200" />
-          <div className="bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] rounded px-1.5 py-0.5 ml-2 font-mono font-medium">⌘ K</div>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
