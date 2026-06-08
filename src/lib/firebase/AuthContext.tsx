@@ -16,6 +16,7 @@ interface AuthContextType {
   loading: boolean;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, pass: string) => Promise<void>;
+  registerWithEmail: (email: string, pass: string, name: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -24,6 +25,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   signInWithGoogle: async () => {},
   signInWithEmail: async () => {},
+  registerWithEmail: async () => {},
   signOut: async () => {},
 });
 
@@ -61,8 +63,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
         return;
       }
-      const unsubscribe = onAuthStateChanged(auth, (user) => {
-        setUser(user);
+      const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+        if (firebaseUser) {
+          const email = firebaseUser.email || '';
+          const isGoogleAllowedDomain = email.endsWith('@skillizee.io') || email.includes('cambridge');
+          
+          if (!isGoogleAllowedDomain) {
+            const { db } = await import('@/lib/firebase/config');
+            const { doc, getDoc } = await import('firebase/firestore');
+            const userSnap = await getDoc(doc(db, 'users', firebaseUser.uid));
+            if (!userSnap.exists() || !userSnap.data()?.isVerified) {
+              await firebaseSignOut(auth);
+              setUser(null);
+              setLoading(false);
+              return;
+            }
+          }
+          setUser(firebaseUser);
+        } else {
+          setUser(null);
+        }
         setLoading(false);
       });
       return () => unsubscribe();
@@ -94,7 +114,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     
-    throw new Error('Access denied. Invalid credentials.');
+    const { auth, db } = await import('@/lib/firebase/config');
+    if (!auth || !db) return;
+    
+    const result = await signInWithEmailAndPassword(auth, email, pass);
+    
+    const { doc, getDoc } = await import('firebase/firestore');
+    const userRef = doc(db, 'users', result.user.uid);
+    const userSnap = await getDoc(userRef);
+    
+    if (!userSnap.exists() || !userSnap.data()?.isVerified) {
+      await firebaseSignOut(auth);
+      throw new Error('Please verify your email before logging in. Check your inbox.');
+    }
+  };
+
+  const registerWithEmail = async (email: string, pass: string, name: string) => {
+    const { auth, db } = await import('@/lib/firebase/config');
+    if (!auth || !db) return;
+    
+    const { createUserWithEmailAndPassword } = await import('firebase/auth');
+    const { setDoc, doc } = await import('firebase/firestore');
+    
+    const result = await createUserWithEmailAndPassword(auth, email, pass);
+    const uid = result.user.uid;
+    
+    const token = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    
+    await setDoc(doc(db, 'users', uid), {
+      email,
+      name,
+      isVerified: false,
+      verificationToken: token,
+      createdAt: new Date().toISOString()
+    });
+    
+    await firebaseSignOut(auth);
+    
+    await fetch('/api/auth/send-verification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, name, token, uid })
+    });
   };
 
   const signOut = async () => {
@@ -109,7 +170,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signInWithGoogle, signInWithEmail, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signInWithGoogle, signInWithEmail, registerWithEmail, signOut }}>
       {children}
     </AuthContext.Provider>
   );

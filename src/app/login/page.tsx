@@ -6,12 +6,15 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 
 export default function LoginPage() {
-  const { user, loading, signInWithGoogle, signInWithEmail } = useAuth();
+  const { user, loading, signInWithGoogle, signInWithEmail, registerWithEmail } = useAuth();
   const router = useRouter();
   
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -31,14 +34,27 @@ export default function LoginPage() {
     }
   };
 
-  const handleEmailSignIn = async (e: React.FormEvent) => {
+  const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccess(null);
     setIsSubmitting(true);
     try {
-      await signInWithEmail(email, password);
+      if (isRegistering) {
+        await registerWithEmail(email, password, name);
+        setSuccess('Registration successful! Please check your email to verify your account.');
+        setIsRegistering(false);
+        setPassword('');
+      } else {
+        await signInWithEmail(email, password);
+      }
     } catch (err: any) {
-      setError(err.message || 'Invalid credentials or unauthorized email');
+      if (err.code === 'auth/email-already-in-use') {
+        setError('This email is already registered. Please sign in instead.');
+      } else {
+        setError(err.message || 'Authentication failed. Please check your credentials.');
+      }
+    } finally {
       setIsSubmitting(false);
     }
   };
@@ -64,8 +80,12 @@ export default function LoginPage() {
 
         {/* Card */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-8">
-          <h2 className="text-xl font-semibold text-slate-800 dark:text-slate-100 text-center mb-2">Welcome back</h2>
-          <p className="text-sm text-slate-500 text-center mb-8">Sign in to start building lessons</p>
+          <h2 className="text-xl font-semibold text-slate-800 dark:text-slate-100 text-center mb-2">
+            {isRegistering ? 'Create an account' : 'Welcome back'}
+          </h2>
+          <p className="text-sm text-slate-500 text-center mb-8">
+            {isRegistering ? 'Register to access intelligent productivity tools' : 'Sign in to start building lessons'}
+          </p>
 
           {error && (
             <div className="mb-6 p-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-600 dark:text-red-400 text-center">
@@ -73,7 +93,25 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleEmailSignIn} className="space-y-4 mb-6">
+          {success && (
+            <div className="mb-6 p-3 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-xl text-sm text-green-600 dark:text-green-400 text-center">
+              {success}
+            </div>
+          )}
+
+          <form onSubmit={handleEmailAuth} className="space-y-4 mb-6">
+            {isRegistering && (
+              <div>
+                <input 
+                  type="text" 
+                  placeholder="Full Name" 
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required={isRegistering}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+            )}
             <div>
               <input 
                 type="email" 
@@ -99,9 +137,20 @@ export default function LoginPage() {
               disabled={isSubmitting}
               className="w-full h-11 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium transition-colors disabled:opacity-70"
             >
-              {isSubmitting ? 'Signing in...' : 'Sign in with Email'}
+              {isSubmitting 
+                ? (isRegistering ? 'Registering...' : 'Signing in...') 
+                : (isRegistering ? 'Create Account' : 'Sign in with Email')}
             </Button>
           </form>
+
+          <div className="text-center mb-6">
+            <button 
+              onClick={() => { setIsRegistering(!isRegistering); setError(null); setSuccess(null); }}
+              className="text-sm text-indigo-600 hover:text-indigo-700 font-medium hover:underline focus:outline-none"
+            >
+              {isRegistering ? 'Already have an account? Sign in' : "Don't have an account? Register"}
+            </button>
+          </div>
 
           <div className="flex items-center gap-3 mb-6">
             <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
