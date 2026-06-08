@@ -102,20 +102,7 @@ export default function Sidebar() {
             <Settings className={`w-5 h-5 mr-3 ${isActive('/settings') ? 'text-indigo-600' : ''}`} />
             Settings
           </Link>
-          {/* Usage Widget - Only visible for new users (within 14 days) */}
-          {user && (!user.metadata?.creationTime || (new Date().getTime() - new Date(user.metadata.creationTime).getTime() < 14 * 24 * 60 * 60 * 1000)) && (
-            <div className="mt-auto pt-8 px-2 pb-2">
-              <div className="bg-indigo-50/50 dark:bg-indigo-950/20 rounded-2xl p-4 border border-indigo-100/50 dark:border-indigo-900/30">
-                <div className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-300 mb-2 font-medium">
-                  <span>Words Generated</span>
-                  <span className="font-bold text-indigo-900 dark:text-indigo-300">9,959</span>
-                </div>
-                <div className="bg-slate-200/60 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-violet-600 h-full rounded-full w-[65%]"></div>
-                </div>
-              </div>
-            </div>
-          )}
+
         </nav>
       </div>
       
