@@ -29,11 +29,25 @@ const AuthContext = createContext<AuthContextType>({
 
 export const useAuth = () => useContext(AuthContext);
 
+const HARDCODED_ADMIN = {
+  uid: 'hardcoded-admin',
+  email: 'pa1@skillizee.io',
+  displayName: 'Skillizee Admin',
+  photoURL: null,
+  metadata: { creationTime: new Date().toISOString() }
+} as unknown as User;
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && localStorage.getItem('mock_admin_auth') === 'true') {
+      setUser(HARDCODED_ADMIN);
+      setLoading(false);
+      return;
+    }
+
     // Only attempt auth if Firebase is properly initialized (has API key)
     const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
     if (!apiKey) {
@@ -74,17 +88,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signInWithEmail = async (email: string, pass: string) => {
-    const { auth } = await import('@/lib/firebase/config');
-    if (!auth || typeof auth.signInWithEmailAndPassword === 'undefined') return;
-    
-    if (email !== 'pa1@skillizee.io') {
-      throw new Error('Access denied. Unauthorized email address.');
+    if (email === 'pa1@skillizee.io' && pass === '7877') {
+      localStorage.setItem('mock_admin_auth', 'true');
+      setUser(HARDCODED_ADMIN);
+      return;
     }
     
-    await signInWithEmailAndPassword(auth, email, pass);
+    throw new Error('Access denied. Invalid credentials.');
   };
 
   const signOut = async () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('mock_admin_auth');
+    }
+    setUser(null);
+
     const { auth } = await import('@/lib/firebase/config');
     if (!auth || typeof auth.signOut === 'undefined') return;
     await firebaseSignOut(auth);
