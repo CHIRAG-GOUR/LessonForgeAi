@@ -27,7 +27,7 @@ export default function Sidebar() {
     <>
       <div className="p-6 pb-2">
         <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="LessonForge" className="w-10 h-10 object-contain drop-shadow-md" />
+          <img src="/logo-main-cut.png" alt="LessonForge" className="w-[100px] object-contain drop-shadow-md" />
           <div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-white font-serif">
               LessonForge

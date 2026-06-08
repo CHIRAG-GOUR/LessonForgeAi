@@ -111,6 +111,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md relative z-10">
         {/* Logo & Branding */}
         <div className="text-center mb-10">
+          <img src="/logo-main-cut.png" alt="LessonForge Logo" className="mx-auto w-[100px] object-contain mb-4 drop-shadow-md" />
           <h1 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 mb-3">
             LessonForge
           </h1>
