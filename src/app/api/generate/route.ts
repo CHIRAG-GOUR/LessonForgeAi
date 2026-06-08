@@ -1,0 +1,107 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { gemini } from '@/lib/gemini/client';
+import { getToolConfig } from '@/config/tools';
+
+async function fetchAndScrapeUrl(url: string): Promise<string> {
+  try {
+    const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }});
+    if (!response.ok) return `[Access Denied or Not Found: ${response.status}]`;
+    const contentType = response.headers.get('content-type') || '';
+    
+    // For PDFs and Excel, we just return a placeholder indicating the AI to deduce it if it's a known URL or we'd need a backend parser
+    if (contentType.includes('pdf') || contentType.includes('excel') || contentType.includes('spreadsheet')) {
+      return `[Binary Document Detected at ${url}. Content type: ${contentType}. Proceed with best available knowledge about this document.]`;
+    }
+
+    const text = await response.text();
+    // Basic HTML scraper: remove scripts, styles, and HTML tags
+    const cleanText = text
+      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ' ')
+      .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return cleanText.substring(0, 15000); // Send up to 15,000 characters of scraped text per link
+  } catch (error) {
+    return `[Failed to scrape link: ${url}]`;
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { toolId, inputs, fileUrls } = body;
+
+    if (!toolId || !inputs) {
+      return NextResponse.json({ error: 'Missing toolId or inputs' }, { status: 400 });
+    }
+
+    const tool = getToolConfig(toolId);
+    if (!tool) {
+      return NextResponse.json({ error: 'Invalid toolId' }, { status: 400 });
+    }
+
+    // Format the prompt
+    let userPrompt = 'User Inputs:\n';
+    for (const [key, value] of Object.entries(inputs)) {
+      const fieldConfig = tool.inputs.find(i => i.id === key);
+      const label = fieldConfig ? fieldConfig.label : key;
+      userPrompt += `- ${label}: ${value}\n`;
+    }
+
+    // Extract URLs from userPrompt to perform live web-scraping
+    const urlRegex = /(https?:\/\/[^\s\]]+)/g;
+    const urls = userPrompt.match(urlRegex) || [];
+    
+    let scrapedContext = '';
+    if (urls.length > 0) {
+      scrapedContext += '\n\n--- LIVE WEB SCRAPED CONTEXT FROM PROVIDED LINKS ---\n';
+      // Limit to top 3 unique URLs to ensure we don't timeout the request
+      const uniqueUrls = [...new Set(urls)].slice(0, 3);
+      for (const url of uniqueUrls) {
+        scrapedContext += `\nData extracted from [${url}]:\n`;
+        scrapedContext += await fetchAndScrapeUrl(url) + '\n';
+      }
+      userPrompt += scrapedContext;
+    }
+
+    if (fileUrls && fileUrls.length > 0) {
+      userPrompt += '\nAnalyze the provided files for context.\n';
+      // Note: In production, we would use Gemini File API or fetch the files and pass as inlineData.
+      // For this MVP, if they pass text content of file, it goes in inputs. 
+    }
+
+    const response = await gemini.models.generateContent({
+      model: 'gemini-3-flash-preview',
+      contents: [
+        { role: 'user', parts: [{ text: userPrompt }] }
+      ],
+      config: {
+        systemInstruction: tool.systemPrompt,
+        responseMimeType: 'application/json',
+        responseSchema: tool.outputSchema,
+      }
+    });
+
+    if (!response.text) {
+      throw new Error('No text returned from Gemini');
+    }
+
+    const jsonOutput = JSON.parse(response.text);
+
+    return NextResponse.json({ output: jsonOutput }, { status: 200 });
+
+  } catch (error: any) {
+    console.error('Generation Error:', error);
+
+    // Check if it's a billing/quota error
+    const errorMessage = error.message || '';
+    if (errorMessage.includes('prepayment credits are depleted') || errorMessage.includes('RESOURCE_EXHAUSTED')) {
+      return NextResponse.json({
+        error: 'Your Gemini API billing credits are depleted. Please top up your Google AI Studio account or use an API key from an account with active free tier/credits.'
+      }, { status: 429 });
+    }
+
+    return NextResponse.json({ error: errorMessage || 'Failed to generate content' }, { status: 500 });
+  }
+}
