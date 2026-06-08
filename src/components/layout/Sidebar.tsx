@@ -32,7 +32,7 @@ export default function Sidebar() {
             <h1 className="text-xl font-bold text-slate-900 dark:text-white font-serif">
               LessonForge
             </h1>
-            <p className="text-[10px] text-violet-600 font-bold uppercase tracking-wider mt-0.5">AI Writer</p>
+            <p className="text-[10px] text-violet-600 font-bold uppercase tracking-wider mt-0.5">Writer</p>
           </div>
         </div>
       </div>
@@ -53,7 +53,7 @@ export default function Sidebar() {
           </Link>
           
           <div className="pt-6 pb-2 px-4">
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">AI Tools</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Tools</p>
           </div>
           
           {toolsConfig.map(tool => (

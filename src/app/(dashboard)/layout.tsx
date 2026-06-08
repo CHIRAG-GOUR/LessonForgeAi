@@ -1,4 +1,5 @@
 import Sidebar from '@/components/layout/Sidebar';
+import ProtectedRoute from '@/components/layout/ProtectedRoute';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -6,7 +7,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex h-full w-full mx-auto max-w-[1600px] bg-slate-50 dark:bg-slate-950 rounded-3xl overflow-hidden shadow-2xl border border-white/10 relative">
         <Sidebar />
         <main className="flex-1 overflow-y-auto focus:outline-none bg-[#F8F9FC] dark:bg-[#0B1120]">
-          {children}
+          <ProtectedRoute>
+            {children}
+          </ProtectedRoute>
         </main>
       </div>
     </div>

@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LessonForge AI — AI-Powered Teacher Productivity",
-  description: "Generate lesson plans, assessments, and rubrics in seconds with the power of AI. Built for educators, by educators.",
+  title: "LessonForge — Intelligent Teacher Productivity",
+  description: "Generate lesson plans, assessments, and rubrics in seconds with the power of intelligent generation. Built for educators, by educators.",
   icons: {
     icon: '/logo.png',
   }

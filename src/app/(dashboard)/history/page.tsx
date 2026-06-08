@@ -51,7 +51,7 @@ export default function HistoryPage() {
     <div className="p-8 max-w-4xl mx-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Generation History</h1>
-        <p className="text-slate-500 mt-1">Review and reopen your past AI generations.</p>
+        <p className="text-slate-500 mt-1">Review and reopen your past generations.</p>
       </div>
 
       {generations.length === 0 ? (

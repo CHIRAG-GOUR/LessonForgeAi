@@ -29,9 +29,9 @@ export default function LoginPage() {
         {/* Logo & Branding */}
         <div className="text-center mb-10">
           <h1 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 mb-3">
-            LessonForge AI
+            LessonForge
           </h1>
-          <p className="text-slate-500 text-lg">AI-powered productivity for educators</p>
+          <p className="text-slate-500 text-lg">Intelligent productivity for educators</p>
         </div>
 
         {/* Card */}
@@ -58,7 +58,7 @@ export default function LoginPage() {
         </div>
 
         <p className="text-center text-xs text-slate-400 mt-8">
-          © {new Date().getFullYear()} LessonForge AI. All rights reserved.
+          © {new Date().getFullYear()} LessonForge. All rights reserved.
         </p>
       </div>
     </div>

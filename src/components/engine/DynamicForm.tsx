@@ -111,7 +111,7 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
                             <Cloud className="w-4 h-4 text-indigo-500" /> Attach OneDrive
                           </button>
                           <button type="button" onClick={() => {
-                            const url = prompt('Enter Website URL for the AI to analyze:');
+                            const url = prompt('Enter Website URL to analyze:');
                             if (url) {
                               setValue(input.id, (getValues(input.id) || '') + `\n\n[Website Reference: ${url}]`);
                               setOpenMenuId(null);
@@ -122,7 +122,7 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
                         </div>
                       )}
                     </div>
-                    <span className="text-[10px] text-slate-500 font-medium pr-2 uppercase tracking-wide">AI Context Limit: 0/75,000</span>
+                    <span className="text-[10px] text-slate-500 font-medium pr-2 uppercase tracking-wide">Context Limit: 0/75,000</span>
                   </div>
                 </div>
               ) : input.type === 'select' ? (
