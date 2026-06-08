@@ -5,6 +5,7 @@ import {
   onAuthStateChanged, 
   signInWithPopup, 
   GoogleAuthProvider, 
+  signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   User,
   Auth 
@@ -14,6 +15,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, pass: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -21,6 +23,7 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
   signInWithGoogle: async () => {},
+  signInWithEmail: async () => {},
   signOut: async () => {},
 });
 
@@ -58,7 +61,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { auth } = await import('@/lib/firebase/config');
     if (!auth || typeof auth.signInWithPopup === 'undefined') return;
     const provider = new GoogleAuthProvider();
-    await signInWithPopup(auth, provider);
+    const result = await signInWithPopup(auth, provider);
+    
+    // Domain restriction check
+    const email = result.user?.email || '';
+    const isAllowedDomain = email.endsWith('@skillizee.io') || email.includes('cambridge');
+    
+    if (!isAllowedDomain) {
+      await firebaseSignOut(auth);
+      throw new Error('Access denied. Only @skillizee.io and Cambridge Court accounts are allowed.');
+    }
+  };
+
+  const signInWithEmail = async (email: string, pass: string) => {
+    const { auth } = await import('@/lib/firebase/config');
+    if (!auth || typeof auth.signInWithEmailAndPassword === 'undefined') return;
+    
+    if (email !== 'pa1@skillizee.io') {
+      throw new Error('Access denied. Unauthorized email address.');
+    }
+    
+    await signInWithEmailAndPassword(auth, email, pass);
   };
 
   const signOut = async () => {
@@ -68,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signInWithGoogle, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signInWithGoogle, signInWithEmail, signOut }}>
       {children}
     </AuthContext.Provider>
   );
