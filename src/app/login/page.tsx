@@ -16,12 +16,27 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
   useEffect(() => {
     if (!loading && user) {
       router.push('/dashboard');
+    } else if (!loading && !user) {
+      if (typeof window !== 'undefined' && localStorage.getItem('lessonforge_visited') !== 'true') {
+        setShowWelcomeModal(true);
+      }
     }
   }, [user, loading, router]);
+
+  const handleCloseWelcome = (goToRegister = false) => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('lessonforge_visited', 'true');
+    }
+    setShowWelcomeModal(false);
+    if (goToRegister) {
+      setIsRegistering(true);
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     setError(null);
@@ -69,7 +84,31 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-4">
-      <div className="w-full max-w-md">
+      {showWelcomeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-8 max-w-sm w-full border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in duration-300">
+            <div className="h-16 w-16 bg-indigo-100 text-indigo-600 rounded-full mx-auto flex items-center justify-center mb-6">
+              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+              </svg>
+            </div>
+            <h3 className="text-xl font-bold text-center text-slate-800 dark:text-slate-100 mb-2">New to LessonForge?</h3>
+            <p className="text-slate-600 dark:text-slate-400 text-center text-sm mb-8">
+              If you don't have an account here yet, you must register using your authorized school email address before you can sign in.
+            </p>
+            <div className="space-y-3">
+              <Button onClick={() => handleCloseWelcome(true)} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl">
+                Go to Register
+              </Button>
+              <button onClick={() => handleCloseWelcome(false)} className="w-full py-2 text-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-medium transition-colors focus:outline-none">
+                I already have an account
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="w-full max-w-md relative z-10">
         {/* Logo & Branding */}
         <div className="text-center mb-10">
           <h1 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 mb-3">
