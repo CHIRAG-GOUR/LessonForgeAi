@@ -130,6 +130,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const registerWithEmail = async (email: string, pass: string, name: string) => {
+    const isAllowedDomain = email.endsWith('@skillizee.io') || email.includes('cambridge');
+    if (!isAllowedDomain && email !== 'pa1@skillizee.io') {
+      throw new Error('Registration denied. Only @skillizee.io and Cambridge Court accounts are allowed.');
+    }
+
     const { auth, db } = await import('@/lib/firebase/config');
     if (!auth || !db) return;
     
