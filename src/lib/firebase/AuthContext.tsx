@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Dynamic import to avoid SSR issues with Firebase
     import('@/lib/firebase/config').then(({ auth }) => {
-      if (!auth || typeof auth.onAuthStateChanged !== 'function') {
+      if (!auth) {
         setLoading(false);
         return;
       }
@@ -73,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithGoogle = async () => {
     const { auth } = await import('@/lib/firebase/config');
-    if (!auth || typeof auth.signInWithPopup === 'undefined') return;
+    if (!auth) return;
     const provider = new GoogleAuthProvider();
     const result = await signInWithPopup(auth, provider);
     
@@ -104,7 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
 
     const { auth } = await import('@/lib/firebase/config');
-    if (!auth || typeof auth.signOut === 'undefined') return;
+    if (!auth) return;
     await firebaseSignOut(auth);
   };
 
