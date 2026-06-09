@@ -18,6 +18,7 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
   const [armAngle, setArmAngle] = useState(0);
+  const [isHoveringForm, setIsHoveringForm] = useState(false);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -158,12 +159,23 @@ export default function LoginPage() {
                   75% { transform: translateY(-10px); }
                   100% { transform: translateY(0); }
                 }
+                @keyframes excited-jump {
+                  0%, 100% { transform: translateY(0); }
+                  50% { transform: translateY(-20px); }
+                }
+                @keyframes head-bob {
+                  0%, 100% { transform: rotate(0deg); }
+                  25% { transform: rotate(12deg); }
+                  75% { transform: rotate(-5deg); }
+                }
                 @keyframes twinkle {
                   0%, 100% { opacity: 0.4; transform: scale(0.8); }
                   50% { opacity: 1; transform: scale(1.1); }
                 }
                 .anim-ui { animation: float-ui 6s ease-in-out infinite; }
                 .anim-jump { animation: jump-in 2s ease-out forwards; }
+                .anim-excited-jump { animation: excited-jump 0.5s ease-in-out infinite; }
+                .anim-head-bob { animation: head-bob 0.6s ease-in-out infinite; transform-origin: 140px 140px; }
                 .anim-char { animation: float-char 5s ease-in-out infinite 2s; }
                 .anim-star-1 { animation: twinkle 4s ease-in-out infinite; transform-origin: center; }
                 .anim-star-2 { animation: twinkle 5s ease-in-out infinite 1s; transform-origin: center; }
@@ -223,8 +235,12 @@ export default function LoginPage() {
           </g>
 
           {/* --- CHARACTER --- */}
-          <g className="anim-jump">
-            <g className="anim-char">
+          <g 
+            className="transition-transform duration-700 ease-in-out" 
+            style={{ transform: isHoveringForm ? 'translateX(100px)' : 'translateX(0)' }}
+          >
+            <g className={isHoveringForm ? 'anim-excited-jump' : 'anim-jump'}>
+              <g className="anim-char">
               {/* Right Arm (tracking mouse) */}
               <g style={{ transform: `rotate(${armAngle}deg)`, transformOrigin: '180px 200px', transition: 'transform 0.1s ease-out' }}>
                 <path d="M180 200 L250 160" stroke="#4ADE80" strokeWidth="24" strokeLinecap="round"/>
@@ -252,25 +268,27 @@ export default function LoginPage() {
               <path d="M170 180 L150 260" stroke="#22C55E" strokeWidth="2"/>
 
               {/* Head & Neck */}
-              <rect x="130" y="140" width="20" height="40" fill="#FDBA74"/>
-              <path d="M120 120 Q120 80 140 80 Q160 80 160 120 Q160 150 140 150 Q120 150 120 120 Z" fill="#FDBA74"/>
-              
-              {/* Ears */}
-              <circle cx="120" cy="120" r="6" fill="#FDBA74"/>
-              <circle cx="160" cy="120" r="6" fill="#FDBA74"/>
+              <g className={isHoveringForm ? 'anim-head-bob' : ''}>
+                <rect x="130" y="140" width="20" height="40" fill="#FDBA74"/>
+                <path d="M120 120 Q120 80 140 80 Q160 80 160 120 Q160 150 140 150 Q120 150 120 120 Z" fill="#FDBA74"/>
+                
+                {/* Ears */}
+                <circle cx="120" cy="120" r="6" fill="#FDBA74"/>
+                <circle cx="160" cy="120" r="6" fill="#FDBA74"/>
 
-              {/* Face details (Excited!) */}
-              {/* Left eye: > */}
-              <path d="M130 110 L135 105 L130 100" stroke="#1E293B" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="dark:stroke-slate-800"/>
-              {/* Right eye: < */}
-              <path d="M150 110 L145 105 L150 100" stroke="#1E293B" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="dark:stroke-slate-800"/>
-              {/* Nose */}
-              <path d="M140 115 L140 125 L143 125" stroke="#1E293B" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" className="dark:stroke-slate-800"/>
-              {/* Mouth (Open smile) */}
-              <path d="M132 132 C132 142 148 142 148 132 Z" fill="#EF4444" stroke="#1E293B" strokeWidth="1.5" className="dark:stroke-slate-800"/>
+                {/* Face details (Excited!) */}
+                {/* Left eye: > */}
+                <path d="M130 110 L135 105 L130 100" stroke="#1E293B" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="dark:stroke-slate-800"/>
+                {/* Right eye: < */}
+                <path d="M150 110 L145 105 L150 100" stroke="#1E293B" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="dark:stroke-slate-800"/>
+                {/* Nose */}
+                <path d="M140 115 L140 125 L143 125" stroke="#1E293B" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" className="dark:stroke-slate-800"/>
+                {/* Mouth (Open smile) */}
+                <path d="M132 132 C132 142 148 142 148 132 Z" fill="#EF4444" stroke="#1E293B" strokeWidth="1.5" className="dark:stroke-slate-800"/>
 
-              {/* Hair (Blue blob) */}
-              <path d="M115 105 C115 70 170 70 165 105 C175 110 155 120 145 115 Z" fill="#4F46E5"/>
+                {/* Hair (Blue blob) */}
+                <path d="M115 105 C115 70 170 70 165 105 C175 110 155 120 145 115 Z" fill="#4F46E5"/>
+              </g>
 
               {/* Left Arm */}
               <path d="M110 190 L80 260 L100 330" stroke="#4ADE80" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round"/>
@@ -282,7 +300,11 @@ export default function LoginPage() {
       </div>
 
       {/* Right Side: Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-8 relative z-10 bg-white dark:bg-slate-950 overflow-y-auto lg:overflow-hidden h-full">
+      <div 
+        className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-8 relative z-10 bg-white dark:bg-slate-950 overflow-y-auto lg:overflow-hidden h-full"
+        onMouseEnter={() => setIsHoveringForm(true)}
+        onMouseLeave={() => setIsHoveringForm(false)}
+      >
         <div className="w-full max-w-md my-auto flex flex-col justify-center h-full max-h-[900px]">
         {/* Logo & Branding */}
         <div className="text-center mb-6">
