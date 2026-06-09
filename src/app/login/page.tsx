@@ -17,6 +17,28 @@ export default function LoginPage() {
   const [success, setSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
+  const [armAngle, setArmAngle] = useState(0);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      const windowWidth = window.innerWidth;
+      const windowHeight = window.innerHeight;
+      
+      const originX = windowWidth * 0.25;
+      const originY = windowHeight * 0.5;
+      
+      const dx = e.clientX - originX;
+      const dy = e.clientY - originY;
+      
+      let angle = Math.atan2(dy, dx) * (180 / Math.PI);
+      const rotation = angle + 30; // base offset
+      const constrainedRotation = Math.max(-40, Math.min(rotation, 60));
+      
+      setArmAngle(constrainedRotation);
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
 
   useEffect(() => {
     if (!loading && user) {
@@ -127,12 +149,22 @@ export default function LoginPage() {
                   0%, 100% { transform: translateY(0px); }
                   50% { transform: translateY(-6px); }
                 }
+                @keyframes jump-in {
+                  0% { transform: translateY(0); }
+                  15% { transform: translateY(-50px); }
+                  30% { transform: translateY(0); }
+                  45% { transform: translateY(-25px); }
+                  60% { transform: translateY(0); }
+                  75% { transform: translateY(-10px); }
+                  100% { transform: translateY(0); }
+                }
                 @keyframes twinkle {
                   0%, 100% { opacity: 0.4; transform: scale(0.8); }
                   50% { opacity: 1; transform: scale(1.1); }
                 }
                 .anim-ui { animation: float-ui 6s ease-in-out infinite; }
-                .anim-char { animation: float-char 5s ease-in-out infinite; }
+                .anim-jump { animation: jump-in 2s ease-out forwards; }
+                .anim-char { animation: float-char 5s ease-in-out infinite 2s; }
                 .anim-star-1 { animation: twinkle 4s ease-in-out infinite; transform-origin: center; }
                 .anim-star-2 { animation: twinkle 5s ease-in-out infinite 1s; transform-origin: center; }
                 .anim-star-3 { animation: twinkle 3s ease-in-out infinite 2s; transform-origin: center; }
@@ -191,45 +223,60 @@ export default function LoginPage() {
           </g>
 
           {/* --- CHARACTER --- */}
-          <g className="anim-char">
-            {/* Right Arm (behind UI) */}
-            <path d="M180 200 L250 160" stroke="#4ADE80" strokeWidth="24" strokeLinecap="round"/>
-            {/* Hand pointing */}
-            <path d="M250 160 L270 155" stroke="#FDBA74" strokeWidth="10" strokeLinecap="round"/>
-            {/* Fingers pointing */}
-            <path d="M260 160 Q265 165 255 168" stroke="#1E293B" strokeWidth="1.5" fill="none" className="dark:stroke-slate-300"/>
-            <path d="M262 165 Q267 170 257 173" stroke="#1E293B" strokeWidth="1.5" fill="none" className="dark:stroke-slate-300"/>
+          <g className="anim-jump">
+            <g className="anim-char">
+              {/* Right Arm (tracking mouse) */}
+              <g style={{ transform: `rotate(${armAngle}deg)`, transformOrigin: '180px 200px', transition: 'transform 0.1s ease-out' }}>
+                <path d="M180 200 L250 160" stroke="#4ADE80" strokeWidth="24" strokeLinecap="round"/>
+                {/* Hand pointing */}
+                <path d="M250 160 L270 155" stroke="#FDBA74" strokeWidth="10" strokeLinecap="round"/>
+                {/* Fingers pointing */}
+                <path d="M260 160 Q265 165 255 168" stroke="#1E293B" strokeWidth="1.5" fill="none" className="dark:stroke-slate-300"/>
+                <path d="M262 165 Q267 170 257 173" stroke="#1E293B" strokeWidth="1.5" fill="none" className="dark:stroke-slate-300"/>
+              </g>
 
-            {/* Left Leg */}
-            <path d="M120 320 L70 560" stroke="#4F46E5" strokeWidth="35" strokeLinecap="round"/>
-            <path d="M115 320 L65 560" stroke="white" strokeWidth="2" strokeDasharray="5,5"/>
-            <path d="M50 560 L80 560 L85 580 L40 580 Z" fill="#1E293B" className="dark:fill-slate-800"/>
+              {/* Left Leg */}
+              <path d="M120 320 L70 560" stroke="#4F46E5" strokeWidth="35" strokeLinecap="round"/>
+              <path d="M115 320 L65 560" stroke="white" strokeWidth="2" strokeDasharray="5,5"/>
+              <path d="M50 560 L80 560 L85 580 L40 580 Z" fill="#1E293B" className="dark:fill-slate-800"/>
 
-            {/* Right Leg */}
-            <path d="M150 320 L160 560" stroke="#4F46E5" strokeWidth="35" strokeLinecap="round"/>
-            <path d="M145 320 L155 560" stroke="white" strokeWidth="2" strokeDasharray="5,5"/>
-            <path d="M140 560 L180 560 L185 580 L135 580 Z" fill="#1E293B" className="dark:fill-slate-800"/>
+              {/* Right Leg */}
+              <path d="M150 320 L160 560" stroke="#4F46E5" strokeWidth="35" strokeLinecap="round"/>
+              <path d="M145 320 L155 560" stroke="white" strokeWidth="2" strokeDasharray="5,5"/>
+              <path d="M140 560 L180 560 L185 580 L135 580 Z" fill="#1E293B" className="dark:fill-slate-800"/>
 
-            {/* Torso */}
-            <path d="M110 180 L170 180 L170 320 L100 320 Z" fill="#4ADE80"/>
-            {/* Torso detail/folds */}
-            <path d="M110 180 L130 250" stroke="#22C55E" strokeWidth="2"/>
-            <path d="M170 180 L150 260" stroke="#22C55E" strokeWidth="2"/>
+              {/* Torso */}
+              <path d="M110 180 L170 180 L170 320 L100 320 Z" fill="#4ADE80"/>
+              {/* Torso detail/folds */}
+              <path d="M110 180 L130 250" stroke="#22C55E" strokeWidth="2"/>
+              <path d="M170 180 L150 260" stroke="#22C55E" strokeWidth="2"/>
 
-            {/* Head & Neck */}
-            <rect x="130" y="140" width="20" height="40" fill="#FDBA74"/>
-            <path d="M120 120 Q120 80 140 80 Q160 80 160 120 Q160 150 140 150 Q120 150 120 120 Z" fill="#FDBA74"/>
-            
-            {/* Face details */}
-            <path d="M135 125 Q140 130 145 125" stroke="#1E293B" strokeWidth="2" fill="none" strokeLinecap="round" className="dark:stroke-slate-800"/>
+              {/* Head & Neck */}
+              <rect x="130" y="140" width="20" height="40" fill="#FDBA74"/>
+              <path d="M120 120 Q120 80 140 80 Q160 80 160 120 Q160 150 140 150 Q120 150 120 120 Z" fill="#FDBA74"/>
+              
+              {/* Ears */}
+              <circle cx="120" cy="120" r="6" fill="#FDBA74"/>
+              <circle cx="160" cy="120" r="6" fill="#FDBA74"/>
 
-            {/* Hair (Blue) */}
-            <path d="M115 105 C115 70 170 70 165 105 C175 110 155 120 145 115 Z" fill="#4F46E5"/>
+              {/* Face details (Excited!) */}
+              {/* Left eye: > */}
+              <path d="M130 110 L135 105 L130 100" stroke="#1E293B" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="dark:stroke-slate-800"/>
+              {/* Right eye: < */}
+              <path d="M150 110 L145 105 L150 100" stroke="#1E293B" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="dark:stroke-slate-800"/>
+              {/* Nose */}
+              <path d="M140 115 L140 125 L143 125" stroke="#1E293B" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" className="dark:stroke-slate-800"/>
+              {/* Mouth (Open smile) */}
+              <path d="M132 132 C132 142 148 142 148 132 Z" fill="#EF4444" stroke="#1E293B" strokeWidth="1.5" className="dark:stroke-slate-800"/>
 
-            {/* Left Arm */}
-            <path d="M110 190 L80 260 L100 330" stroke="#4ADE80" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round"/>
-            {/* Left Hand */}
-            <path d="M100 330 L110 350" stroke="#FDBA74" strokeWidth="12" strokeLinecap="round"/>
+              {/* Hair (Blue blob) */}
+              <path d="M115 105 C115 70 170 70 165 105 C175 110 155 120 145 115 Z" fill="#4F46E5"/>
+
+              {/* Left Arm */}
+              <path d="M110 190 L80 260 L100 330" stroke="#4ADE80" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round"/>
+              {/* Left Hand */}
+              <path d="M100 330 L110 350" stroke="#FDBA74" strokeWidth="12" strokeLinecap="round"/>
+            </g>
           </g>
         </svg>
       </div>
