@@ -83,7 +83,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-white dark:bg-slate-950">
+    <div className="h-screen w-full overflow-hidden flex flex-col lg:flex-row bg-white dark:bg-slate-950">
       {showWelcomeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-8 max-w-sm w-full border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in duration-300">
@@ -217,16 +217,14 @@ export default function LoginPage() {
             <path d="M170 180 L150 260" stroke="#22C55E" strokeWidth="2"/>
 
             {/* Head & Neck */}
-            <rect x="130" y="150" width="20" height="30" fill="#FDBA74"/>
-            <path d="M120 120 C120 90 160 90 160 120 C160 150 140 160 140 160 C140 160 120 150 120 120 Z" fill="#FDBA74"/>
+            <rect x="130" y="140" width="20" height="40" fill="#FDBA74"/>
+            <path d="M120 120 Q120 80 140 80 Q160 80 160 120 Q160 150 140 150 Q120 150 120 120 Z" fill="#FDBA74"/>
             
             {/* Face details */}
-            <path d="M135 120 Q140 125 145 120" stroke="#1E293B" strokeWidth="1.5" fill="none"/>
-            <circle cx="150" cy="110" r="1.5" fill="#1E293B"/>
-            <circle cx="130" cy="110" r="1.5" fill="#1E293B"/>
+            <path d="M135 125 Q140 130 145 125" stroke="#1E293B" strokeWidth="2" fill="none" strokeLinecap="round" className="dark:stroke-slate-800"/>
 
             {/* Hair (Blue) */}
-            <path d="M115 120 Q110 90 135 80 Q145 60 165 80 Q175 90 160 110" fill="#4F46E5"/>
+            <path d="M115 105 C115 70 170 70 165 105 C175 110 155 120 145 115 Z" fill="#4F46E5"/>
 
             {/* Left Arm */}
             <path d="M110 190 L80 260 L100 330" stroke="#4ADE80" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round"/>
@@ -237,11 +235,11 @@ export default function LoginPage() {
       </div>
 
       {/* Right Side: Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 sm:p-12 relative z-10 bg-white dark:bg-slate-950 overflow-y-auto">
-        <div className="w-full max-w-md my-auto py-8">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-8 relative z-10 bg-white dark:bg-slate-950 overflow-y-auto lg:overflow-hidden h-full">
+        <div className="w-full max-w-md my-auto flex flex-col justify-center h-full max-h-[900px]">
         {/* Logo & Branding */}
-        <div className="text-center mb-10">
-          <img src="/logo-main-cut.png" alt="LessonForge Logo" className="mx-auto w-[100px] object-contain mb-4 drop-shadow-md" />
+        <div className="text-center mb-6">
+          <img src="/logo-main-cut.png" alt="LessonForge Logo" className="mx-auto w-[80px] object-contain mb-2 drop-shadow-md" />
           <h1 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 mb-3">
             LessonForge
           </h1>
