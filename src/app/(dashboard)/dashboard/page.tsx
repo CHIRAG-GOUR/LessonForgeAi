@@ -45,6 +45,54 @@ export default function DashboardPage() {
           );
         })}
       </div>
+
+      <div className="mt-16 pb-12">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 tracking-tight border-b border-slate-200 dark:border-slate-800 pb-3">How to Use LessonForge 🚀</h2>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+            <h3 className="font-bold text-indigo-600 dark:text-indigo-400 mb-2 flex items-center">
+              <span className="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center mr-2 text-sm">1</span>
+              Lesson Plan Generator
+            </h3>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
+              Instantly create comprehensive, standard-aligned lesson plans for any subject or grade level in seconds.
+            </p>
+            <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4 border border-slate-100 dark:border-slate-700 relative">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Example Prompt</p>
+              <p className="text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed">"Grade 8 Science. Topic: The Water Cycle. Goal: Students should be able to explain evaporation, condensation, and precipitation using real-world examples."</p>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+            <h3 className="font-bold text-sky-600 dark:text-sky-400 mb-2 flex items-center">
+              <span className="w-6 h-6 rounded-full bg-sky-100 dark:bg-sky-900/50 flex items-center justify-center mr-2 text-sm">2</span>
+              Assessment Studio
+            </h3>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
+              Generate custom quizzes, practice worksheets, and exams tailored precisely to your curriculum requirements.
+            </p>
+            <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4 border border-slate-100 dark:border-slate-700 relative">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Example Prompt</p>
+              <p className="text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed">"Grade 10 History. Topic: The Industrial Revolution. Format: 10 Multiple choice questions and 2 short essay questions. Difficulty: Advanced."</p>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+            <h3 className="font-bold text-teal-600 dark:text-teal-400 mb-2 flex items-center">
+              <span className="w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-900/50 flex items-center justify-center mr-2 text-sm">3</span>
+              Rubric Builder
+            </h3>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
+              Design clear, structured grading rubrics to standardize assessment and save hours of grading time across your classroom.
+            </p>
+            <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4 border border-slate-100 dark:border-slate-700 relative">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Example Prompt</p>
+              <p className="text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed">"Grade 6 English. Assignment: Creative Writing Short Story. Criteria: Plot structure, character development, grammar, and vocabulary usage."</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
