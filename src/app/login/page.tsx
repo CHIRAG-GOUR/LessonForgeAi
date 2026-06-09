@@ -351,6 +351,7 @@ export default function LoginPage() {
         <p className="text-center text-xs text-slate-400 mt-8">
           © {new Date().getFullYear()} LessonForge. All rights reserved.
         </p>
+        </div>
       </div>
     </div>
   );
