@@ -396,6 +396,7 @@ export default function LoginPage() {
             © {new Date().getFullYear()} LessonForge. All rights reserved.
           </p>
         </div>
+        </div>
       </div>
     </div>
   );
