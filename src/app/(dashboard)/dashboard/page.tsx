@@ -5,8 +5,12 @@ import { toolsConfig } from '@/config/tools';
 import Link from 'next/link';
 import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
+import { useAuth } from '@/lib/firebase/AuthContext';
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const firstName = user?.displayName ? user.displayName.split(' ')[0] : 'Educator';
+
   useEffect(() => {
     const hasSeenTutorial = localStorage.getItem('lessonforge_tutorial_seen');
     if (!hasSeenTutorial) {
@@ -40,7 +44,7 @@ export default function DashboardPage() {
     <div className="p-8 max-w-[1400px] mx-auto h-full flex flex-col">
       <div className="mb-10 flex items-center justify-between">
         <div id="welcome-header">
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Welcome back, Educator 👋</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Welcome, {firstName} 👋</h1>
           <p className="text-sm text-slate-500 mt-1">What would you like to build today?</p>
         </div>
         <button onClick={triggerTutorial} className="text-xs font-semibold text-slate-500 hover:text-indigo-600 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full px-4 py-2 shadow-sm transition-colors">
