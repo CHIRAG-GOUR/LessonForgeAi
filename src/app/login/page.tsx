@@ -294,6 +294,7 @@ export default function LoginPage() {
               <path d="M110 190 L80 260 L100 330" stroke="#4ADE80" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round"/>
               {/* Left Hand */}
               <path d="M100 330 L110 350" stroke="#FDBA74" strokeWidth="12" strokeLinecap="round"/>
+              </g>
             </g>
           </g>
         </svg>
