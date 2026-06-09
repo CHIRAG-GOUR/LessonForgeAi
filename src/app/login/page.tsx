@@ -391,11 +391,10 @@ export default function LoginPage() {
             By continuing, you agree to our Terms of Service and Privacy Policy.<br />
             Access is restricted to authorized school accounts.
           </p>
-        </div>
-
-        <p className="text-center text-xs text-slate-400 mt-8">
-          © {new Date().getFullYear()} LessonForge. All rights reserved.
-        </p>
+          
+          <p className="text-center text-xs text-slate-400 mt-4">
+            © {new Date().getFullYear()} LessonForge. All rights reserved.
+          </p>
         </div>
       </div>
     </div>
