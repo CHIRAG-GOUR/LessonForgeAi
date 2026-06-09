@@ -83,7 +83,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-4">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-white dark:bg-slate-950">
       {showWelcomeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-8 max-w-sm w-full border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in duration-300">
@@ -106,9 +106,137 @@ export default function LoginPage() {
             </div>
           </div>
         </div>
-      )}
+      {/* Left Side: Illustration */}
+      <div className="hidden lg:flex w-1/2 bg-slate-50 dark:bg-slate-900 relative items-center justify-center overflow-hidden border-r border-slate-200 dark:border-slate-800">
+        {/* Decorative Grid Background */}
+        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay"></div>
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
+        
+        {/* Animated Avatar SVG */}
+        <svg viewBox="0 0 500 600" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full max-w-lg h-auto mx-auto drop-shadow-2xl z-10">
+          <defs>
+            <style>
+              {`
+                @keyframes float-ui {
+                  0%, 100% { transform: translateY(0px); }
+                  50% { transform: translateY(-12px); }
+                }
+                @keyframes float-char {
+                  0%, 100% { transform: translateY(0px); }
+                  50% { transform: translateY(-6px); }
+                }
+                @keyframes twinkle {
+                  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+                  50% { opacity: 1; transform: scale(1.1); }
+                }
+                .anim-ui { animation: float-ui 6s ease-in-out infinite; }
+                .anim-char { animation: float-char 5s ease-in-out infinite; }
+                .anim-star-1 { animation: twinkle 4s ease-in-out infinite; transform-origin: center; }
+                .anim-star-2 { animation: twinkle 5s ease-in-out infinite 1s; transform-origin: center; }
+                .anim-star-3 { animation: twinkle 3s ease-in-out infinite 2s; transform-origin: center; }
+              `}
+            </style>
+          </defs>
 
-      <div className="w-full max-w-md relative z-10">
+          {/* Background floor lines */}
+          <path d="M50 580 L250 580 M300 580 L450 580" stroke="#1E293B" strokeWidth="2" strokeLinecap="round" className="dark:stroke-slate-700"/>
+
+          {/* Sparkles */}
+          <g className="anim-star-1">
+            <path d="M420 180 Q430 180 430 170 Q430 180 440 180 Q430 180 430 190 Q430 180 420 180" fill="#22C55E"/>
+            <path d="M420 180 Q430 180 430 170 Q430 180 440 180 Q430 180 430 190 Q430 180 420 180" stroke="#22C55E" strokeWidth="3" strokeLinejoin="round"/>
+          </g>
+          <g className="anim-star-2">
+            <path d="M180 340 Q190 340 190 330 Q190 340 200 340 Q190 340 190 350 Q190 340 180 340" fill="#4F46E5"/>
+            <path d="M180 340 Q190 340 190 330 Q190 340 200 340 Q190 340 190 350 Q190 340 180 340" stroke="#4F46E5" strokeWidth="2" strokeLinejoin="round"/>
+          </g>
+          <g className="anim-star-3">
+            <path d="M440 130 Q445 130 445 125 Q445 130 450 130 Q445 130 445 135 Q445 130 440 130" fill="#4F46E5" stroke="#4F46E5" strokeWidth="2"/>
+          </g>
+
+          {/* --- UI CARD --- */}
+          <g className="anim-ui">
+            <rect x="250" y="50" width="200" height="350" rx="12" fill="white" stroke="#1E293B" strokeWidth="2" className="dark:fill-slate-800 dark:stroke-slate-600"/>
+            <path d="M250 80 L450 80" stroke="#1E293B" strokeWidth="2" className="dark:stroke-slate-600"/>
+            <circle cx="270" cy="65" r="5" fill="none" stroke="#1E293B" strokeWidth="1.5" className="dark:stroke-slate-400"/>
+            <circle cx="290" cy="65" r="5" fill="none" stroke="#1E293B" strokeWidth="1.5" className="dark:stroke-slate-400"/>
+            <circle cx="310" cy="65" r="5" fill="none" stroke="#1E293B" strokeWidth="1.5" className="dark:stroke-slate-400"/>
+
+            {/* Big Avatar */}
+            <circle cx="350" cy="150" r="45" fill="none" stroke="#4F46E5" strokeWidth="5"/>
+            <circle cx="350" cy="135" r="15" fill="#4F46E5"/>
+            <path d="M315 180 C315 155 385 155 385 180 Z" fill="#4F46E5"/>
+
+            {/* Green input */}
+            <rect x="275" y="210" width="150" height="20" rx="10" fill="#22C55E"/>
+            <circle cx="305" cy="220" r="3" fill="white"/>
+            <circle cx="325" cy="220" r="3" fill="white"/>
+            <circle cx="345" cy="220" r="3" fill="white"/>
+            <circle cx="365" cy="220" r="3" fill="white"/>
+            
+            {/* Blue input */}
+            <rect x="275" y="245" width="150" height="20" rx="10" fill="#4F46E5"/>
+            <circle cx="305" cy="255" r="3" fill="white"/>
+            <circle cx="325" cy="255" r="3" fill="white"/>
+            <circle cx="345" cy="255" r="3" fill="white"/>
+            <circle cx="365" cy="255" r="3" fill="white"/>
+
+            {/* Grey button */}
+            <rect x="290" y="285" width="120" height="20" rx="4" fill="#E2E8F0" className="dark:fill-slate-600"/>
+
+            {/* Lines */}
+            <path d="M270 330 L430 330 M270 345 L430 345" stroke="#1E293B" strokeWidth="1.5" className="dark:stroke-slate-600"/>
+          </g>
+
+          {/* --- CHARACTER --- */}
+          <g className="anim-char">
+            {/* Right Arm (behind UI) */}
+            <path d="M180 200 L250 160" stroke="#4ADE80" strokeWidth="24" strokeLinecap="round"/>
+            {/* Hand pointing */}
+            <path d="M250 160 L270 155" stroke="#FDBA74" strokeWidth="10" strokeLinecap="round"/>
+            {/* Fingers pointing */}
+            <path d="M260 160 Q265 165 255 168" stroke="#1E293B" strokeWidth="1.5" fill="none" className="dark:stroke-slate-300"/>
+            <path d="M262 165 Q267 170 257 173" stroke="#1E293B" strokeWidth="1.5" fill="none" className="dark:stroke-slate-300"/>
+
+            {/* Left Leg */}
+            <path d="M120 320 L70 560" stroke="#4F46E5" strokeWidth="35" strokeLinecap="round"/>
+            <path d="M115 320 L65 560" stroke="white" strokeWidth="2" strokeDasharray="5,5"/>
+            <path d="M50 560 L80 560 L85 580 L40 580 Z" fill="#1E293B" className="dark:fill-slate-800"/>
+
+            {/* Right Leg */}
+            <path d="M150 320 L160 560" stroke="#4F46E5" strokeWidth="35" strokeLinecap="round"/>
+            <path d="M145 320 L155 560" stroke="white" strokeWidth="2" strokeDasharray="5,5"/>
+            <path d="M140 560 L180 560 L185 580 L135 580 Z" fill="#1E293B" className="dark:fill-slate-800"/>
+
+            {/* Torso */}
+            <path d="M110 180 L170 180 L170 320 L100 320 Z" fill="#4ADE80"/>
+            {/* Torso detail/folds */}
+            <path d="M110 180 L130 250" stroke="#22C55E" strokeWidth="2"/>
+            <path d="M170 180 L150 260" stroke="#22C55E" strokeWidth="2"/>
+
+            {/* Head & Neck */}
+            <rect x="130" y="150" width="20" height="30" fill="#FDBA74"/>
+            <path d="M120 120 C120 90 160 90 160 120 C160 150 140 160 140 160 C140 160 120 150 120 120 Z" fill="#FDBA74"/>
+            
+            {/* Face details */}
+            <path d="M135 120 Q140 125 145 120" stroke="#1E293B" strokeWidth="1.5" fill="none"/>
+            <circle cx="150" cy="110" r="1.5" fill="#1E293B"/>
+            <circle cx="130" cy="110" r="1.5" fill="#1E293B"/>
+
+            {/* Hair (Blue) */}
+            <path d="M115 120 Q110 90 135 80 Q145 60 165 80 Q175 90 160 110" fill="#4F46E5"/>
+
+            {/* Left Arm */}
+            <path d="M110 190 L80 260 L100 330" stroke="#4ADE80" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round"/>
+            {/* Left Hand */}
+            <path d="M100 330 L110 350" stroke="#FDBA74" strokeWidth="12" strokeLinecap="round"/>
+          </g>
+        </svg>
+      </div>
+
+      {/* Right Side: Form */}
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 sm:p-12 relative z-10 bg-white dark:bg-slate-950 overflow-y-auto">
+        <div className="w-full max-w-md my-auto py-8">
         {/* Logo & Branding */}
         <div className="text-center mb-10">
           <img src="/logo-main-cut.png" alt="LessonForge Logo" className="mx-auto w-[100px] object-contain mb-4 drop-shadow-md" />
