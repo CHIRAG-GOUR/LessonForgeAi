@@ -23,9 +23,9 @@ export const toolsConfig: ToolConfig[] = [
         { label: '11th Grade', value: '11th Grade' },
         { label: '12th Grade', value: '12th Grade' }
       ]},
-      { id: 'topic', label: 'Topic, Standard, or Objective:', type: 'textarea', placeholder: 'topic, standard, or longer description of what you\'re teaching.\n\nIf you include the full description, you can use any standard worldwide. For example, "HS-PS1-1 Use the periodic table as a model to predict the relative properties of elements based on the patterns of electrons in the outermost energy level of atoms."', required: true },
-      { id: 'additionalCriteria', label: 'Additional Criteria:', type: 'textarea', placeholder: 'Students are in a unit about world regions, students last lesson was on the geography of the United States, have the lesson include group work, etc.' },
-      { id: 'standards', label: 'Standards Set to Align to:', type: 'textarea', placeholder: 'CBSE Board , Aligned with NEP India' }
+      { id: 'topic', label: 'Topic, Standard, or Objective:', type: 'textarea', placeholder: 'e.g., Topic: The Water Cycle. Goal: Students should be able to explain evaporation, condensation, and precipitation using real-world examples.', required: true },
+      { id: 'additionalCriteria', label: 'Additional Criteria:', type: 'textarea', placeholder: 'e.g., Include a group work activity and a visual diagram component.' },
+      { id: 'standards', label: 'Standards Set to Align to:', type: 'textarea', placeholder: 'e.g., CBSE Board, NGSS, or CCSS' }
     ],
     systemPrompt: `You are an elite, world-class educational curriculum designer. Your objective is to create a masterpiece lesson plan that vastly outperforms standard AI generators like MagicSchool. 
     You must incorporate the latest pedagogical frameworks (such as Universal Design for Learning, Bloom's Taxonomy, and Gradual Release of Responsibility). 
@@ -106,15 +106,15 @@ export const toolsConfig: ToolConfig[] = [
         { label: 'Practice Paper', value: 'Practice Paper' }
       ]},
       { id: 'grade', label: 'Grade Level', type: 'text', placeholder: 'e.g. 10th Grade', required: true },
-      { id: 'subject', label: 'Subject', type: 'text', placeholder: 'e.g. Mathematics', required: true },
-      { id: 'topic', label: 'Topic or Standard', type: 'text', placeholder: 'e.g. Quadratic Equations', required: true },
+      { id: 'subject', label: 'Subject', type: 'text', placeholder: 'e.g. History', required: true },
+      { id: 'topic', label: 'Topic or Standard', type: 'text', placeholder: 'e.g. The Industrial Revolution', required: true },
       { id: 'difficulty', label: 'Difficulty Level', type: 'select', options: [
         { label: 'Easy', value: 'easy' },
         { label: 'Medium', value: 'medium' },
         { label: 'Hard', value: 'hard' }
       ]},
-      { id: 'numQuestions', label: 'Number of Questions', type: 'number', placeholder: '10', required: true },
-      { id: 'questionTypes', label: 'Question Types', type: 'text', placeholder: 'Multiple Choice, Short Answer' },
+      { id: 'numQuestions', label: 'Number of Questions', type: 'number', placeholder: '12', required: true },
+      { id: 'questionTypes', label: 'Question Types', type: 'text', placeholder: 'e.g. 10 Multiple choice questions and 2 short essay questions.' },
       { id: 'fileContext', label: 'Upload Material (PDF, Image, Excel)', type: 'file', description: 'Upload a file to base the assessment on.' },
       { id: 'linkContext', label: 'Source Material Link', type: 'text', description: 'Paste a Google Drive, OneDrive, or website link.' }
     ],
@@ -177,9 +177,9 @@ export const toolsConfig: ToolConfig[] = [
         { label: '4 Point Scale', value: '4' },
         { label: '5 Point Scale', value: '5' }
       ]},
-      { id: 'standardObjective', label: 'Standard / Objective:', type: 'textarea', placeholder: 'SWBAT write an argumentative essay', required: true },
-      { id: 'assignmentDescription', label: 'Assignment Description:', type: 'textarea', placeholder: 'Write a persuasive essay that convinces the reader to change a school policy of your choosing', required: true },
-      { id: 'additionalCustomization', label: 'Additional Customization for Rubric (Optional):', type: 'textarea', placeholder: 'Be sure to include supporting arguments as a category assessed' },
+      { id: 'standardObjective', label: 'Standard / Objective:', type: 'textarea', placeholder: 'e.g. Creative Writing Short Story', required: true },
+      { id: 'assignmentDescription', label: 'Assignment Description:', type: 'textarea', placeholder: 'e.g. Write a fictional short story incorporating dialogue and setting description.', required: true },
+      { id: 'additionalCustomization', label: 'Additional Customization for Rubric (Optional):', type: 'textarea', placeholder: 'e.g. Criteria: Plot structure, character development, grammar, and vocabulary usage.' },
       { id: 'standardsToAlign', label: 'Standards Set to Align to:', type: 'textarea', placeholder: 'Any standards worldwide (CCSS, TEKS, Ontario, Florida)' }
     ],
     systemPrompt: `You are an elite, world-class educational assessment specialist. Your objective is to create a masterpiece grading rubric that is extremely precise, strictly aligned with the provided standards and objectives, and eliminates grading ambiguity. 

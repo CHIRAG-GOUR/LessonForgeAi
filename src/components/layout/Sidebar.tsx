@@ -12,6 +12,10 @@ export default function Sidebar() {
   const { user, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Close the sidebar completely when actively using a tool to maximize workspace
+  const isToolPage = pathname.startsWith('/tools/');
+  if (isToolPage) return null;
+
   const getIcon = (name: string) => {
     switch (name) {
       case 'book-open': return <BookOpen className="w-5 h-5" />;

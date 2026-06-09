@@ -30,10 +30,10 @@ async function fetchAndScrapeUrl(url: string): Promise<string> {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { toolId, inputs, fileUrls } = body;
+    const { toolId, inputs, fileUrls, previousOutput, refinementPrompt } = body;
 
-    if (!toolId || !inputs) {
-      return NextResponse.json({ error: 'Missing toolId or inputs' }, { status: 400 });
+    if (!toolId) {
+      return NextResponse.json({ error: 'Missing toolId' }, { status: 400 });
     }
 
     const tool = getToolConfig(toolId);
@@ -42,11 +42,19 @@ export async function POST(req: NextRequest) {
     }
 
     // Format the prompt
-    let userPrompt = 'User Inputs:\n';
-    for (const [key, value] of Object.entries(inputs)) {
-      const fieldConfig = tool.inputs.find(i => i.id === key);
-      const label = fieldConfig ? fieldConfig.label : key;
-      userPrompt += `- ${label}: ${value}\n`;
+    let userPrompt = '';
+    if (inputs) {
+      userPrompt += 'User Inputs:\n';
+      for (const [key, value] of Object.entries(inputs)) {
+        const fieldConfig = tool.inputs.find(i => i.id === key);
+        const label = fieldConfig ? fieldConfig.label : key;
+        userPrompt += `- ${label}: ${value}\n`;
+      }
+    }
+
+    if (previousOutput && refinementPrompt) {
+      userPrompt += `\n\n--- PREVIOUS OUTPUT ---\n${JSON.stringify(previousOutput)}\n\n`;
+      userPrompt += `--- USER REFINEMENT INSTRUCTIONS ---\nThe user wants to edit/refine the previous output. Please regenerate the JSON output incorporating these instructions, links, or files: ${refinementPrompt}\n`;
     }
 
     // Extract URLs from userPrompt to perform live web-scraping

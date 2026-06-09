@@ -1,14 +1,51 @@
+"use client";
+
+import { useEffect } from 'react';
 import { toolsConfig } from '@/config/tools';
 import Link from 'next/link';
+import { driver } from "driver.js";
+import "driver.js/dist/driver.css";
 
 export default function DashboardPage() {
+  useEffect(() => {
+    const hasSeenTutorial = localStorage.getItem('lessonforge_tutorial_seen');
+    if (!hasSeenTutorial) {
+      const driverObj = driver({
+        showProgress: true,
+        allowClose: false,
+        doneBtnText: 'Start Building',
+        nextBtnText: 'Next',
+        prevBtnText: 'Previous',
+        steps: [
+          { element: '#welcome-header', popover: { title: 'Welcome to LessonForge! 👋', description: 'This is your mission control. Let us show you how to generate incredible teaching materials in seconds.', side: "bottom", align: 'start' }},
+          { element: '#tool-card-0', popover: { title: '1. Select a Forge', description: 'Click any tool card to open its generator. For example, the Lesson Plan Generator.', side: "bottom", align: 'start' }},
+          { element: '#how-to-use', popover: { title: '2. Check the Blueprints', description: 'Scroll down here anytime to see exactly how to write the best prompts for maximum quality.', side: "top", align: 'start' }},
+        ],
+        onDestroyStarted: () => {
+          localStorage.setItem('lessonforge_tutorial_seen', 'true');
+          driverObj.destroy();
+        }
+      });
+      
+      setTimeout(() => driverObj.drive(), 500);
+    }
+  }, []);
+
+  const triggerTutorial = () => {
+    localStorage.removeItem('lessonforge_tutorial_seen');
+    window.location.reload();
+  };
+
   return (
     <div className="p-8 max-w-[1400px] mx-auto h-full flex flex-col">
       <div className="mb-10 flex items-center justify-between">
-        <div>
+        <div id="welcome-header">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Welcome back, Educator 👋</h1>
           <p className="text-sm text-slate-500 mt-1">What would you like to build today?</p>
         </div>
+        <button onClick={triggerTutorial} className="text-xs font-semibold text-slate-500 hover:text-indigo-600 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full px-4 py-2 shadow-sm transition-colors">
+          Replay Tutorial
+        </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -26,6 +63,7 @@ export default function DashboardPage() {
 
           return (
             <Link 
+              id={`tool-card-${index}`}
               key={tool.id} 
               href={`/tools/${tool.id}`}
               className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-all group flex flex-col"
@@ -46,7 +84,7 @@ export default function DashboardPage() {
         })}
       </div>
 
-      <div className="mt-16 pb-12">
+      <div id="how-to-use" className="mt-16 pb-12">
         <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 tracking-tight border-b border-slate-200 dark:border-slate-800 pb-3">How to Use LessonForge 🚀</h2>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
