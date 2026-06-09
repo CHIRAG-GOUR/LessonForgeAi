@@ -106,6 +106,8 @@ export default function LoginPage() {
             </div>
           </div>
         </div>
+      )}
+
       {/* Left Side: Illustration */}
       <div className="hidden lg:flex w-1/2 bg-slate-50 dark:bg-slate-900 relative items-center justify-center overflow-hidden border-r border-slate-200 dark:border-slate-800">
         {/* Decorative Grid Background */}
