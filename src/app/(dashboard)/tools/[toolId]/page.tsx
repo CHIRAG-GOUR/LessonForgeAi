@@ -8,8 +8,6 @@ import { getToolConfig } from '@/config/tools';
 import { ToolConfig } from '@/types/engine';
 import DynamicForm from '@/components/engine/DynamicForm';
 import OutputRenderer from '@/components/engine/OutputRenderer';
-import { notFound } from 'next/navigation';
-import { use } from 'react';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { saveGeneration, getGeneration } from '@/lib/firebase/firestore';
 
