@@ -3,8 +3,17 @@ import ProtectedRoute from '@/components/layout/ProtectedRoute';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900 via-slate-900 to-black p-4 md:p-6 lg:p-8 relative">
+    <div className="flex h-screen w-full overflow-hidden bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900 via-slate-900 to-black p-4 md:p-6 lg:p-8 relative moving-outer-bg">
       <style dangerouslySetInnerHTML={{__html: `
+        @keyframes moving-bg {
+          0% { background-position: 0% 0%; }
+          50% { background-position: 100% 100%; }
+          100% { background-position: 0% 0%; }
+        }
+        .moving-outer-bg {
+          background-size: 200% 200%;
+          animation: moving-bg 20s ease infinite;
+        }
         @keyframes distorted-glow {
           0% {
             background-position: 0% 50%;
