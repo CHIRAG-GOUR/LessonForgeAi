@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
     Strictly adhere to the following task instructions:\n\n`;
 
     const response = await gemini.models.generateContent({
-      model: 'gemini-1.5-flash',
+      model: 'gemini-2.5-flash',
       contents: [
         { role: 'user', parts: [{ text: userPrompt }] }
       ],
