@@ -54,7 +54,12 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       let preContext = "";
       let teacherName = "";
       let classesTaught = "";
-      if (user?.uid) {
+      if (user?.uid === 'hardcoded-admin') {
+        const data = JSON.parse(localStorage.getItem('mock_admin_settings') || '{}');
+        preContext = data.preContext || "";
+        teacherName = data.teacherName || "";
+        classesTaught = data.classesTaught || "";
+      } else if (user?.uid) {
         try {
           const userDoc = await getDoc(doc(db, 'users', user.uid));
           if (userDoc.exists()) {
@@ -86,8 +91,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       
       setOutput(result.output);
 
-      // Save to Firestore if user is authenticated
-      if (user) {
+      // Save to Firestore if user is authenticated and not mock admin
+      if (user && user.uid !== 'hardcoded-admin') {
         await saveGeneration({
           userId: user.uid,
           toolId: tool.id,
@@ -124,7 +129,12 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       let preContext = "";
       let teacherName = "";
       let classesTaught = "";
-      if (user?.uid) {
+      if (user?.uid === 'hardcoded-admin') {
+        const data = JSON.parse(localStorage.getItem('mock_admin_settings') || '{}');
+        preContext = data.preContext || "";
+        teacherName = data.teacherName || "";
+        classesTaught = data.classesTaught || "";
+      } else if (user?.uid) {
         try {
           const userDoc = await getDoc(doc(db, 'users', user.uid));
           if (userDoc.exists()) {
@@ -158,7 +168,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       setOutput(result.output);
       setRefinementPrompt(""); // Clear the input after success
       
-      if (user) {
+      if (user && user.uid !== 'hardcoded-admin') {
         await saveGeneration({
           userId: user.uid,
           toolId: tool.id,

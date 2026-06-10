@@ -18,6 +18,13 @@ export default function SettingsPage() {
   useEffect(() => {
     if (user?.uid) {
       const fetchContext = async () => {
+        if (user.uid === 'hardcoded-admin') {
+          const data = JSON.parse(localStorage.getItem('mock_admin_settings') || '{}');
+          setPreContext(data.preContext || '');
+          setTeacherName(data.teacherName || '');
+          setClassesTaught(data.classesTaught || '');
+          return;
+        }
         try {
           const userDoc = await getDoc(doc(db, 'users', user.uid));
           if (userDoc.exists()) {
@@ -37,6 +44,15 @@ export default function SettingsPage() {
   const handleSaveContext = async () => {
     if (!user?.uid) return;
     setIsSaving(true);
+    
+    if (user.uid === 'hardcoded-admin') {
+      localStorage.setItem('mock_admin_settings', JSON.stringify({ preContext, teacherName, classesTaught }));
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+      setIsSaving(false);
+      return;
+    }
+
     try {
       await setDoc(doc(db, 'users', user.uid), { 
         preContext,
