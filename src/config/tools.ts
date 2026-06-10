@@ -7,6 +7,12 @@ export const toolsConfig: ToolConfig[] = [
     name: 'LessonForge',
     description: 'Generate comprehensive, standard-aligned lesson plans in seconds.',
     iconName: 'book-open',
+    exemplarInputs: {
+      grade: '8th grade',
+      topic: 'The Water Cycle and Weather Patterns. Goal: Students should be able to explain evaporation, condensation, and precipitation using real-world examples and interactive models.',
+      additionalCriteria: 'Include a hands-on group work activity, a visual diagram component, and differentiation for English Language Learners.',
+      standards: 'CBSE Science Standards'
+    },
     inputs: [
       { id: 'grade', label: 'Grade level:', type: 'select', required: true, options: [
         { label: 'Kindergarten', value: 'Kindergarten' },
@@ -103,19 +109,20 @@ export const toolsConfig: ToolConfig[] = [
         }
       },
       required: ['title', 'lessonOverview', 'essentialQuestions', 'learningObjectives', 'instructionalSequence', 'differentiationStrategies', 'assessmentMethods', 'studentHandoutsAndWorksheets']
-    } as Schema,
-    exemplarInputs: {
-      grade: '8th grade',
-      topic: 'The Water Cycle. Goal: Students should be able to explain evaporation, condensation, and precipitation using real-world examples.',
-      additionalCriteria: 'Include a group work activity and a visual diagram component.',
-      standards: 'NGSS MS-ESS2-4'
-    }
+    } as Schema
   },
   {
     id: 'assessment-studio',
     name: 'Assessment Studio',
-    description: 'Create worksheets, quizzes, and practice papers from text or files.',
+    description: 'Create rigorous, customized tests, quizzes, and exit tickets.',
     iconName: 'file-text',
+    exemplarInputs: {
+      grade: '10th Grade',
+      subject: 'History',
+      topic: 'The Causes and Effects of World War I',
+      questionTypes: '10 Multiple Choice, 5 Fill in the Blanks, 2 Short Answer, 1 Essay',
+      standards: 'NCERT / CBSE Board'
+    },
     inputs: [
       { id: 'type', label: 'Assessment Type', type: 'select', required: true, options: [
         { label: 'Worksheet', value: 'Worksheet' },
@@ -170,22 +177,19 @@ export const toolsConfig: ToolConfig[] = [
         }
       },
       required: ['title', 'instructions', 'questions', 'answerKey']
-    } as Schema,
-    exemplarInputs: {
-      type: 'Quiz',
-      grade: '10th Grade',
-      subject: 'History',
-      topic: 'The Industrial Revolution',
-      difficulty: 'medium',
-      numQuestions: 12,
-      questionTypes: '10 Multiple choice questions and 2 short essay questions.'
-    }
+    } as Schema
   },
   {
     id: 'rubric-builder',
     name: 'Rubric Builder',
-    description: 'Design clear, structured grading rubrics for any assignment.',
+    description: 'Generate highly specific grading rubrics for any assignment or project.',
     iconName: 'table',
+    exemplarInputs: {
+      grade: '12th Grade',
+      assignment: 'Final Capstone Project: Creating a Sustainable Business Model Presentation',
+      criteria: 'Structure & Flow, Evidence & Research, Presentation Skills, Financial Viability, Q&A Handling',
+      scale: '4-Point Scale (Exceeds, Meets, Approaching, Below)'
+    },
     inputs: [
       { id: 'grade', label: 'Grade level:', type: 'select', required: true, options: [
         { label: 'Kindergarten', value: 'Kindergarten' },
@@ -249,15 +253,7 @@ export const toolsConfig: ToolConfig[] = [
         }
       },
       required: ['title', 'overallObjective', 'pointScaleHeaders', 'rubricCriteria', 'feedbackBank']
-    } as Schema,
-    exemplarInputs: {
-      grade: '9th Grade',
-      pointScale: '4',
-      standardObjective: 'Creative Writing Short Story',
-      assignmentDescription: 'Write a fictional short story incorporating dialogue and setting description.',
-      additionalCustomization: 'Criteria: Plot structure, character development, grammar, and vocabulary usage.',
-      standardsToAlign: 'CCSS.ELA-LITERACY.W.9-10.3'
-    }
+    } as Schema
   },
   {
     id: 'academic-content',

@@ -288,27 +288,29 @@ export default function OutputRenderer({ data }: { data: any }) {
     if (val === null || val === undefined) return null;
     if (typeof val === "string" || typeof val === "number") {
       const text = String(val)
-        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-        .replace(/\*(.*?)\*/g, "<em>$1</em>")
+        .replace(/\*\*(.*?)\*\*/g, "<strong class='font-semibold text-slate-900 dark:text-slate-100'>$1</strong>")
+        .replace(/\*(.*?)\*/g, "<em class='text-slate-800 dark:text-slate-200'>$1</em>")
         .replace(/\n/g, "<br />");
-      return <p style={{ margin: "4px 0 8px 0" }} dangerouslySetInnerHTML={{ __html: text }} />;
+      return <p className="mb-3 text-slate-700 dark:text-slate-300 leading-relaxed text-[15px]" dangerouslySetInnerHTML={{ __html: text }} />;
     }
     if (Array.isArray(val)) {
       return (
-        <ul style={{ listStyleType: "disc", marginLeft: "24px", marginBottom: "12px" }}>
+        <ul className="list-disc pl-5 mb-4 space-y-2 text-slate-700 dark:text-slate-300 text-[15px]">
           {val.map((item, idx) => (
-            <li key={idx} style={{ marginBottom: "4px" }}>{renderValue(item)}</li>
+            <li key={idx} className="pl-1 marker:text-slate-300 dark:marker:text-slate-600">{renderValue(item)}</li>
           ))}
         </ul>
       );
     }
     if (typeof val === "object") {
       return (
-        <div style={{ marginLeft: "4px", marginTop: "4px" }}>
+        <div className="mt-3 space-y-4">
           {Object.entries(val).map(([k, v]) => (
-            <div key={k} style={{ marginBottom: "6px" }}>
-              <strong style={{ textTransform: "capitalize" }}>{formatKey(k)}: </strong>
-              {renderValue(v)}
+            <div key={k} className="mb-3">
+              <h4 className="text-[12px] uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400 mb-1.5">{formatKey(k)}</h4>
+              <div className="pl-0">
+                {renderValue(v)}
+              </div>
             </div>
           ))}
         </div>
