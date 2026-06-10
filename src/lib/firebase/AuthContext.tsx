@@ -44,10 +44,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && localStorage.getItem('mock_admin_auth') === 'true') {
-      setUser(HARDCODED_ADMIN);
-      setLoading(false);
-      return;
+    if (typeof window !== 'undefined') {
+      const mockEmail = localStorage.getItem('mock_admin_auth');
+      if (mockEmail) {
+        setUser({ ...HARDCODED_ADMIN, email: mockEmail } as unknown as User);
+        setLoading(false);
+        return;
+      }
     }
 
     // Only attempt auth if Firebase is properly initialized (has API key)
@@ -108,9 +111,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signInWithEmail = async (email: string, pass: string) => {
-    if (email === 'pa1@skillizee.io' && pass === '7877') {
-      localStorage.setItem('mock_admin_auth', 'true');
-      setUser(HARDCODED_ADMIN);
+    const hardcodedAdmins = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
+    
+    if (hardcodedAdmins.includes(email) && pass === '123456') {
+      localStorage.setItem('mock_admin_auth', email);
+      setUser({ ...HARDCODED_ADMIN, email } as unknown as User);
       return;
     }
     

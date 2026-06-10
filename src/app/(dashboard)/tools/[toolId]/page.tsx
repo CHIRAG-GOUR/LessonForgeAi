@@ -10,6 +10,8 @@ import DynamicForm from '@/components/engine/DynamicForm';
 import OutputRenderer from '@/components/engine/OutputRenderer';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { saveGeneration, getGeneration } from '@/lib/firebase/firestore';
+import { db } from '@/lib/firebase/config';
+import { doc, getDoc } from 'firebase/firestore';
 
 export default function ToolPage({ params }: { params: Promise<{ toolId: string }> }) {
   const { toolId } = use(params);
@@ -49,12 +51,32 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     setOutput(null);
     setLastInputs(data);
     try {
+      let preContext = "";
+      let teacherName = "";
+      let classesTaught = "";
+      if (user?.uid) {
+        try {
+          const userDoc = await getDoc(doc(db, 'users', user.uid));
+          if (userDoc.exists()) {
+            const data = userDoc.data();
+            preContext = data.preContext || "";
+            teacherName = data.teacherName || "";
+            classesTaught = data.classesTaught || "";
+          }
+        } catch (e) {
+          console.error("Failed to fetch context", e);
+        }
+      }
+
       const response = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           toolId: tool.id,
-          inputs: data
+          inputs: data,
+          preContext,
+          teacherName,
+          classesTaught
         })
       });
       
@@ -99,6 +121,23 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     
     setIsRefining(true);
     try {
+      let preContext = "";
+      let teacherName = "";
+      let classesTaught = "";
+      if (user?.uid) {
+        try {
+          const userDoc = await getDoc(doc(db, 'users', user.uid));
+          if (userDoc.exists()) {
+            const data = userDoc.data();
+            preContext = data.preContext || "";
+            teacherName = data.teacherName || "";
+            classesTaught = data.classesTaught || "";
+          }
+        } catch (e) {
+          console.error("Failed to fetch context", e);
+        }
+      }
+
       const response = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -106,7 +145,10 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
           toolId: tool.id,
           inputs: lastInputs,
           previousOutput: output,
-          refinementPrompt: refinementPrompt
+          refinementPrompt: refinementPrompt,
+          preContext,
+          teacherName,
+          classesTaught
         })
       });
       

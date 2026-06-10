@@ -1,11 +1,56 @@
 "use client";
 
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { Button } from '@/components/ui/button';
-import { LogOut, User, Shield, Zap } from 'lucide-react';
+import { LogOut, User } from 'lucide-react';
+import { db } from '@/lib/firebase/config';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 export default function SettingsPage() {
   const { user, signOut } = useAuth();
+  const [preContext, setPreContext] = useState('');
+  const [teacherName, setTeacherName] = useState('');
+  const [classesTaught, setClassesTaught] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+
+  useEffect(() => {
+    if (user?.uid) {
+      const fetchContext = async () => {
+        try {
+          const userDoc = await getDoc(doc(db, 'users', user.uid));
+          if (userDoc.exists()) {
+            const data = userDoc.data();
+            setPreContext(data.preContext || '');
+            setTeacherName(data.teacherName || '');
+            setClassesTaught(data.classesTaught || '');
+          }
+        } catch (e) {
+          console.error("Failed to load context", e);
+        }
+      };
+      fetchContext();
+    }
+  }, [user]);
+
+  const handleSaveContext = async () => {
+    if (!user?.uid) return;
+    setIsSaving(true);
+    try {
+      await setDoc(doc(db, 'users', user.uid), { 
+        preContext,
+        teacherName,
+        classesTaught 
+      }, { merge: true });
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (e) {
+      console.error("Failed to save context", e);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <div className="p-8 max-w-3xl mx-auto">
@@ -30,20 +75,50 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="flex items-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
-            <Zap className="w-5 h-5 text-amber-500" />
+        <div className="mt-6 border-t border-slate-100 dark:border-slate-800 pt-6">
+          <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-2">Teacher Pre-Context</h2>
+          <p className="text-sm text-slate-500 mb-6">Add details about the classes and subjects you teach. This will be automatically included as context for the AI when generating lesson plans.</p>
+          
+          <div className="space-y-5">
             <div>
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Plan</p>
-              <p className="text-xs text-slate-500">Free Tier</p>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Teacher Name</label>
+              <input
+                type="text"
+                value={teacherName}
+                onChange={(e) => setTeacherName(e.target.value)}
+                placeholder="e.g. Mr. Smith"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+              />
             </div>
-          </div>
-          <div className="flex items-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
-            <Shield className="w-5 h-5 text-green-500" />
+
             <div>
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Model</p>
-              <p className="text-xs text-slate-500">Gemini 2.5 Flash</p>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Which Classes Do You Teach In?</label>
+              <input
+                type="text"
+                value={classesTaught}
+                onChange={(e) => setClassesTaught(e.target.value)}
+                placeholder="e.g. 10th Grade Science, 11th Grade Biology"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+              />
             </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">General Teaching Pre-Context</label>
+              <textarea
+                value={preContext}
+                onChange={(e) => setPreContext(e.target.value)}
+                placeholder="e.g. My teaching style is interactive and focuses on hands-on experiments..."
+                className="w-full min-h-[120px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 resize-y"
+              />
+            </div>
+            <Button 
+              onClick={handleSaveContext} 
+              disabled={isSaving}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+            >
+              {isSaving ? 'Saving...' : 'Save Context'}
+            </Button>
+            {saveSuccess && <p className="text-sm text-green-600 font-medium">Context saved successfully!</p>}
           </div>
         </div>
       </div>

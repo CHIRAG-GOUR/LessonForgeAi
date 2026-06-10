@@ -30,7 +30,7 @@ async function fetchAndScrapeUrl(url: string): Promise<string> {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { toolId, inputs, fileUrls, previousOutput, refinementPrompt } = body;
+    const { toolId, inputs, fileUrls, previousOutput, refinementPrompt, preContext, teacherName, classesTaught } = body;
 
     if (!toolId) {
       return NextResponse.json({ error: 'Missing toolId' }, { status: 400 });
@@ -43,6 +43,14 @@ export async function POST(req: NextRequest) {
 
     // Format the prompt
     let userPrompt = '';
+    
+    if (teacherName || classesTaught || preContext) {
+      userPrompt += `--- TEACHER PROFILE & PRE-CONTEXT (Take this into account when generating) ---\n`;
+      if (teacherName) userPrompt += `Teacher Name: ${teacherName}\n`;
+      if (classesTaught) userPrompt += `Classes/Subjects Taught: ${classesTaught}\n`;
+      if (preContext) userPrompt += `General Teaching Style/Context:\n${preContext}\n`;
+      userPrompt += `\n`;
+    }
     if (inputs) {
       userPrompt += 'User Inputs:\n';
       for (const [key, value] of Object.entries(inputs)) {
