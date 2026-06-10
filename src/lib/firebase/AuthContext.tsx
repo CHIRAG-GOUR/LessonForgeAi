@@ -135,8 +135,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const registerWithEmail = async (email: string, pass: string, name: string) => {
+    const hardcodedAdmins = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
+    
+    // If they attempt to "Create Account" using a hardcoded admin credential, bypass Firebase and mock login
+    if (hardcodedAdmins.includes(email) && pass === '123456') {
+      localStorage.setItem('mock_admin_auth', email);
+      setUser({ ...HARDCODED_ADMIN, email, displayName: name } as unknown as User);
+      return;
+    }
+
     const isAllowedDomain = email.endsWith('@skillizee.io') || email.includes('cambridge');
-    if (!isAllowedDomain && email !== 'pa1@skillizee.io') {
+    if (!isAllowedDomain && !hardcodedAdmins.includes(email)) {
       throw new Error('Registration denied. Only @skillizee.io and Cambridge Court accounts are allowed.');
     }
 
