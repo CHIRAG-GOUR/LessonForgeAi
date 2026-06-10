@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { 
   onAuthStateChanged, 
-  signInWithPopup, 
+  signInWithRedirect, 
   GoogleAuthProvider, 
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
@@ -101,12 +101,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { auth } = await import('@/lib/firebase/config');
     if (!auth) return;
     const provider = new GoogleAuthProvider();
-    const result = await signInWithPopup(auth, provider);
-    
-    // Domain restriction check (temporarily disabled for testing)
-    const email = result.user?.email || '';
-    // const isAllowedDomain = email.endsWith('@skillizee.io') || email.includes('cambridge');
-    // if (!isAllowedDomain) { ... }
+    // Using signInWithRedirect instead of signInWithPopup to fix COOP issues
+    await signInWithRedirect(auth, provider);
   };
 
   const signInWithEmail = async (email: string, pass: string) => {
