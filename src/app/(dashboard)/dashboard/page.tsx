@@ -126,48 +126,50 @@ export default function DashboardPage() {
       <div id="how-to-use" className="mt-16 pb-12">
         <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 tracking-tight border-b border-slate-200 dark:border-slate-800 pb-3">How to Use LessonForge 🚀</h2>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-white dark:bg-slate-900 border border-purple-100 dark:border-purple-900/50 rounded-2xl p-6 shadow-sm">
-            <h3 className="font-bold text-purple-600 dark:text-purple-400 mb-2 flex items-center">
-              <span className="w-6 h-6 rounded-full bg-purple-100 dark:bg-purple-900/50 flex items-center justify-center mr-2 text-sm">1</span>
-              Lesson Plan Generator
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
-              Instantly create comprehensive, standard-aligned lesson plans for any subject or grade level in seconds.
-            </p>
-            <div className="bg-purple-50/50 dark:bg-slate-800 rounded-xl p-4 border border-purple-100/50 dark:border-slate-700 relative">
-              <p className="text-[10px] font-bold text-purple-400 uppercase tracking-wider mb-2">Example Prompt</p>
-              <p className="text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed">"Grade 8 Science. Topic: The Water Cycle. Goal: Students should be able to explain evaporation, condensation, and precipitation using real-world examples."</p>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {toolsConfig.map((tool, index) => {
+            const colors = [
+              { border: 'border-purple-100 dark:border-purple-900/50', text: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-100 dark:bg-purple-900/50', exampleBg: 'bg-purple-50/50 dark:bg-slate-800 border-purple-100/50', exampleText: 'text-purple-400' },
+              { border: 'border-violet-100 dark:border-violet-900/50', text: 'text-violet-600 dark:text-violet-400', bg: 'bg-violet-100 dark:bg-violet-900/50', exampleBg: 'bg-violet-50/50 dark:bg-slate-800 border-violet-100/50', exampleText: 'text-violet-400' },
+              { border: 'border-fuchsia-100 dark:border-fuchsia-900/50', text: 'text-fuchsia-600 dark:text-fuchsia-400', bg: 'bg-fuchsia-100 dark:bg-fuchsia-900/50', exampleBg: 'bg-fuchsia-50/50 dark:bg-slate-800 border-fuchsia-100/50', exampleText: 'text-fuchsia-400' },
+              { border: 'border-indigo-100 dark:border-indigo-900/50', text: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-100 dark:bg-indigo-900/50', exampleBg: 'bg-indigo-50/50 dark:bg-slate-800 border-indigo-100/50', exampleText: 'text-indigo-400' },
+              { border: 'border-sky-100 dark:border-sky-900/50', text: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-100 dark:bg-sky-900/50', exampleBg: 'bg-sky-50/50 dark:bg-slate-800 border-sky-100/50', exampleText: 'text-sky-400' },
+              { border: 'border-teal-100 dark:border-teal-900/50', text: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-100 dark:bg-teal-900/50', exampleBg: 'bg-teal-50/50 dark:bg-slate-800 border-teal-100/50', exampleText: 'text-teal-400' },
+            ];
+            const theme = colors[index % colors.length];
+            
+            // Extract a meaningful example prompt from exemplarInputs
+            const inputs = tool.exemplarInputs || {};
+            let promptText = "";
+            if (inputs.grade || inputs.gradeLevel) promptText += `Grade: ${inputs.grade || inputs.gradeLevel}. `;
+            if (inputs.topic) promptText += `Topic: ${inputs.topic}. `;
+            if (inputs.type) promptText += `Format: ${inputs.type}. `;
+            if (inputs.standardObjective) promptText += `Objective: ${inputs.standardObjective}. `;
+            if (inputs.originalText) promptText += `Text: "${inputs.originalText.substring(0, 60)}..." `;
+            if (inputs.institution) promptText += `Institution: ${inputs.institution}. `;
+            if (inputs.importantInfo) promptText += `Info: ${inputs.importantInfo}. `;
+            
+            if (!promptText) {
+              const vals = Object.values(inputs).filter(v => typeof v === 'string');
+              promptText = vals.join(' | ').substring(0, 100);
+            }
 
-          <div className="bg-white dark:bg-slate-900 border border-violet-100 dark:border-violet-900/50 rounded-2xl p-6 shadow-sm">
-            <h3 className="font-bold text-violet-600 dark:text-violet-400 mb-2 flex items-center">
-              <span className="w-6 h-6 rounded-full bg-violet-100 dark:bg-violet-900/50 flex items-center justify-center mr-2 text-sm">2</span>
-              Assessment Studio
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
-              Generate custom quizzes, practice worksheets, and exams tailored precisely to your curriculum requirements.
-            </p>
-            <div className="bg-violet-50/50 dark:bg-slate-800 rounded-xl p-4 border border-violet-100/50 dark:border-slate-700 relative">
-              <p className="text-[10px] font-bold text-violet-400 uppercase tracking-wider mb-2">Example Prompt</p>
-              <p className="text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed">"Grade 10 History. Topic: The Industrial Revolution. Format: 10 Multiple choice questions and 2 short essay questions. Difficulty: Advanced."</p>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 border border-fuchsia-100 dark:border-fuchsia-900/50 rounded-2xl p-6 shadow-sm">
-            <h3 className="font-bold text-fuchsia-600 dark:text-fuchsia-400 mb-2 flex items-center">
-              <span className="w-6 h-6 rounded-full bg-fuchsia-100 dark:bg-fuchsia-900/50 flex items-center justify-center mr-2 text-sm">3</span>
-              Rubric Builder
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
-              Design clear, structured grading rubrics to standardize assessment and save hours of grading time across your classroom.
-            </p>
-            <div className="bg-fuchsia-50/50 dark:bg-slate-800 rounded-xl p-4 border border-fuchsia-100/50 dark:border-slate-700 relative">
-              <p className="text-[10px] font-bold text-fuchsia-400 uppercase tracking-wider mb-2">Example Prompt</p>
-              <p className="text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed">"Grade 6 English. Assignment: Creative Writing Short Story. Criteria: Plot structure, character development, grammar, and vocabulary usage."</p>
-            </div>
-          </div>
+            return (
+              <div key={`how-to-${tool.id}`} className={`bg-white dark:bg-slate-900 border ${theme.border} rounded-2xl p-6 shadow-sm flex flex-col`}>
+                <h3 className={`font-bold ${theme.text} mb-2 flex items-center`}>
+                  <span className={`w-6 h-6 rounded-full ${theme.bg} flex items-center justify-center mr-2 text-sm`}>{index + 1}</span>
+                  {tool.name}
+                </h3>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mb-4 leading-relaxed flex-1">
+                  {tool.description}
+                </p>
+                <div className={`${theme.exampleBg} rounded-xl p-4 border relative mt-auto`}>
+                  <p className={`text-[10px] font-bold ${theme.exampleText} uppercase tracking-wider mb-2`}>Example Prompt</p>
+                  <p className="text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed line-clamp-3">"{promptText.trim()}"</p>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
