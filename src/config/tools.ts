@@ -98,6 +98,8 @@ export const toolsConfig: ToolConfig[] = [
                   }
                 }
               }
+            }
+          }
         }
       },
       required: ['title', 'lessonOverview', 'essentialQuestions', 'learningObjectives', 'instructionalSequence', 'differentiationStrategies', 'assessmentMethods', 'studentHandoutsAndWorksheets']
