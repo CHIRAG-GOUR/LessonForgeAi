@@ -199,7 +199,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       {/* Left Pane - Prompt Editor */}
       <div className="w-full md:w-[340px] lg:w-[380px] border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0">
         <div className="p-5 overflow-y-auto flex-1">
-          <Link href="/dashboard" className="inline-flex items-center text-xs font-semibold text-slate-400 hover:text-indigo-600 transition-colors mb-4">
+          <Link href="/dashboard" className="inline-flex items-center text-xs font-semibold text-slate-400 hover:text-purple-600 transition-colors mb-4">
             <ChevronLeft className="w-3.5 h-3.5 mr-0.5" /> Back
           </Link>
 
@@ -221,12 +221,12 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
                 onChange={(e) => setRefinementPrompt(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleRefine(); }}
                 placeholder="e.g. Add 3 more questions, make it simpler..."
-                className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
               />
               <button 
                 onClick={handleRefine}
                 disabled={isRefining || !refinementPrompt.trim()}
-                className="bg-indigo-600 text-white rounded-lg px-3 py-2 flex items-center justify-center hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                className="bg-purple-600 text-white rounded-lg px-3 py-2 flex items-center justify-center hover:bg-purple-700 disabled:opacity-50 transition-colors"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -240,8 +240,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         {isLoading || isRefining ? (
           <div className="h-full flex items-center justify-center">
             <div className="animate-pulse flex flex-col items-center">
-              <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-              <p className="mt-4 text-slate-600 font-bold tracking-wide uppercase text-sm">
+              <div className="w-12 h-12 border-4 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
+              <p className="mt-4 text-purple-600 font-bold tracking-wide uppercase text-sm">
                 {isRefining ? 'Refining your content...' : 'Forging your content...'}
               </p>
             </div>
