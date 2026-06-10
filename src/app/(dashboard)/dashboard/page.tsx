@@ -82,27 +82,31 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         {toolsConfig.map((tool, index) => {
-          // Dynamic color themes based on the tool
+          // Dynamic color themes synced with the sidebar
           const colors = [
-            'bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400',
-            'bg-violet-50 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400',
-            'bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-900/30 dark:text-fuchsia-400',
-            'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400',
-            'bg-sky-50 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400',
-            'bg-teal-50 text-teal-600 dark:bg-teal-900/30 dark:text-teal-400',
+            { border: 'border-pink-200 dark:border-pink-800/50', iconBg: 'bg-pink-100 dark:bg-pink-900/30', iconText: 'text-pink-600 dark:text-pink-400', hoverBorder: 'hover:border-pink-400 dark:hover:border-pink-600', shadow: 'hover:shadow-pink-500/20' },
+            { border: 'border-purple-200 dark:border-purple-800/50', iconBg: 'bg-purple-100 dark:bg-purple-900/30', iconText: 'text-purple-600 dark:text-purple-400', hoverBorder: 'hover:border-purple-400 dark:hover:border-purple-600', shadow: 'hover:shadow-purple-500/20' },
+            { border: 'border-green-200 dark:border-green-800/50', iconBg: 'bg-green-100 dark:bg-green-900/30', iconText: 'text-green-600 dark:text-green-400', hoverBorder: 'hover:border-green-400 dark:hover:border-green-600', shadow: 'hover:shadow-green-500/20' },
+            { border: 'border-amber-200 dark:border-amber-800/50', iconBg: 'bg-amber-100 dark:bg-amber-900/30', iconText: 'text-amber-600 dark:text-amber-400', hoverBorder: 'hover:border-amber-400 dark:hover:border-amber-600', shadow: 'hover:shadow-amber-500/20' },
+            { border: 'border-sky-200 dark:border-sky-800/50', iconBg: 'bg-sky-100 dark:bg-sky-900/30', iconText: 'text-sky-600 dark:text-sky-400', hoverBorder: 'hover:border-sky-400 dark:hover:border-sky-600', shadow: 'hover:shadow-sky-500/20' },
+            { border: 'border-teal-200 dark:border-teal-800/50', iconBg: 'bg-teal-100 dark:bg-teal-900/30', iconText: 'text-teal-600 dark:text-teal-400', hoverBorder: 'hover:border-teal-400 dark:hover:border-teal-600', shadow: 'hover:shadow-teal-500/20' },
+            { border: 'border-rose-200 dark:border-rose-800/50', iconBg: 'bg-rose-100 dark:bg-rose-900/30', iconText: 'text-rose-600 dark:text-rose-400', hoverBorder: 'hover:border-rose-400 dark:hover:border-rose-600', shadow: 'hover:shadow-rose-500/20' },
           ];
-          const colorClass = colors[index % colors.length];
+          const theme = colors[index % colors.length];
 
           return (
             <Link 
               id={`tool-card-${index}`}
               key={tool.id} 
               href={`/tools/${tool.id}`}
-              className="glow-border rounded-2xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-md hover:scale-[1.02] transition-all group flex flex-col min-h-[160px]"
+              className={`bg-white dark:bg-slate-900 border-[1.5px] ${theme.border} ${theme.hoverBorder} rounded-2xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-lg ${theme.shadow} hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300 group flex flex-col min-h-[160px] relative overflow-hidden`}
             >
-              <div className="glow-border-inner p-5 flex flex-col h-full rounded-2xl">
-                <div className="flex items-center mb-3 relative z-10">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${colorClass}`}>
+              {/* Subtle background glow on hover matching the theme */}
+              <div className={`absolute inset-0 opacity-0 group-hover:opacity-5 transition-opacity duration-300 ${theme.iconBg}`}></div>
+              
+              <div className="p-5 flex flex-col h-full rounded-2xl relative z-10">
+                <div className="flex items-center mb-3">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${theme.iconBg} ${theme.iconText} transition-colors`}>
                     <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       {tool.iconName === 'book-open' && <><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></>}
                       {tool.iconName === 'file-text' && <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></>}
@@ -114,7 +118,7 @@ export default function DashboardPage() {
                       {tool.iconName === 'users' && <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>}
                     </svg>
                   </div>
-                  <h2 className="font-semibold text-slate-800 dark:text-slate-100 text-[15px] leading-tight flex-1 ml-3 group-hover:text-purple-600 transition-colors relative z-10">{tool.name}</h2>
+                  <h2 className="font-semibold text-slate-800 dark:text-slate-100 text-[15px] leading-tight flex-1 ml-3 transition-colors relative z-10">{tool.name}</h2>
                 </div>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-normal flex-1 relative z-10">{tool.description}</p>
               </div>
