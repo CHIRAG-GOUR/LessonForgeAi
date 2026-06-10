@@ -69,7 +69,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="p-8 max-w-3xl mx-auto">
+    <div className="p-8 max-w-3xl mx-auto h-full overflow-y-auto custom-scrollbar">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Settings</h1>
         <p className="text-slate-500 mt-1">Manage your account and preferences.</p>
