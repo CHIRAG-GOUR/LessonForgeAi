@@ -343,6 +343,7 @@ export default function OutputRenderer({ data }: { data: any }) {
         {/* Block type selector */}
         <select
           className="text-xs h-7 px-2 pr-6 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 mr-1 cursor-pointer"
+          onMouseDown={(e) => e.stopPropagation()}
           onChange={(e) => { setBlockType(e.target.value); e.target.value = ""; }}
           defaultValue=""
         >
@@ -374,7 +375,7 @@ export default function OutputRenderer({ data }: { data: any }) {
 
         {/* Text color */}
         <div className="relative">
-          <label title="Text Color" className="p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer flex items-center text-slate-600 dark:text-slate-400">
+          <label title="Text Color" onMouseDown={(e) => e.stopPropagation()} className="p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer flex items-center text-slate-600 dark:text-slate-400">
             <span className="text-sm font-bold mr-0.5">A</span>
             <ChevronDown className="w-3 h-3" />
             <input
