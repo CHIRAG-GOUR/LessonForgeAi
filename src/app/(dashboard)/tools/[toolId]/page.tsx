@@ -188,66 +188,63 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
 
   return (
     <div className="flex flex-col md:flex-row h-full">
-      {/* Left Pane - Form */}
-      <div className="w-full md:w-2/5 border-r border-slate-200 dark:border-slate-800 skeu-panel p-6 overflow-y-auto">
-        
-        <Link href="/dashboard" className="inline-flex items-center text-sm font-semibold text-slate-500 hover:text-indigo-600 transition-colors mb-6">
-          <ChevronLeft className="w-4 h-4 mr-1" /> Back to Dashboard
-        </Link>
+      {/* Left Pane - Prompt Editor */}
+      <div className="w-full md:w-[340px] lg:w-[380px] border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0">
+        <div className="p-5 overflow-y-auto flex-1">
+          <Link href="/dashboard" className="inline-flex items-center text-xs font-semibold text-slate-400 hover:text-indigo-600 transition-colors mb-4">
+            <ChevronLeft className="w-3.5 h-3.5 mr-0.5" /> Back
+          </Link>
 
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white drop-shadow-sm">{tool.name}</h1>
-          <p className="text-slate-500 mt-2 font-medium">{tool.description}</p>
+          <div className="mb-6">
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white">{tool.name}</h1>
+            <p className="text-slate-400 mt-1 text-sm">{tool.description}</p>
+          </div>
+          
+          <DynamicForm 
+            tool={tool} 
+            onSubmit={handleSubmit} 
+            isLoading={isLoading} 
+          />
         </div>
-        
-        <DynamicForm 
-          tool={tool} 
-          onSubmit={handleSubmit} 
-          isLoading={isLoading} 
-        />
+
+        {/* Refinement Area — pinned to bottom of sidebar */}
+        {output && (
+          <div className="border-t border-slate-200 dark:border-slate-800 p-4 bg-slate-50 dark:bg-slate-950 shrink-0">
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Continue the conversation...</p>
+            <div className="flex gap-2">
+              <input 
+                type="text" 
+                value={refinementPrompt}
+                onChange={(e) => setRefinementPrompt(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') handleRefine(); }}
+                placeholder="e.g. Add 3 more questions, make it simpler..."
+                className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+              />
+              <button 
+                onClick={handleRefine}
+                disabled={isRefining || !refinementPrompt.trim()}
+                className="bg-indigo-600 text-white rounded-lg px-3 py-2 flex items-center justify-center hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Right Pane - Output */}
-      <div className="w-full md:w-3/5 bg-transparent p-6 overflow-y-auto relative">
+      {/* Right Pane - Fullscreen Document Editor */}
+      <div className="flex-1 flex flex-col min-w-0 bg-white dark:bg-slate-950">
         {isLoading || isRefining ? (
           <div className="h-full flex items-center justify-center">
             <div className="animate-pulse flex flex-col items-center">
-              <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin drop-shadow-md"></div>
+              <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
               <p className="mt-4 text-slate-600 font-bold tracking-wide uppercase text-sm">
                 {isRefining ? 'Refining your content...' : 'Forging your content...'}
               </p>
             </div>
           </div>
         ) : (
-          <div className="h-full flex flex-col">
-            <div className="flex-1 overflow-y-auto">
-              <OutputRenderer data={output} />
-            </div>
-            
-            {/* Refinement Area */}
-            {output && (
-              <div className="mt-4 border-t border-slate-200 dark:border-slate-800 pt-4 px-4 pb-4 bg-white dark:bg-slate-900 shadow-sm rounded-xl">
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Edit or Refine</p>
-                <div className="flex gap-2">
-                  <input 
-                    type="text" 
-                    value={refinementPrompt}
-                    onChange={(e) => setRefinementPrompt(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleRefine(); }}
-                    placeholder="e.g. Add 3 more multiple choice questions, make it simpler..."
-                    className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-                  />
-                  <button 
-                    onClick={handleRefine}
-                    disabled={isRefining || !refinementPrompt.trim()}
-                    className="bg-indigo-600 text-white rounded-lg px-4 py-2 flex items-center justify-center hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-                  >
-                    <Send className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+          <OutputRenderer data={output} />
         )}
       </div>
     </div>
