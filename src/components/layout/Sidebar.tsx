@@ -43,34 +43,32 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto py-4 custom-scrollbar">
-        <nav className="space-y-1 px-3 flex flex-col h-full">
+      <div className="flex-1 overflow-y-auto py-4 px-3 custom-scrollbar">
+        <nav className="flex flex-col h-full">
           <Link 
             href="/dashboard" 
             onClick={() => setMobileOpen(false)}
-            className={`flex items-center px-4 py-3 text-sm font-semibold rounded-xl transition-all ${
-              isActive('/dashboard') && pathname === '/dashboard'
-                ? 'bg-blue-100/80 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 shadow-sm'
-                : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-900'
+            className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl border transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-blue-500/20 bg-blue-100 dark:bg-blue-900/30 hover:bg-blue-200 dark:hover:bg-blue-800/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/50 ${
+              isActive('/dashboard') && pathname === '/dashboard' ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-blue-500' : ''
             }`}
           >
-            <LayoutDashboard className={`w-5 h-5 mr-3 ${isActive('/dashboard') && pathname === '/dashboard' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
+            <LayoutDashboard className="w-5 h-5 mr-3 flex-shrink-0" />
             Dashboard
           </Link>
           
-          <div className="pt-6 pb-2 px-4">
+          <div className="pt-4 pb-3 px-1">
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Tools</p>
           </div>
           
           {toolsConfig.map((tool, index) => {
             const colors = [
-              { bg: 'bg-pink-100/80 dark:bg-pink-900/40', text: 'text-pink-600 dark:text-pink-400' },
-              { bg: 'bg-purple-100/80 dark:bg-purple-900/40', text: 'text-purple-600 dark:text-purple-400' },
-              { bg: 'bg-green-100/80 dark:bg-green-900/40', text: 'text-green-600 dark:text-green-400' },
-              { bg: 'bg-amber-100/80 dark:bg-amber-900/40', text: 'text-amber-600 dark:text-amber-400' },
-              { bg: 'bg-sky-100/80 dark:bg-sky-900/40', text: 'text-sky-600 dark:text-sky-400' },
-              { bg: 'bg-teal-100/80 dark:bg-teal-900/40', text: 'text-teal-600 dark:text-teal-400' },
-              { bg: 'bg-rose-100/80 dark:bg-rose-900/40', text: 'text-rose-600 dark:text-rose-400' },
+              { bg: 'bg-pink-100 dark:bg-pink-900/30', hover: 'hover:bg-pink-200 dark:hover:bg-pink-800/40', text: 'text-pink-700 dark:text-pink-300', border: 'border-pink-200 dark:border-pink-800/50', shadow: 'hover:shadow-pink-500/20', ring: 'ring-pink-500' },
+              { bg: 'bg-purple-100 dark:bg-purple-900/30', hover: 'hover:bg-purple-200 dark:hover:bg-purple-800/40', text: 'text-purple-700 dark:text-purple-300', border: 'border-purple-200 dark:border-purple-800/50', shadow: 'hover:shadow-purple-500/20', ring: 'ring-purple-500' },
+              { bg: 'bg-green-100 dark:bg-green-900/30', hover: 'hover:bg-green-200 dark:hover:bg-green-800/40', text: 'text-green-700 dark:text-green-300', border: 'border-green-200 dark:border-green-800/50', shadow: 'hover:shadow-green-500/20', ring: 'ring-green-500' },
+              { bg: 'bg-amber-100 dark:bg-amber-900/30', hover: 'hover:bg-amber-200 dark:hover:bg-amber-800/40', text: 'text-amber-700 dark:text-amber-300', border: 'border-amber-200 dark:border-amber-800/50', shadow: 'hover:shadow-amber-500/20', ring: 'ring-amber-500' },
+              { bg: 'bg-sky-100 dark:bg-sky-900/30', hover: 'hover:bg-sky-200 dark:hover:bg-sky-800/40', text: 'text-sky-700 dark:text-sky-300', border: 'border-sky-200 dark:border-sky-800/50', shadow: 'hover:shadow-sky-500/20', ring: 'ring-sky-500' },
+              { bg: 'bg-teal-100 dark:bg-teal-900/30', hover: 'hover:bg-teal-200 dark:hover:bg-teal-800/40', text: 'text-teal-700 dark:text-teal-300', border: 'border-teal-200 dark:border-teal-800/50', shadow: 'hover:shadow-teal-500/20', ring: 'ring-teal-500' },
+              { bg: 'bg-rose-100 dark:bg-rose-900/30', hover: 'hover:bg-rose-200 dark:hover:bg-rose-800/40', text: 'text-rose-700 dark:text-rose-300', border: 'border-rose-200 dark:border-rose-800/50', shadow: 'hover:shadow-rose-500/20', ring: 'ring-rose-500' },
             ];
             const theme = colors[index % colors.length];
 
@@ -79,13 +77,11 @@ export default function Sidebar() {
                 key={tool.id} 
                 href={`/tools/${tool.id}`}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center px-4 py-3 text-sm font-semibold rounded-xl transition-all ${
-                  isActive(`/tools/${tool.id}`)
-                    ? `${theme.bg} ${theme.text} shadow-sm`
-                    : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-900'
+                className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl border transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg ${theme.bg} ${theme.text} ${theme.border} ${theme.hover} ${theme.shadow} ${
+                  isActive(`/tools/${tool.id}`) ? `ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ${theme.ring}` : ''
                 }`}
               >
-                <div className={`mr-3 ${isActive(`/tools/${tool.id}`) ? theme.text : 'text-slate-400'}`}>
+                <div className="mr-3 flex-shrink-0">
                   {getIcon(tool.iconName)}
                 </div>
                 <span className="truncate">{tool.name}</span>
@@ -93,32 +89,28 @@ export default function Sidebar() {
             );
           })}
 
-          <div className="pt-6 pb-2 px-4">
+          <div className="pt-4 pb-3 px-1 mt-auto">
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Account</p>
           </div>
 
           <Link 
             href="/history" 
             onClick={() => setMobileOpen(false)}
-            className={`flex items-center px-4 py-3 text-sm font-semibold rounded-xl transition-all ${
-              isActive('/history')
-                ? 'bg-indigo-100/80 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-900'
+            className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl border transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-indigo-500/20 bg-indigo-100 dark:bg-indigo-900/30 hover:bg-indigo-200 dark:hover:bg-indigo-800/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50 ${
+              isActive('/history') ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-indigo-500' : ''
             }`}
           >
-            <History className={`w-5 h-5 mr-3 ${isActive('/history') ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'}`} />
+            <History className="w-5 h-5 mr-3 flex-shrink-0" />
             History
           </Link>
           <Link 
             href="/settings" 
             onClick={() => setMobileOpen(false)}
-            className={`flex items-center px-4 py-3 text-sm font-semibold rounded-xl transition-all ${
-              isActive('/settings')
-                ? 'bg-violet-100/80 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 shadow-sm'
-                : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-900'
+            className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl border transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-violet-500/20 bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-800/40 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800/50 ${
+              isActive('/settings') ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-violet-500' : ''
             }`}
           >
-            <Settings className={`w-5 h-5 mr-3 ${isActive('/settings') ? 'text-violet-600 dark:text-violet-400' : 'text-slate-400'}`} />
+            <Settings className="w-5 h-5 mr-3 flex-shrink-0" />
             Settings
           </Link>
 
