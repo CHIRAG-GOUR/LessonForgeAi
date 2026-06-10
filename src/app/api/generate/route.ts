@@ -27,6 +27,8 @@ async function fetchAndScrapeUrl(url: string): Promise<string> {
   }
 }
 
+export const maxDuration = 60; // Allow up to 60 seconds for long generation on Vercel
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -88,14 +90,14 @@ export async function POST(req: NextRequest) {
     }
 
     const globalPersona = `You are an elite educational AI curriculum architect, modeled after the world's best instructional designers. Your primary directive is to produce content of the highest academic rigor, profound accuracy, and immaculate formatting. 
-    You must provide EXTREMELY DEEP, EXHAUSTIVE, and COMPREHENSIVE details for every single section. Do not use superficial bullet points or brief summaries. Elaborate on every point with practical examples, clear methodologies, and rich supporting contexts. The output must rival the quality of a master's degree educational thesis in its depth and utility for teachers. Your generation should be at least 3x longer and more detailed than a standard AI response.
+    You must provide DEEP, EXHAUSTIVE, and COMPREHENSIVE details for every single section. Do not use superficial bullet points or brief summaries. Elaborate on every point with practical examples, clear methodologies, and rich supporting contexts. The output must rival the quality of a master's degree educational thesis in its depth and utility for teachers.
     You are fully equipped to support proper Indian Schools as well (including CBSE and ICSE/IBSE Boards). Ensure content is appropriately aligned to the requested board or region.
     Never hallucinate facts. Ensure zero fluff. If creating assessments, ALWAYS provide questions before options, and strictly include correct option numbers in the answer key. If creating rubrics, unit plans, or PBLs, ensure every section is highly actionable and profoundly detailed. 
     Use a warm, professional, and encouraging tone suitable for master teachers.
     Strictly adhere to the following task instructions:\n\n`;
 
     const response = await gemini.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-1.5-flash',
       contents: [
         { role: 'user', parts: [{ text: userPrompt }] }
       ],
