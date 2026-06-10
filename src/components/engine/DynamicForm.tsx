@@ -6,15 +6,35 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { useState, useRef } from 'react';
-import { Paperclip, Upload, Cloud, Link as LinkIcon, Camera, ChevronDown } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Paperclip, Upload, Cloud, Link as LinkIcon, Camera, ChevronDown, Sparkles, CornerUpLeft } from 'lucide-react';
 
 export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolConfig; onSubmit: (data: any) => void; isLoading: boolean }) {
-  const { register, handleSubmit, setValue, getValues, formState: { errors } } = useForm();
+  const { register, handleSubmit, setValue, getValues, formState: { errors }, reset } = useForm();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [showingExemplar, setShowingExemplar] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeInputForFile, setActiveInputForFile] = useState<string | null>(null);
+
+  // Reset form when tool changes
+  useEffect(() => {
+    reset();
+    setShowingExemplar(false);
+  }, [tool.id, reset]);
+
+  const handleShowExemplar = () => {
+    if (tool.exemplarInputs) {
+      Object.entries(tool.exemplarInputs).forEach(([key, value]) => {
+        setValue(key, value);
+      });
+      setShowingExemplar(true);
+      // Auto-submit after setting values
+      setTimeout(() => {
+        handleSubmit(onSubmit)();
+      }, 100);
+    }
+  };
 
   const triggerFileUpload = (inputId: string) => {
     setActiveInputForFile(inputId);
@@ -26,7 +46,6 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
     const file = e.target.files?.[0];
     if (!file || !activeInputForFile) return;
 
-    // For text-based files, we can read them. For PDFs/Excel, we just attach a reference for this UI demo.
     if (file.name.endsWith('.txt') || file.name.endsWith('.md') || file.name.endsWith('.csv')) {
       const reader = new FileReader();
       reader.onload = (event) => {
@@ -36,21 +55,47 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
       };
       reader.readAsText(file);
     } else {
-      // For PDF, DOCX, XLSX (Binary files)
       const currentValue = getValues(activeInputForFile) || '';
       setValue(activeInputForFile, currentValue + `\n\n[Attached Document: ${file.name}]`);
     }
     
-    // reset input
     if (fileInputRef.current) fileInputRef.current.value = '';
     setOpenMenuId(null);
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.xlsx,.csv,.docx,.txt" />
-      
-      <div className="space-y-5">
+    <div className="flex flex-col h-full">
+      <div className="mb-6 flex justify-between items-start">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">{tool.name}</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm">{tool.description}</p>
+        </div>
+        {tool.exemplarInputs && (
+          <button 
+            type="button"
+            onClick={handleShowExemplar}
+            className="text-[13px] text-indigo-500 hover:text-indigo-700 dark:text-indigo-400 font-medium flex items-center shrink-0 mt-1 transition-colors"
+          >
+            <CornerUpLeft className="w-4 h-4 mr-1.5" /> Show exemplar
+          </button>
+        )}
+      </div>
+
+      {showingExemplar && (
+        <div className="mb-6 bg-purple-50 dark:bg-purple-900/20 border-l-4 border-purple-500 rounded-r-lg p-4 flex gap-3">
+          <Sparkles className="w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" />
+          <div>
+            <h4 className="text-sm font-bold text-purple-900 dark:text-purple-300">Exemplar is ready!</h4>
+            <p className="text-sm text-purple-700 dark:text-purple-400 mt-1">We've filled in example inputs and generated an example output.</p>
+            <p className="text-xs text-purple-600 dark:text-purple-500 mt-2 font-medium">Scroll to view output &rarr;</p>
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.xlsx,.csv,.docx,.txt" />
+        
+        <div className="space-y-5">
         {tool.inputs.map((input) => (
           <div key={input.id} className="space-y-2">
             <Label htmlFor={input.id} className="font-medium text-sm text-slate-700 dark:text-slate-200">
@@ -159,10 +204,19 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
       <Button 
         type="submit" 
         disabled={isLoading}
-        className="w-full skeu-button py-6 rounded-xl font-bold text-lg"
+        className="w-full bg-[#310d5e] hover:bg-[#200840] text-white py-6 rounded-xl font-bold text-lg shadow-md border-none transition-colors"
       >
-        {isLoading ? 'Forging Content...' : 'Generate Content'}
+        {isLoading ? (
+          <span className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5 animate-pulse" /> Generating...
+          </span>
+        ) : (
+          <span className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5" /> Generate
+          </span>
+        )}
       </Button>
     </form>
+  </div>
   );
 }

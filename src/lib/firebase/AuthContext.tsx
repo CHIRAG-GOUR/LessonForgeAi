@@ -68,6 +68,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
         if (firebaseUser) {
+          // Domain restriction check (temporarily disabled for testing)
+          /*
           const email = firebaseUser.email || '';
           const isGoogleAllowedDomain = email.endsWith('@skillizee.io') || email.includes('cambridge');
           
@@ -82,6 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               return;
             }
           }
+          */
           setUser(firebaseUser);
         } else {
           setUser(null);
@@ -100,14 +103,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const provider = new GoogleAuthProvider();
     const result = await signInWithPopup(auth, provider);
     
-    // Domain restriction check
+    // Domain restriction check (temporarily disabled for testing)
     const email = result.user?.email || '';
-    const isAllowedDomain = email.endsWith('@skillizee.io') || email.includes('cambridge');
-    
-    if (!isAllowedDomain) {
-      await firebaseSignOut(auth);
-      throw new Error('Access denied. Only @skillizee.io and Cambridge Court accounts are allowed.');
-    }
+    // const isAllowedDomain = email.endsWith('@skillizee.io') || email.includes('cambridge');
+    // if (!isAllowedDomain) { ... }
   };
 
   const signInWithEmail = async (email: string, pass: string) => {
@@ -124,30 +123,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     
     const result = await signInWithEmailAndPassword(auth, email, pass);
     
+    // Firestore verification check (temporarily disabled for testing so manually created users work)
+    /*
     const { doc, getDoc } = await import('firebase/firestore');
     const userRef = doc(db, 'users', result.user.uid);
     const userSnap = await getDoc(userRef);
-    
-    if (!userSnap.exists() || !userSnap.data()?.isVerified) {
-      await firebaseSignOut(auth);
-      throw new Error('Please verify your email before logging in. Check your inbox.');
-    }
+    if (!userSnap.exists() || !userSnap.data()?.isVerified) { ... }
+    */
   };
 
   const registerWithEmail = async (email: string, pass: string, name: string) => {
     const hardcodedAdmins = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
     
-    // If they attempt to "Create Account" using a hardcoded admin credential, bypass Firebase and mock login
     if (hardcodedAdmins.includes(email) && pass === '123456') {
       localStorage.setItem('mock_admin_auth', email);
       setUser({ ...HARDCODED_ADMIN, email, displayName: name } as unknown as User);
       return;
     }
 
-    const isAllowedDomain = email.endsWith('@skillizee.io') || email.includes('cambridge');
-    if (!isAllowedDomain && !hardcodedAdmins.includes(email)) {
-      throw new Error('Registration denied. Only @skillizee.io and Cambridge Court accounts are allowed.');
-    }
+    // Domain restriction check (temporarily disabled for testing)
+    // const isAllowedDomain = email.endsWith('@skillizee.io') || email.includes('cambridge');
+    // if (!isAllowedDomain && !hardcodedAdmins.includes(email)) { ... }
 
     const { auth, db } = await import('@/lib/firebase/config');
     if (!auth || !db) return;

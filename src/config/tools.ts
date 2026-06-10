@@ -25,7 +25,7 @@ export const toolsConfig: ToolConfig[] = [
       ]},
       { id: 'topic', label: 'Topic, Standard, or Objective:', type: 'textarea', placeholder: 'e.g., Topic: The Water Cycle. Goal: Students should be able to explain evaporation, condensation, and precipitation using real-world examples.', required: true },
       { id: 'additionalCriteria', label: 'Additional Criteria:', type: 'textarea', placeholder: 'e.g., Include a group work activity and a visual diagram component.' },
-      { id: 'standards', label: 'Standards Set to Align to:', type: 'textarea', placeholder: 'e.g., CBSE Board, NGSS, or CCSS' }
+      { id: 'standards', label: 'Standards Set to Align to:', type: 'textarea', placeholder: 'e.g., CBSE Board, ICSE/IBSE Board, NGSS, or CCSS' }
     ],
     systemPrompt: `You are an elite, world-class educational curriculum designer. Your objective is to create a masterpiece lesson plan that vastly outperforms standard AI generators like MagicSchool. 
     You must incorporate the latest pedagogical frameworks (such as Universal Design for Learning, Bloom's Taxonomy, and Gradual Release of Responsibility). 
@@ -103,7 +103,13 @@ export const toolsConfig: ToolConfig[] = [
         }
       },
       required: ['title', 'lessonOverview', 'essentialQuestions', 'learningObjectives', 'instructionalSequence', 'differentiationStrategies', 'assessmentMethods', 'studentHandoutsAndWorksheets']
-    } as Schema
+    } as Schema,
+    exemplarInputs: {
+      grade: '8th grade',
+      topic: 'The Water Cycle. Goal: Students should be able to explain evaporation, condensation, and precipitation using real-world examples.',
+      additionalCriteria: 'Include a group work activity and a visual diagram component.',
+      standards: 'NGSS MS-ESS2-4'
+    }
   },
   {
     id: 'assessment-studio',
@@ -129,7 +135,9 @@ export const toolsConfig: ToolConfig[] = [
       { id: 'fileContext', label: 'Upload Material (PDF, Image, Excel)', type: 'file', description: 'Upload a file to base the assessment on.' },
       { id: 'linkContext', label: 'Source Material Link', type: 'text', description: 'Paste a Google Drive, OneDrive, or website link.' }
     ],
-    systemPrompt: `You are an expert assessment creator. Generate an assessment (worksheet/quiz/practice paper) matching the requested difficulty and topic. If source material is provided, ensure questions directly assess the content of that material. Provide an accurate answer key.`,
+    systemPrompt: `You are an expert assessment creator. Generate an assessment (worksheet/quiz/practice paper) matching the requested difficulty and topic. If source material is provided, ensure questions directly assess the content of that material.
+    CRITICAL: For multiple choice questions, the "questionText" must ALWAYS be generated before the "options" array in your JSON output. 
+    In the "answerKey", you MUST include the "correctOptionNumber" (e.g. 1, 2, 3, or 4) along with the text answer. Provide an accurate answer key.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
@@ -142,8 +150,8 @@ export const toolsConfig: ToolConfig[] = [
             properties: {
               number: { type: Type.INTEGER },
               type: { type: Type.STRING },
-              questionText: { type: Type.STRING },
-              options: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'For multiple choice only' }
+              questionText: { type: Type.STRING, description: 'The question text. MUST appear before options.' },
+              options: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'For multiple choice only. MUST appear after questionText.' }
             }
           } 
         },
@@ -154,14 +162,24 @@ export const toolsConfig: ToolConfig[] = [
             properties: {
               number: { type: Type.INTEGER },
               question: { type: Type.STRING },
-              answer: { type: Type.STRING },
+              correctOptionNumber: { type: Type.INTEGER, description: 'The 1-based index of the correct option (e.g., 1, 2, 3, or 4)' },
+              answer: { type: Type.STRING, description: 'The text of the correct answer' },
               howToSolve: { type: Type.STRING, description: 'Explanation or steps to solve' }
             }
           }
         }
       },
       required: ['title', 'instructions', 'questions', 'answerKey']
-    } as Schema
+    } as Schema,
+    exemplarInputs: {
+      type: 'Quiz',
+      grade: '10th Grade',
+      subject: 'History',
+      topic: 'The Industrial Revolution',
+      difficulty: 'medium',
+      numQuestions: 12,
+      questionTypes: '10 Multiple choice questions and 2 short essay questions.'
+    }
   },
   {
     id: 'rubric-builder',
@@ -192,7 +210,7 @@ export const toolsConfig: ToolConfig[] = [
       { id: 'standardObjective', label: 'Standard / Objective:', type: 'textarea', placeholder: 'e.g. Creative Writing Short Story', required: true },
       { id: 'assignmentDescription', label: 'Assignment Description:', type: 'textarea', placeholder: 'e.g. Write a fictional short story incorporating dialogue and setting description.', required: true },
       { id: 'additionalCustomization', label: 'Additional Customization for Rubric (Optional):', type: 'textarea', placeholder: 'e.g. Criteria: Plot structure, character development, grammar, and vocabulary usage.' },
-      { id: 'standardsToAlign', label: 'Standards Set to Align to:', type: 'textarea', placeholder: 'Any standards worldwide (CCSS, TEKS, Ontario, Florida)' }
+      { id: 'standardsToAlign', label: 'Standards Set to Align to:', type: 'textarea', placeholder: 'Any standards worldwide (CBSE, ICSE, CCSS, TEKS, etc.)' }
     ],
     systemPrompt: `You are an elite, world-class educational assessment specialist. Your objective is to create a masterpiece grading rubric that is extremely precise, strictly aligned with the provided standards and objectives, and eliminates grading ambiguity. 
     Use the requested Point Scale (e.g., 3, 4, or 5 points) to create clear, distinct performance level headers (e.g., Mastery, Proficient, Developing, Beginning).
@@ -231,7 +249,513 @@ export const toolsConfig: ToolConfig[] = [
         }
       },
       required: ['title', 'overallObjective', 'pointScaleHeaders', 'rubricCriteria', 'feedbackBank']
-    } as Schema
+    } as Schema,
+    exemplarInputs: {
+      grade: '9th Grade',
+      pointScale: '4',
+      standardObjective: 'Creative Writing Short Story',
+      assignmentDescription: 'Write a fictional short story incorporating dialogue and setting description.',
+      additionalCustomization: 'Criteria: Plot structure, character development, grammar, and vocabulary usage.',
+      standardsToAlign: 'CCSS.ELA-LITERACY.W.9-10.3'
+    }
+  },
+  {
+    id: 'academic-content',
+    name: 'Academic Content',
+    description: 'Generate custom academic content based on the criteria of your choice.',
+    iconName: 'book-open',
+    inputs: [
+      { id: 'grade', label: 'Grade level: *', type: 'select', required: true, options: [
+        { label: 'Kindergarten', value: 'Kindergarten' },
+        { label: '1st Grade', value: '1st Grade' },
+        { label: '2nd Grade', value: '2nd Grade' },
+        { label: '3rd Grade', value: '3rd Grade' },
+        { label: '4th Grade', value: '4th Grade' },
+        { label: '5th Grade', value: '5th Grade' },
+        { label: '6th Grade', value: '6th Grade' },
+        { label: '7th Grade', value: '7th Grade' },
+        { label: '8th Grade', value: '8th Grade' },
+        { label: '9th Grade', value: '9th Grade' },
+        { label: '10th Grade', value: '10th Grade' },
+        { label: '11th Grade', value: '11th Grade' },
+        { label: '12th Grade', value: '12th Grade' }
+      ]},
+      { id: 'topic', label: 'Topic, standard, objective (be as specific as possible): *', type: 'textarea', placeholder: 'The process of mitosis, the story of Jack and the Beanstalk but set in a Minecraft world, An article that describes the events of the Watergate Scandal, A timeline of the events of the Civil War, etc', required: true },
+      { id: 'length', label: 'Text Length: *', type: 'textarea', placeholder: '1 page, Exactly 1 paragraph, 2 pages, 3 pages', required: true },
+      { id: 'contentType', label: 'Content Type:', type: 'textarea', placeholder: 'Short Story, Procedural Text, Persuasive, News Article, Textbook Page' },
+      { id: 'additionalCriteria', label: 'Additional Criteria:', type: 'textarea', placeholder: 'Include the following vocabulary words..., use metaphors and similes, use ethos, pathos and logos, include all parts of a hero\'s journey, be very descriptive the setting, demonstrate the usage of imagery in the text.' }
+    ],
+    systemPrompt: `You are an expert educational content writer. Your task is to generate an engaging, highly detailed, and academically rigorous passage based on the given topic, grade level, and content type.
+    Ensure the reading level is perfectly calibrated for the requested grade.
+    Provide significant depth, rich supporting details, historical or scientific context, and clear examples to make the content highly comprehensive and professional. Naturally embed the requested vocabulary if provided.
+    Ensure the length directly matches the user's requested text length. Output strictly in the requested JSON schema.`,
+    outputSchema: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: 'Catchy and descriptive title for the passage' },
+        content: { type: Type.STRING, description: 'The main academic content/passage, formatted in well-structured paragraphs with spacing.' }
+      },
+      required: ['title', 'content']
+    } as Schema,
+    exemplarInputs: {
+      grade: "10th Grade",
+      topic: "The socio-economic factors that led to the American Civil War, focusing on the disparities between the North and South.",
+      length: "3 paragraphs",
+      contentType: "Informational Text",
+      additionalCriteria: "Include vocabulary: agrarian, industrialization, abolition, secede."
+    }
+  },
+  {
+    id: 'lesson-hook',
+    name: 'Lesson Hook',
+    description: 'Get suggestions for a "hook" to engage students in your lesson based on the topic or standard.',
+    iconName: 'magnet',
+    inputs: [
+      { id: 'grade', label: 'Grade level: *', type: 'select', required: true, options: [
+        { label: 'Kindergarten', value: 'Kindergarten' },
+        { label: '1st Grade', value: '1st Grade' },
+        { label: '2nd Grade', value: '2nd Grade' },
+        { label: '3rd Grade', value: '3rd Grade' },
+        { label: '4th Grade', value: '4th Grade' },
+        { label: '5th Grade', value: '5th Grade' },
+        { label: '6th Grade', value: '6th Grade' },
+        { label: '7th Grade', value: '7th Grade' },
+        { label: '8th Grade', value: '8th Grade' },
+        { label: '9th Grade', value: '9th Grade' },
+        { label: '10th Grade', value: '10th Grade' },
+        { label: '11th Grade', value: '11th Grade' },
+        { label: '12th Grade', value: '12th Grade' }
+      ]},
+      { id: 'topic', label: 'What You\'re Teaching - Topic, Objective, Standard, or Text: *', type: 'textarea', placeholder: 'e.g. HS-PS1-1 Use the periodic table as a model to predict the relative properties of elements based on the patterns of electrons in the outermost energy level of atoms.', required: true }
+    ],
+    systemPrompt: `You are an expert master teacher and instructional designer. Your task is to generate 3-5 highly engaging, creative, deeply detailed, and age-appropriate "hooks" (introductory activities) to capture student interest at the very beginning of a lesson based on the provided topic.
+    The hooks should vary in style (e.g., a mystery, a simulation, a movement activity, a shocking question).
+    Each hook must include step-by-step instructions on how to execute it, specific examples of materials to use, and exact questions the teacher should ask. Provide immense depth and professional polish.
+    Output strictly in the requested JSON schema. Start each hook description with a bolded title.`,
+    outputSchema: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: 'Catchy title for the hooks document' },
+        hooks: { 
+          type: Type.ARRAY, 
+          items: { type: Type.STRING }, 
+          description: 'A list of 3-5 engaging lesson hook suggestions. Start each suggestion with a bolded title, e.g. "**Element Mystery Bags:** Prepare several bags..."'
+        }
+      },
+      required: ['title', 'hooks']
+    } as Schema,
+    exemplarInputs: {
+      grade: "7th Grade",
+      topic: "HS-PS1-1 Use the periodic table as a model to predict the relative properties of elements based on the patterns of electrons in the outermost energy level of atoms."
+    }
+  },
+  {
+    id: 'worksheet-generator',
+    name: 'Worksheet Generator',
+    description: 'Generate a worksheet based on any topic or text.',
+    iconName: 'file-text',
+    inputs: [
+      { id: 'grade', label: 'Grade level: *', type: 'select', required: true, options: [
+        { label: 'Kindergarten', value: 'Kindergarten' },
+        { label: '1st Grade', value: '1st Grade' },
+        { label: '2nd Grade', value: '2nd Grade' },
+        { label: '3rd Grade', value: '3rd Grade' },
+        { label: '4th Grade', value: '4th Grade' },
+        { label: '5th Grade', value: '5th Grade' },
+        { label: '6th Grade', value: '6th Grade' },
+        { label: '7th Grade', value: '7th Grade' },
+        { label: '8th Grade', value: '8th Grade' },
+        { label: '9th Grade', value: '9th Grade' },
+        { label: '10th Grade', value: '10th Grade' },
+        { label: '11th Grade', value: '11th Grade' },
+        { label: '12th Grade', value: '12th Grade' }
+      ]},
+      { id: 'topic', label: 'Topic or text: *', type: 'textarea', placeholder: 'Mitosis, World War II, paste a block of text or attach a PDF of content to base the worksheet on.', required: true }
+    ],
+    systemPrompt: `You are an expert curriculum developer. Your task is to generate a highly detailed, rigorous, and comprehensive student worksheet based on the provided topic or text.
+    The worksheet must contain a deep, explanatory introductory summary (at least 2 paragraphs with robust supporting details).
+    Include a "Fill in the Blank" section (at least 5 questions) with a word bank, a "Multiple Choice" section (at least 5 questions with 4 options each) focusing on higher-order thinking, and an "Open Ended Questions" section (at least 3 complex questions requiring critical thinking).
+    Finally, you must provide a complete, accurate, and deeply explained Answer Key for all sections.
+    Ensure the reading level and questions are perfectly calibrated for the requested grade and exhibit professional polish.
+    Output strictly in the requested JSON schema.`,
+    outputSchema: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: 'E.g., Student Facing Worksheet: Understanding Mitosis' },
+        introduction: { type: Type.STRING, description: 'A short 1-2 paragraph summary introducing the topic.' },
+        fillInTheBlank: {
+          type: Type.OBJECT,
+          properties: {
+            instructions: { type: Type.STRING },
+            questions: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Questions with blanks indicated by underscores' },
+            wordBank: { type: Type.STRING, description: 'Comma-separated list of words' }
+          }
+        },
+        multipleChoiceQuestions: {
+          type: Type.OBJECT,
+          properties: {
+            instructions: { type: Type.STRING },
+            questions: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  question: { type: Type.STRING },
+                  options: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Exactly 4 options, formatted like A) Option B) Option...' }
+                }
+              }
+            }
+          }
+        },
+        openEndedQuestions: {
+          type: Type.OBJECT,
+          properties: {
+            instructions: { type: Type.STRING },
+            questions: { type: Type.ARRAY, items: { type: Type.STRING } }
+          }
+        },
+        answerKey: {
+          type: Type.OBJECT,
+          properties: {
+            fillInTheBlankAnswers: { type: Type.ARRAY, items: { type: Type.STRING } },
+            multipleChoiceAnswers: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'E.g., A) Anaphase' },
+            openEndedGuidance: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'What the student should generally mention in their answer' }
+          }
+        }
+      },
+      required: ['title', 'introduction', 'fillInTheBlank', 'multipleChoiceQuestions', 'openEndedQuestions', 'answerKey']
+    } as Schema,
+    exemplarInputs: {
+      grade: "8th Grade",
+      topic: "The process of Mitosis, including all phases and its importance in cellular growth and repair."
+    }
+  },
+  {
+    id: 'text-proofreader',
+    name: 'Text Proofreader',
+    description: 'Proofread any text - correcting grammar, spelling, punctuation and adding clarity.',
+    iconName: 'edit-3',
+    inputs: [
+      { 
+        id: 'originalText', 
+        label: 'Original Text: *', 
+        type: 'textarea', 
+        placeholder: 'Paste the original text here.', 
+        required: true 
+      }
+    ],
+    systemPrompt: `You are an expert editor and proofreader. Your task is to proofread the provided text, correcting any grammar, spelling, and punctuation errors while enhancing clarity and flow.
+    Maintain the original tone and intent of the author.
+    Begin your response with the phrase "I made the following changes:" followed by the fully proofread text. Use paragraphs appropriately to maintain structure. Provide a highly polished, professional output.
+    Output strictly in the requested JSON schema.`,
+    outputSchema: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: 'E.g., Proofread Text' },
+        proofreadText: { type: Type.STRING, description: 'The corrected text, starting with "I made the following changes: \n\n" followed by the paragraphs.' }
+      },
+      required: ['title', 'proofreadText']
+    } as Schema,
+    exemplarInputs: {
+      originalText: "In Of Mice and Men, John Steinbeck uses lots of vivid descriptions to depict the hardships of life during the Great Depression. These descriptions help readers empathize with the characters and enhance the book's appeal. One prominent example is when George describes the dream ranch he envisions with Lennie."
+    }
+  },
+  {
+    id: 'presentation-generator',
+    name: 'Presentation Generator',
+    description: 'Generate exportable slides based on a topic, text, YouTube video, or any uploaded content.',
+    iconName: 'monitor-play',
+    inputs: [
+      {
+        id: 'gradeLevel',
+        label: 'Grade level: *',
+        type: 'select',
+        options: [
+          { label: 'Pre-K', value: 'Pre-K' },
+          { label: 'Kindergarten', value: 'Kindergarten' },
+          { label: '1st grade', value: '1st grade' },
+          { label: '2nd grade', value: '2nd grade' },
+          { label: '3rd grade', value: '3rd grade' },
+          { label: '4th grade', value: '4th grade' },
+          { label: '5th grade', value: '5th grade' },
+          { label: '6th grade', value: '6th grade' },
+          { label: '7th grade', value: '7th grade' },
+          { label: '8th grade', value: '8th grade' },
+          { label: '9th grade', value: '9th grade' },
+          { label: '10th grade', value: '10th grade' },
+          { label: '11th grade', value: '11th grade' },
+          { label: '12th grade', value: '12th grade' },
+          { label: 'University', value: 'University' }
+        ],
+        required: true
+      },
+      {
+        id: 'numberOfSlides',
+        label: 'Number of Slides: *',
+        type: 'select',
+        options: [
+          { label: '3', value: '3' },
+          { label: '5', value: '5' },
+          { label: '7', value: '7' },
+          { label: '10', value: '10' },
+          { label: '15', value: '15' },
+          { label: '20', value: '20' }
+        ],
+        required: true
+      },
+      {
+        id: 'topic',
+        label: 'Topic, Standard, Content, or Objective: *',
+        type: 'textarea',
+        placeholder: 'The process of mitosis',
+        required: true
+      },
+      {
+        id: 'additionalCriteria',
+        label: 'Additional Criteria:',
+        type: 'textarea',
+        placeholder: 'Make sure that the slides include at least three questions throughout',
+        required: false
+      }
+    ],
+    systemPrompt: `You are an expert curriculum designer and presentation architect. Your task is to generate a detailed, slide-by-slide presentation outline based on the user's topic, grade level, and requested number of slides. 
+    Make sure each slide has a clear Title (e.g., "Slide 1: Understanding Mitosis") and rich, engaging content appropriate for the grade level. Do not hallucinate external images. Use detailed bullet points, "Key Points," "Fun Facts," and "Why It Matters" sections where appropriate to make the slides highly educational. Ensure you follow any additional criteria the user specifies.
+    Format the entire presentation output as a single markdown-formatted string with clear paragraph breaks for each slide.`,
+    outputSchema: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: 'E.g., Mitosis Presentation' },
+        presentationContent: { type: Type.STRING, description: 'The fully generated presentation content, starting with "Slide 1: ..."' }
+      },
+      required: ['title', 'presentationContent']
+    } as Schema,
+    exemplarInputs: {
+      gradeLevel: '7th grade',
+      numberOfSlides: '5',
+      topic: 'The process of mitosis',
+      additionalCriteria: 'Make sure that the slides include at least three questions throughout'
+    }
+  },
+  {
+    id: 'unit-plan-generator',
+    name: 'Unit Plan Generator',
+    description: 'Generate a unit plan based on any topic and academic standards.',
+    iconName: 'calendar-days',
+    inputs: [
+      {
+        id: 'gradeLevel',
+        label: 'Grade level: *',
+        type: 'select',
+        options: [
+          { label: 'Pre-K', value: 'Pre-K' },
+          { label: 'Kindergarten', value: 'Kindergarten' },
+          { label: '1st grade', value: '1st grade' },
+          { label: '2nd grade', value: '2nd grade' },
+          { label: '3rd grade', value: '3rd grade' },
+          { label: '4th grade', value: '4th grade' },
+          { label: '5th grade', value: '5th grade' },
+          { label: '6th grade', value: '6th grade' },
+          { label: '7th grade', value: '7th grade' },
+          { label: '8th grade', value: '8th grade' },
+          { label: '9th grade', value: '9th grade' },
+          { label: '10th grade', value: '10th grade' },
+          { label: '11th grade', value: '11th grade' },
+          { label: '12th grade', value: '12th grade' },
+          { label: 'University', value: 'University' }
+        ],
+        required: true
+      },
+      {
+        id: 'lengthOfUnit',
+        label: 'Length of Unit: *',
+        type: 'select',
+        options: [
+          { label: '1 school day', value: '1 school day' },
+          { label: '3 school days', value: '3 school days' },
+          { label: '5 school days', value: '5 school days' },
+          { label: '10 school days', value: '10 school days' },
+          { label: '15 school days', value: '15 school days' },
+          { label: '20 school days', value: '20 school days' }
+        ],
+        required: true
+      },
+      {
+        id: 'unitTopic',
+        label: 'Unit Plan Title / Topic(s): *',
+        type: 'textarea',
+        placeholder: "Topic, standard, or longer description of what you're teaching",
+        required: true
+      },
+      {
+        id: 'context',
+        label: 'Context (Optional):',
+        type: 'textarea',
+        placeholder: "Students I'm teaching have just learned one step equations, students are learning this type of literature for the first time, etc.",
+        required: false
+      },
+      {
+        id: 'standards',
+        label: 'Standards Set to Align to (Optional):',
+        type: 'textarea',
+        placeholder: 'Any standards worldwide (CBSE, ICSE, CCSS, TEKS, etc.)',
+        required: false
+      }
+    ],
+    systemPrompt: `You are an expert curriculum director. Your task is to generate a comprehensive, highly rigorous Unit Plan based on the user's inputs. 
+    Format your output strictly according to the requested schema. 
+    The unit plan must include a clear "Unit Title", followed by a day-by-day breakdown where each lesson has an "Objective", "Assessment", "Key Points", and "Standard" (if applicable).
+    Conclude with "Culminating Activities Suggestions" and a list of "Standards Addressed". Provide profound academic depth and detail.`,
+    outputSchema: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: 'E.g., Overview of Classical Japanese History' },
+        unitPlan: { type: Type.STRING, description: 'The complete unit plan formatted with markdown, containing all lessons, objectives, assessments, culminating activities, and standards addressed.' }
+      },
+      required: ['title', 'unitPlan']
+    } as Schema,
+    exemplarInputs: {
+      gradeLevel: '8th grade',
+      lengthOfUnit: '5 school days',
+      unitTopic: 'Overview of Classical Japanese History',
+      standards: 'CCSS.ELA-LITERACY.RH.6-8.2, WHST.6-8.9, CCSS.ELA-LITERACY.RH.6-8.7, WHST.6-8.2, CCSS.ELA-LITERACY.RH.6-8.4'
+    }
+  },
+  {
+    id: 'letter-of-recommendation',
+    name: 'Letter of Recommendation',
+    description: 'Generate a customized letter of recommendation to an institution for a student.',
+    iconName: 'file-text',
+    inputs: [
+      {
+        id: 'institution',
+        label: 'Institution: *',
+        type: 'text',
+        placeholder: 'Metro State University',
+        required: true
+      },
+      {
+        id: 'studentPronouns',
+        label: 'Student Pronouns: *',
+        type: 'text',
+        placeholder: 'he/she/they, etc.',
+        required: true
+      },
+      {
+        id: 'relationship',
+        label: 'Relationship to Student: *',
+        type: 'text',
+        placeholder: 'Teacher, Counselor, Mentor',
+        required: true
+      },
+      {
+        id: 'importantInfo',
+        label: 'Important information to include: *',
+        type: 'textarea',
+        placeholder: 'List details about why you are recommending this student.',
+        required: true
+      }
+    ],
+    systemPrompt: `You are an expert educator writing a highly professional, compelling letter of recommendation.
+    Format your response as a formal letter, including the Date placeholder, the recipient Institution, and a structured introduction, body paragraphs, and conclusion. 
+    Use the provided student pronouns correctly. Synthesize the important information provided by the user to highlight the student's academic excellence, extracurriculars, leadership, and character.
+    Ensure the tone is warm, professional, and highly persuasive. Never hallucinate specific accomplishments not mentioned in the user's prompt or context.`,
+    outputSchema: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: 'E.g., Letter of Recommendation: [Student Name]' },
+        letterContent: { type: Type.STRING, description: 'The formal letter of recommendation text formatted in markdown.' }
+      },
+      required: ['title', 'letterContent']
+    } as Schema,
+    exemplarInputs: {
+      institution: 'University of Denver',
+      studentPronouns: 'he/him',
+      relationship: 'Teacher and Mentor',
+      importantInfo: 'Student Name is top 5 in his class. Strong performance in AP science and math. Two-sport athlete (baseball and basketball). Involved in National Green Schools Society and is student body president. Great time management and leadership skills.'
+    }
+  },
+  {
+    id: 'project-based-learning',
+    name: 'Project Based Learning (PBL)',
+    description: 'Generate a lesson plan based on the principles of Project Based Learning (PBL).',
+    iconName: 'users',
+    inputs: [
+      {
+        id: 'gradeLevel',
+        label: 'Grade level: *',
+        type: 'select',
+        required: true,
+        options: [
+          { label: 'Kindergarten', value: 'Kindergarten' },
+          { label: '1st Grade', value: '1st Grade' },
+          { label: '2nd Grade', value: '2nd Grade' },
+          { label: '3rd Grade', value: '3rd Grade' },
+          { label: '4th Grade', value: '4th Grade' },
+          { label: '5th Grade', value: '5th Grade' },
+          { label: '6th Grade', value: '6th Grade' },
+          { label: '7th Grade', value: '7th Grade' },
+          { label: '8th grade', value: '8th grade' },
+          { label: '9th Grade', value: '9th Grade' },
+          { label: '10th Grade', value: '10th Grade' },
+          { label: '11th Grade', value: '11th Grade' },
+          { label: '12th Grade', value: '12th Grade' }
+        ]
+      },
+      {
+        id: 'topic',
+        label: 'Topic or Title / Description of Project: *',
+        type: 'textarea',
+        placeholder: 'Building a community garden in urban Denver',
+        required: true
+      },
+      {
+        id: 'additionalDetails',
+        label: 'Additional detail / considerations to include in the project (Optional):',
+        type: 'textarea',
+        placeholder: 'Include opportunities to engage in the local community outside of the school.',
+        required: false
+      },
+      {
+        id: 'standards',
+        label: 'Standards Set to Align to (Optional):',
+        type: 'textarea',
+        placeholder: 'Any standards worldwide (CBSE, ICSE, CCSS, TEKS, etc.)',
+        required: false
+      }
+    ],
+    systemPrompt: `You are an expert curriculum designer specializing in Project Based Learning (PBL).
+    Design a comprehensive, rigorous PBL unit based on the user's requested topic, grade level, and additional criteria.
+    You must structure the output with the specific sections required for high-quality PBL. Ensure the language is professional, actionable, and detailed.
+    Output strictly in the required JSON schema.`,
+    outputSchema: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: 'Creative title of the project' },
+        drivingQuestionOrChallenge: { type: Type.STRING },
+        realWorldContext: { type: Type.STRING },
+        inDepthInquiry: { type: Type.STRING },
+        studentVoiceAndChoice: { type: Type.STRING },
+        reflection: { type: Type.STRING },
+        critiqueAndRevision: { type: Type.STRING },
+        publicProduct: { type: Type.STRING },
+        collaboration: { type: Type.STRING },
+        teacherFacilitation: { type: Type.STRING },
+        interdisciplinaryConnection: { type: Type.STRING, description: 'Format with line breaks or bullet points as needed' },
+        assessment: { type: Type.STRING },
+        alignedStandards: { type: Type.STRING }
+      },
+      required: [
+        'title', 'drivingQuestionOrChallenge', 'realWorldContext', 'inDepthInquiry', 
+        'studentVoiceAndChoice', 'reflection', 'critiqueAndRevision', 'publicProduct',
+        'collaboration', 'teacherFacilitation', 'interdisciplinaryConnection', 'assessment', 'alignedStandards'
+      ]
+    } as Schema,
+    exemplarInputs: {
+      gradeLevel: '8th grade',
+      topic: 'Explore Denver\'s Urban Heat Islands',
+      additionalDetails: 'Include field measurements at local parks and urban streets.',
+      standards: 'SC.HS.3.7.b, SC.HS.1.7.b'
+    }
   }
 ];
 

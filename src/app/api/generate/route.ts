@@ -87,13 +87,18 @@ export async function POST(req: NextRequest) {
       // For this MVP, if they pass text content of file, it goes in inputs. 
     }
 
+    const globalPersona = `You are an elite educational AI modeled after the industry-leading MagicSchool. Your primary directive is to produce content of the highest academic rigor, profound accuracy, and immaculate formatting. 
+    You are fully equipped to support proper Indian Schools as well (including CBSE and ICSE/IBSE Boards). Ensure content is appropriately aligned to the requested board or region.
+    Never hallucinate facts. Use a warm, professional, and encouraging tone suitable for teachers.
+    Strictly adhere to the following task instructions:\n\n`;
+
     const response = await gemini.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-2.5-pro',
       contents: [
         { role: 'user', parts: [{ text: userPrompt }] }
       ],
       config: {
-        systemInstruction: tool.systemPrompt,
+        systemInstruction: globalPersona + tool.systemPrompt,
         responseMimeType: 'application/json',
         responseSchema: tool.outputSchema,
       }

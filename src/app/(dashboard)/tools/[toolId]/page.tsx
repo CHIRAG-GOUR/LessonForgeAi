@@ -93,27 +93,35 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
 
       // Save to Firestore if user is authenticated and not mock admin
       if (user && user.uid !== 'hardcoded-admin') {
-        await saveGeneration({
-          userId: user.uid,
-          toolId: tool.id,
-          toolName: tool.name,
-          inputs: data,
-          output: result.output,
-          status: 'completed',
-        });
+        try {
+          await saveGeneration({
+            userId: user.uid,
+            toolId: tool.id,
+            toolName: tool.name,
+            inputs: data,
+            output: result.output,
+            status: 'completed',
+          });
+        } catch (e) {
+          console.error("Failed to save generation to history:", e);
+        }
       }
     } catch (error) {
       console.error(error);
       // Save failed generation too
-      if (user) {
-        await saveGeneration({
-          userId: user.uid,
-          toolId: tool.id,
-          toolName: tool.name,
-          inputs: data,
-          output: null,
-          status: 'failed',
-        });
+      if (user && user.uid !== 'hardcoded-admin') {
+        try {
+          await saveGeneration({
+            userId: user.uid,
+            toolId: tool.id,
+            toolName: tool.name,
+            inputs: data,
+            output: null,
+            status: 'failed'
+          });
+        } catch (e) {
+          console.error("Failed to save failed generation to history:", e);
+        }
       }
       alert('Generation failed. Please try again.');
     } finally {
@@ -195,11 +203,6 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
             <ChevronLeft className="w-3.5 h-3.5 mr-0.5" /> Back
           </Link>
 
-          <div className="mb-6">
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">{tool.name}</h1>
-            <p className="text-slate-400 mt-1 text-sm">{tool.description}</p>
-          </div>
-          
           <DynamicForm 
             tool={tool} 
             onSubmit={handleSubmit} 

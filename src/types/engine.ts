@@ -18,6 +18,8 @@ export interface ToolConfig {
   inputs: ToolInput[];
   systemPrompt: string;
   outputSchema: any; // Used by Gemini structured output
+  exemplarInputs?: Record<string, any>;
+  exemplarOutput?: any;
 }
 
 export interface GenerationRecord {
