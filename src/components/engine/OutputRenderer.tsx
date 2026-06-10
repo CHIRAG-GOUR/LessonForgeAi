@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Copy, Download, Printer, FileText, ImagePlus, Plus,
+  Copy, Download, Printer, FileText, ImagePlus, Plus, Trash2,
   Bold, Italic, Underline, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
   List, ListOrdered, Minus, Table, ChevronDown
@@ -432,7 +432,7 @@ export default function OutputRenderer({ data }: { data: any }) {
             <Plus className="w-3.5 h-3.5" /> Add Block
           </button>
           {showAddBlockMenu === "toolbar" && (
-            <div className="absolute top-full left-0 mt-1 w-52 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 py-1">
+            <div className="fixed mt-1 w-52 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl py-1" style={{ zIndex: 9999 }}>
               <button type="button" onClick={() => { handleInsertImage(); setShowAddBlockMenu(null); }}
                 className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
                 <ImagePlus className="w-4 h-4 text-indigo-500" />
@@ -457,7 +457,7 @@ export default function OutputRenderer({ data }: { data: any }) {
       <div
         id="document-content"
         ref={contentRef}
-        className="flex-1 overflow-y-auto px-12 py-10 bg-white dark:bg-slate-950 outline-none text-slate-800 dark:text-slate-200"
+        className="flex-1 overflow-y-auto px-12 py-10 bg-white dark:bg-slate-950 outline-none text-slate-800 dark:text-slate-200 relative"
         contentEditable={true}
         suppressContentEditableWarning={true}
         onKeyUp={updateActiveFormats}
@@ -474,15 +474,132 @@ export default function OutputRenderer({ data }: { data: any }) {
         {Object.entries(data).map(([key, value]) => {
           if (key === "title") return null;
           return (
-            <div key={key} id={`section-${key}`} style={{ marginBottom: "16px" }}>
+            <SectionBlock
+              key={key}
+              sectionKey={key}
+              onInsertImage={handleInsertImage}
+              onInsertTable={handleInsertTable}
+              onInsertDivider={handleInsertDivider}
+            >
               <h2 style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: "13pt", fontWeight: "bold", textTransform: "capitalize", borderBottom: "1px solid #bbb", paddingBottom: "3px", marginTop: "20px", marginBottom: "8px" }}>
                 {formatKey(key)}
               </h2>
               <div>{renderValue(value)}</div>
-            </div>
+            </SectionBlock>
           );
         })}
       </div>
     </div>
   );
 }
+
+
+// ═══════════════════════════════════════════════════
+// SectionBlock — wraps each section with hover controls
+// ═══════════════════════════════════════════════════
+function SectionBlock({ sectionKey, children, onInsertImage, onInsertTable, onInsertDivider }: {
+  sectionKey: string;
+  children: React.ReactNode;
+  onInsertImage: () => void;
+  onInsertTable: () => void;
+  onInsertDivider: () => void;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  const handleDelete = () => {
+    if (sectionRef.current) {
+      sectionRef.current.remove();
+    }
+  };
+
+  const insertAtEnd = (callback: () => void) => {
+    // Place cursor at end of section then insert
+    if (sectionRef.current) {
+      const range = document.createRange();
+      const sel = window.getSelection();
+      range.selectNodeContents(sectionRef.current);
+      range.collapse(false);
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    }
+    callback();
+    setMenuOpen(false);
+  };
+
+  return (
+    <div
+      ref={sectionRef}
+      id={`section-${sectionKey}`}
+      style={{ marginBottom: "4px", position: "relative" }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => { setHovered(false); setMenuOpen(false); }}
+    >
+      {children}
+
+      {/* ─── Hover bar between sections ─── */}
+      <div
+        data-no-export="true"
+        contentEditable={false}
+        className={`transition-opacity duration-150 ${hovered || menuOpen ? "opacity-100" : "opacity-0"}`}
+        style={{ position: "relative", height: "28px", display: "flex", alignItems: "center", justifyContent: "center", margin: "2px 0", userSelect: "none" }}
+      >
+        {/* Faint line */}
+        <div style={{ position: "absolute", left: 0, right: 0, top: "50%", height: "1px", background: "#e2e8f0" }} />
+
+        {/* Controls */}
+        <div style={{ position: "relative", zIndex: 10, display: "flex", gap: "4px", background: "#fff", padding: "0 8px" }}>
+          {/* + button */}
+          <button
+            type="button"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenuOpen(!menuOpen); }}
+            title="Add Block"
+            className="w-6 h-6 flex items-center justify-center rounded border border-slate-300 bg-white text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-300 transition-all text-sm shadow-sm"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+          {/* Delete button */}
+          <button
+            type="button"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDelete(); }}
+            title="Delete Section"
+            className="w-6 h-6 flex items-center justify-center rounded border border-slate-300 bg-white text-slate-400 hover:bg-red-50 hover:text-red-500 hover:border-red-300 transition-all text-sm shadow-sm"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* Dropdown menu */}
+        {menuOpen && (
+          <div
+            className="absolute left-1/2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-2xl py-1.5 w-56"
+            style={{ zIndex: 9999, top: "32px", transform: "translateX(-50%)" }}
+          >
+            <p className="px-4 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Media</p>
+            <button type="button" onClick={() => insertAtEnd(onInsertImage)}
+              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+              <ImagePlus className="w-4 h-4 text-indigo-500" />
+              <div className="text-left"><div className="font-medium">Image</div><div className="text-[11px] text-slate-400">Upload or embed an image</div></div>
+            </button>
+            <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
+            <p className="px-4 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Technical</p>
+            <button type="button" onClick={() => insertAtEnd(onInsertTable)}
+              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+              <Table className="w-4 h-4 text-indigo-500" />
+              <div className="text-left"><div className="font-medium">Table</div><div className="text-[11px] text-slate-400">Table with editable cells</div></div>
+            </button>
+            <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
+            <p className="px-4 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Basic Blocks</p>
+            <button type="button" onClick={() => insertAtEnd(onInsertDivider)}
+              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+              <Minus className="w-4 h-4 text-indigo-500" />
+              <div className="text-left"><div className="font-medium">Divider</div><div className="text-[11px] text-slate-400">Horizontal separator line</div></div>
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
