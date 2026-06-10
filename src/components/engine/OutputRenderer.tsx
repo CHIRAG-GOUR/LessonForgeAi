@@ -134,42 +134,39 @@ export default function OutputRenderer({ data }: { data: any }) {
     alert("Copied to clipboard!");
   };
 
-  // ---- PDF via @media print on current page ----
+  // ---- PDF: open a clean print window with full content ----
   const handlePrint = () => {
-    const style = document.createElement("style");
-    style.id = "lf-print-css";
-    style.textContent = `
-      @media print {
-        @page { size: A4; margin: 20mm 18mm; }
-        html, body { background: #fff !important; }
-        body > * { display: none !important; }
-        body { display: block !important; }
-        #lf-print-target { 
-          display: block !important; 
-          position: fixed !important;
-          left: 0; top: 0;
-          width: 100% !important;
-          z-index: 999999;
-        }
-        #lf-print-target * { visibility: visible !important; }
-      }
-    `;
-
-    // Create a clean print container
-    const printDiv = document.createElement("div");
-    printDiv.id = "lf-print-target";
     const cleanHTML = getExportHTML();
-    printDiv.innerHTML = `<style>${EXPORT_STYLES}</style>${cleanHTML}`;
-    document.body.appendChild(printDiv);
-    document.head.appendChild(style);
+    const printWindow = window.open("", "_blank", "width=800,height=900");
+    if (!printWindow) { window.print(); return; }
 
-    setTimeout(() => {
-      window.print();
+    printWindow.document.write(`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>${data.title || "LessonForge Document"}</title>
+<style>${EXPORT_STYLES}</style>
+</head>
+<body>${cleanHTML}</body>
+</html>`);
+    printWindow.document.close();
+
+    // Wait for images to load then print
+    printWindow.onload = () => {
       setTimeout(() => {
-        printDiv.remove();
-        style.remove();
-      }, 500);
-    }, 100);
+        printWindow.focus();
+        printWindow.print();
+        printWindow.close();
+      }, 300);
+    };
+    // Fallback if onload doesn't fire (no images)
+    setTimeout(() => {
+      if (!printWindow.closed) {
+        printWindow.focus();
+        printWindow.print();
+        printWindow.close();
+      }
+    }, 1500);
   };
 
   // ---- Word: clean standalone HTML ----
