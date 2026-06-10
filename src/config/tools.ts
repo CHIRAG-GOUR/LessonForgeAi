@@ -86,9 +86,18 @@ export const toolsConfig: ToolConfig[] = [
               description: { type: Type.STRING, description: 'What this handout is used for' },
               studentInstructions: { type: Type.STRING, description: 'Exact instructions printed on the handout for the students' },
               exampleQuestionsOrTasks: { type: Type.ARRAY, items: { type: Type.STRING }, description: '3 to 5 actual questions or tasks that appear on the worksheet' },
-              answerKey: { type: Type.STRING, description: 'The exact answer key or grading guide for the teacher' }
-            }
-          }
+              answerKey: { 
+                type: Type.ARRAY,
+                description: 'The exact answer key or grading guide for the teacher, broken down by question',
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    question: { type: Type.STRING, description: 'The question text' },
+                    answer: { type: Type.STRING, description: 'The correct answer' },
+                    howToSolve: { type: Type.STRING, description: 'Step-by-step explanation or rationale' }
+                  }
+                }
+              }
         }
       },
       required: ['title', 'lessonOverview', 'essentialQuestions', 'learningObjectives', 'instructionalSequence', 'differentiationStrategies', 'assessmentMethods', 'studentHandoutsAndWorksheets']
@@ -142,8 +151,9 @@ export const toolsConfig: ToolConfig[] = [
             type: Type.OBJECT,
             properties: {
               number: { type: Type.INTEGER },
+              question: { type: Type.STRING },
               answer: { type: Type.STRING },
-              explanation: { type: Type.STRING }
+              howToSolve: { type: Type.STRING, description: 'Explanation or steps to solve' }
             }
           }
         }

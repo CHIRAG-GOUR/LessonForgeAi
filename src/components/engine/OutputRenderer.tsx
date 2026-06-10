@@ -287,7 +287,10 @@ export default function OutputRenderer({ data }: { data: any }) {
   const renderValue = (val: any): React.ReactNode => {
     if (val === null || val === undefined) return null;
     if (typeof val === "string" || typeof val === "number") {
-      return <p style={{ margin: "4px 0 8px 0" }}>{String(val)}</p>;
+      const text = String(val)
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.*?)\*/g, "<em>$1</em>");
+      return <p style={{ margin: "4px 0 8px 0" }} dangerouslySetInnerHTML={{ __html: text }} />;
     }
     if (Array.isArray(val)) {
       return (
