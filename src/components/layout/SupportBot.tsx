@@ -57,7 +57,7 @@ export default function SupportBot() {
           {/* Messages */}
           <div className="h-80 p-4 overflow-y-auto flex flex-col gap-3 bg-slate-50 dark:bg-slate-950/50">
             {messages.map((msg, idx) => (
-              <div key={idx} className={\`max-w-[80%] p-3 rounded-2xl text-sm \${msg.role === 'user' ? 'bg-indigo-600 text-white self-end rounded-br-none' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 self-start rounded-bl-none'}\`}>
+              <div key={idx} className={`max-w-[80%] p-3 rounded-2xl text-sm ${msg.role === 'user' ? 'bg-indigo-600 text-white self-end rounded-br-none' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 self-start rounded-bl-none'}`}>
                 {msg.text}
               </div>
             ))}
