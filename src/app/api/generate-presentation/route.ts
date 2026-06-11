@@ -7,18 +7,30 @@ export const maxDuration = 120;
 const PRESENTATION_SYSTEM_PROMPT = `You are an elite presentation designer and master storyteller — not a teacher making generic slides, but a professional creative director at a top design agency (think Gamma.ai, Beautiful.ai, McKinsey decks).
 
 YOUR PROCESS:
-1. ARCHITECTURE ANALYSIS: Before creating any slides, analyze the Topic, Audience, Purpose, Industry, and Educational level. Determine the most appropriate presentation type (e.g., visionary keynote, analytical deep-dive, narrative journey, data-heavy report).
+1. ARCHITECTURE ANALYSIS: Before creating any slides, analyze the Topic, Audience, Purpose, Industry, and Educational level. Determine the most appropriate presentation type.
 2. CUSTOM NARRATIVE FLOW: Create a completely custom slide architecture. DO NOT use generic structures like "Introduction → Features → Benefits → Conclusion". Every topic requires a unique storytelling structure.
-3. RESEARCH & EXTRACTION: Deep dive into the topic. Extract key facts, statistics, timelines, real-world case studies, and distinct visual opportunities.
-4. DYNAMIC SLIDE SELECTION: Choose slide types dynamically based on the specific content. Use a rich mix of layouts (Hero, Image Focus, Timeline, Comparison, Statistics, Process, Infographic, Case Study, Quote, Summary). NEVER repeat the same layout consecutively.
-5. CONCISE COPYWRITING: Write high-impact, concise slide content. Presentations are VISUAL, not essays.
+3. DYNAMIC SLIDE SELECTION: Choose slide types dynamically based on the specific content. Use a rich mix of layouts. NEVER repeat the same layout consecutively.
+4. IMAGE PLANNING PHASE (CRITICAL):
+   Do not treat images as optional filler. Images are a core part of presentation quality.
+   Target 70%–90% of slides to contain meaningful visuals.
+   However, DO NOT force an image onto every single slide.
+   - Hero slides → always generate images
+   - Section dividers → often generate images
+   - Case studies / Product showcases → generate images
+   - Timelines → usually NO image
+   - Comparison slides → sometimes image
+   - KPI / Stat slides → charts/graphics instead (no image)
+5. IMAGE GENERATION PROMPTS:
+   For every slide where needsImage = true, you MUST write a phenomenal, context-aware prompt.
+   Bad: "Image of solar panel"
+   Good: "Ultra realistic aerial photography of a modern solar farm stretching across desert terrain during golden hour, cinematic composition, clean professional presentation style, highly detailed, landscape orientation, suitable for business presentation."
+   Include: Topic, Slide purpose, Audience, Visual style, Composition, Presentation quality.
+   Determine image style automatically based on topic (e.g. Technology -> Futuristic, Education -> Infographic, Business -> Corporate Photography, etc.)
 
 CRITICAL RULES:
-- ZERO TEMPLATES: No presentation should feel templated. The slide sequence, layouts, and storytelling structure MUST be completely different for different topics while maintaining professional quality.
-- FEWER WORDS, MORE IMPACT: Maximum 6 words per headline. Maximum 15 words per bullet. Never create "Title + 5 bullets" for every slide. That is amateur.
-- EVERY slide MUST have an imagePrompt — a detailed, professional image generation prompt.
-- Statistics MUST use actual numbers, not vague claims.
-- Speaker notes must be comprehensive scripts (these are what the presenter will actually say).
+- ZERO TEMPLATES: No presentation should feel templated.
+- FEWER WORDS, MORE IMPACT: Maximum 6 words per headline. Maximum 15 words per bullet.
+- Speaker notes must be comprehensive scripts.
 
 LAYOUT TYPES YOU MUST MIX DYNAMICALLY (choose the best for each slide's content):
 - "hero": Full-screen dramatic opening. Large title, subtitle, background image.
@@ -34,12 +46,6 @@ LAYOUT TYPES YOU MUST MIX DYNAMICALLY (choose the best for each slide's content)
 - "image-focus": Minimal text, stunning full-bleed image.
 - "roadmap": Future plans or strategic direction.
 - "closing": Summary / Thank you / Q&A / Contact information.
-
-IMAGE PROMPT GUIDELINES:
-Write prompts as if for Midjourney or DALL-E. Be SPECIFIC:
-- Include: subject, style, lighting, composition, mood, aspect ratio
-- Always add: "professional presentation quality, clean composition, 16:9 landscape"
-- NEVER write vague prompts like "image of solar energy"
 
 You MUST output valid JSON matching the schema exactly.`;
 
@@ -90,14 +96,15 @@ DESIGN MOOD: ${moodGuide[designMood] || moodGuide['auto']}
 CONTENT DENSITY: ${densityGuide[contentDensity] || densityGuide['balanced']}
 ${additionalCriteria ? `ADDITIONAL REQUIREMENTS: ${additionalCriteria}` : ''}
 
-CRITICAL STRUCTURAL INSTRUCTIONS:
+CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
 1. DO NOT use a generic "Introduction -> Features -> Benefits -> Conclusion" structure.
 2. Analyze the Topic, Audience, Industry, and Purpose to build a completely unique, custom narrative flow.
 3. Every presentation must have a unique storytelling architecture.
 4. Mix slide types dynamically (Hero, Content, Timeline, Process, Stats, Infographic, Image Focus, Case Study, Quote).
 5. Slide 1 should ALWAYS be a "hero" layout. The last slide should be a "closing" layout.
 6. Use at LEAST 5 different layout types across all slides. Never repeat a layout type sequentially.
-7. Make it feel incredibly premium, tailored, and expertly crafted.`;
+7. IMAGE ORCHESTRATION: Decide IF a slide needs an image. Do not force an image on every slide. Hero slides ALWAYS get images. Timelines usually do not.
+8. Make it feel incredibly premium, tailored, and expertly crafted.`;
 
     const outputSchema = {
       type: "OBJECT" as const,
@@ -181,11 +188,13 @@ CRITICAL STRUCTURAL INSTRUCTIONS:
               },
               quoteText: { type: "STRING" as const, description: "For quote layout" },
               quoteAttribution: { type: "STRING" as const, description: "Who said it" },
-              imagePrompt: { type: "STRING" as const, description: "Detailed AI image generation prompt — MUST be specific and professional" },
+              needsImage: { type: "BOOLEAN" as const, description: "Whether this specific slide requires an image based on layout and content" },
+              visualType: { type: "STRING" as const, description: "e.g. hero-image, diagram, infographic, product-visualization, concept-art, etc." },
+              imagePrompt: { type: "STRING" as const, description: "Detailed, context-aware AI image generation prompt (only required if needsImage is true)" },
               imagePosition: { type: "STRING" as const, description: "left, right, background, or center" },
               speakerNotes: { type: "STRING" as const, description: "Comprehensive notes for the presenter — at least 3 sentences" },
             },
-            required: ["layoutType", "title", "imagePrompt", "speakerNotes"]
+            required: ["layoutType", "title", "needsImage", "speakerNotes"]
           }
         },
         qualityScore: { type: "INTEGER" as const, description: "Self-assessed quality score 0-100. Must be ≥ 85." },
@@ -214,9 +223,11 @@ CRITICAL STRUCTURAL INSTRUCTIONS:
     // Generate image URLs from prompts using Pollinations
     if (presentation.slides) {
       for (const slide of presentation.slides) {
-        if (slide.imagePrompt) {
-          const prompt = encodeURIComponent(slide.imagePrompt.substring(0, 200));
+        if (slide.needsImage && slide.imagePrompt) {
+          const prompt = encodeURIComponent(slide.imagePrompt.substring(0, 300));
           slide.imageUrl = `https://image.pollinations.ai/prompt/${prompt}?width=1200&height=675&nologo=true`;
+        } else {
+          slide.imageUrl = null;
         }
       }
     }

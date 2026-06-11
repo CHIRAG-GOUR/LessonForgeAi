@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 function HeroSlide({ slide, theme }: { slide: any; theme: any }) {
   return (
     <div className="absolute inset-0 flex flex-col justify-center items-center text-center p-12" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}>
-      <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />
+      {slide.imageUrl && <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />}
       <div className="relative z-10">
         <h1 className="text-5xl md:text-6xl font-black text-white mb-4 drop-shadow-lg leading-tight" style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         {slide.subtitle && <p className="text-xl md:text-2xl text-white/80 font-light" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
@@ -44,8 +44,12 @@ function ContentImageSlide({ slide, theme }: { slide: any; theme: any }) {
           </div>
         ))}
       </div>
-      <div className={`w-1/2 ${isRight ? 'order-2' : 'order-1'}`}>
-        <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
+      <div className={`w-1/2 ${isRight ? 'order-2' : 'order-1'} bg-slate-100 flex items-center justify-center`}>
+        {slide.imageUrl ? (
+          <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full opacity-10" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}></div>
+        )}
       </div>
     </div>
   );
@@ -143,8 +147,12 @@ function QuoteSlide({ slide, theme }: { slide: any; theme: any }) {
 
 function ImageFocusSlide({ slide, theme }: { slide: any; theme: any }) {
   return (
-    <div className="absolute inset-0" style={{ background: theme.backgroundColor }}>
-      <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+    <div className="absolute inset-0" style={{ background: theme.primaryColor }}>
+      {slide.imageUrl ? (
+        <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+      ) : (
+        <div className="absolute inset-0 opacity-50" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}></div>
+      )}
       <div className="absolute bottom-0 left-0 right-0 p-8" style={{ background: 'linear-gradient(transparent, rgba(0,0,0,0.7))' }}>
         <h2 className="text-3xl font-bold text-white" style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         {slide.subtitle && <p className="text-white/70 mt-2" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
@@ -440,7 +448,14 @@ export default function PresentationRenderer({ data }: { data: any }) {
                 <input type="color" className="w-5 h-5 p-0 border-0 cursor-pointer rounded overflow-hidden" onInput={e => document.execCommand('foreColor', false, e.currentTarget.value)} title="Text Color" />
               </div>
 
-              <div className="ml-auto flex gap-2">
+              <div className="ml-auto flex items-center gap-2">
+                <input 
+                  type="text" 
+                  value={currentSlide.imagePrompt || ''} 
+                  onChange={e => updateSlide(selectedSlide, 'imagePrompt', e.target.value)} 
+                  placeholder="Image prompt..." 
+                  className="text-[10px] w-48 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500"
+                />
                 <button onClick={() => regenerateImage(selectedSlide)} className="text-xs flex items-center gap-1 text-blue-600 hover:text-blue-800"><RefreshCw className="w-3 h-3" /> Regen Image</button>
                 <button onClick={() => deleteSlide(selectedSlide)} className="text-xs flex items-center gap-1 text-red-500 hover:text-red-700"><Trash2 className="w-3 h-3" /> Delete</button>
               </div>
