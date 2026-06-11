@@ -234,7 +234,7 @@ export default function OutputRenderer({ data }: { data: any }) {
   };
 
   // ---- PPTX Export (Gamma-style) ----
-  const handleExportPptx = async () => {
+  const handleExportPptx = async (templateId: string = 'professional') => {
     if (!data.slides || !Array.isArray(data.slides)) {
       alert("This document does not contain slides.");
       return;
@@ -247,14 +247,53 @@ export default function OutputRenderer({ data }: { data: any }) {
       data.slides.forEach((slideData: any) => {
         const slide = pptx.addSlide();
         
-        // Slide Background (Gamma style dark/slate)
-        slide.background = { color: 'F8FAFC' };
+        let bgColor = 'F8FAFC';
+        let titleColor = '1E293B';
+        let textColor = '334155';
+        let titleFontSize = 28;
+
+        switch (templateId) {
+          case 'colorful':
+            bgColor = 'FDF2F8';
+            titleColor = 'BE185D';
+            textColor = '831843';
+            break;
+          case 'kids':
+            bgColor = 'FFFBEB';
+            titleColor = 'D97706';
+            textColor = '92400E';
+            titleFontSize = 32;
+            break;
+          case 'dark':
+            bgColor = '0F172A';
+            titleColor = 'F8FAFC';
+            textColor = 'CBD5E1';
+            break;
+          case 'minimalist':
+            bgColor = 'FFFFFF';
+            titleColor = '000000';
+            textColor = '555555';
+            break;
+          case 'creative':
+            bgColor = 'EEF2FF';
+            titleColor = '4338CA';
+            textColor = '3730A3';
+            break;
+          default:
+            bgColor = 'F8FAFC';
+            titleColor = '1E293B';
+            textColor = '334155';
+            break;
+        }
+
+        // Slide Background
+        slide.background = { color: bgColor };
 
         // Title
         if (slideData.slideTitle) {
           slide.addText(slideData.slideTitle, {
             x: 0.5, y: 0.5, w: '90%', h: 1, 
-            fontSize: 28, bold: true, color: '1E293B', align: 'left', fontFace: 'Segoe UI'
+            fontSize: titleFontSize, bold: true, color: titleColor, align: 'left', fontFace: 'Segoe UI'
           });
         }
         
@@ -263,7 +302,7 @@ export default function OutputRenderer({ data }: { data: any }) {
           const bulletOptions = slideData.bulletPoints.map((bp: string) => ({ text: bp }));
           slide.addText(bulletOptions, {
             x: 0.5, y: 1.8, w: '90%', h: 5,
-            fontSize: 18, color: '334155', bullet: true, align: 'left', valign: 'top', fontFace: 'Segoe UI'
+            fontSize: 18, color: textColor, bullet: { code: '2022' }, align: 'left', valign: 'top', fontFace: 'Segoe UI'
           });
         }
         
@@ -385,9 +424,23 @@ export default function OutputRenderer({ data }: { data: any }) {
             <FileText className="w-3.5 h-3.5 mr-1.5" /> TXT
           </Button>
           {data.slides && (
-            <Button variant="outline" size="sm" onClick={handleExportPptx} className="text-xs h-8 text-orange-600 border-orange-200 hover:bg-orange-50 font-semibold bg-orange-50/50">
-              <Download className="w-3.5 h-3.5 mr-1.5" /> Export .PPTX
-            </Button>
+            <div className="flex items-center shadow-sm rounded-md">
+              <select 
+                id="pptx-template"
+                className="text-xs h-8 pl-2 pr-6 rounded-l-md border border-orange-200 bg-orange-50 text-orange-800 focus:outline-none appearance-none"
+                style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'%3E%3C/polyline%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 6px center' }}
+              >
+                <option value="professional">Professional</option>
+                <option value="colorful">Colorful</option>
+                <option value="kids">Kids Friendly</option>
+                <option value="dark">Dark Mode</option>
+                <option value="minimalist">Minimalist</option>
+                <option value="creative">Creative</option>
+              </select>
+              <Button variant="outline" size="sm" onClick={() => handleExportPptx((document.getElementById('pptx-template') as HTMLSelectElement)?.value || 'professional')} className="text-xs h-8 text-orange-600 border-orange-200 border-l-0 rounded-l-none hover:bg-orange-100 font-semibold bg-orange-50/50">
+                <Download className="w-3.5 h-3.5 mr-1.5" /> PPTX
+              </Button>
+            </div>
           )}
           <Button variant="outline" size="sm" onClick={handleCopy} className="text-xs h-8 text-slate-600 border-slate-200">
             <Copy className="w-3.5 h-3.5 mr-1.5" /> Copy

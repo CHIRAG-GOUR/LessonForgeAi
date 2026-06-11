@@ -129,11 +129,18 @@ export default function DashboardPage() {
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {toolsConfig.map((tool, index) => {
-            const theme = { 
-              border: 'border-slate-200 dark:border-slate-700/50', 
-              text: 'text-slate-700 dark:text-slate-300', 
-              bg: 'bg-slate-50 dark:bg-slate-800/50', 
-              exampleBg: 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800', 
+            // Cycle through professional Facebook-complementary accents
+            const themes = [
+              { border: 'border-blue-200 dark:border-blue-800/50', text: 'text-blue-700 dark:text-blue-400', bg: 'bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200' },
+              { border: 'border-emerald-200 dark:border-emerald-800/50', text: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200' },
+              { border: 'border-amber-200 dark:border-amber-800/50', text: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200' },
+              { border: 'border-violet-200 dark:border-violet-800/50', text: 'text-violet-700 dark:text-violet-400', bg: 'bg-violet-100 dark:bg-violet-900/40 text-violet-800 dark:text-violet-200' },
+              { border: 'border-rose-200 dark:border-rose-800/50', text: 'text-rose-700 dark:text-rose-400', bg: 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-200' },
+            ];
+            
+            const theme = themes[index % themes.length];
+            const baseCardTheme = { 
+              exampleBg: 'bg-slate-50 dark:bg-slate-900 border-slate-100 dark:border-slate-800', 
               exampleText: 'text-slate-500 dark:text-slate-400' 
             };
             
@@ -154,7 +161,7 @@ export default function DashboardPage() {
             }
 
             return (
-              <div key={`how-to-${tool.id}`} className={`bg-white dark:bg-slate-900 border ${theme.border} rounded-2xl p-6 shadow-sm flex flex-col`}>
+              <div key={`how-to-${tool.id}`} className={`bg-white dark:bg-slate-900 border ${theme.border} rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col`}>
                 <h3 className={`font-bold ${theme.text} mb-2 flex items-center`}>
                   <span className={`w-6 h-6 rounded-full ${theme.bg} flex items-center justify-center mr-2 text-sm`}>{index + 1}</span>
                   {tool.name}
@@ -162,8 +169,8 @@ export default function DashboardPage() {
                 <p className="text-sm text-slate-600 dark:text-slate-400 mb-4 leading-relaxed flex-1">
                   {tool.description}
                 </p>
-                <div className={`${theme.exampleBg} rounded-xl p-4 border relative mt-auto`}>
-                  <p className={`text-[10px] font-bold ${theme.exampleText} uppercase tracking-wider mb-2`}>Example Prompt</p>
+                <div className={`${baseCardTheme.exampleBg} rounded-xl p-4 border relative mt-auto`}>
+                  <p className={`text-[10px] font-bold ${baseCardTheme.exampleText} uppercase tracking-wider mb-2`}>Example Prompt</p>
                   <p className="text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed line-clamp-3">"{promptText.trim()}"</p>
                 </div>
               </div>
