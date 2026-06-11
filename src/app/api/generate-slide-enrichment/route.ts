@@ -18,6 +18,8 @@ export async function POST(req: NextRequest) {
     
     Return a JSON object:
     {
+      "expandedSummary": "A concise but informative summary paragraph for the slide body (30-45 words). This will be displayed on the slide itself.",
+      "expandedBullets": ["Bullet point 1 (10-15 words)", "Bullet point 2", "Bullet point 3"],
       "detailedContent": "A detailed, in-depth paragraph (80-150 words) suitable for an academic or research presentation. Include facts, context, or examples.",
       "speakerNotes": "Comprehensive notes for the presenter (min 50 words) providing additional context, anecdotes, or transitions."
     }`;
@@ -25,10 +27,12 @@ export async function POST(req: NextRequest) {
     const outputSchema = {
       type: "OBJECT" as const,
       properties: {
+        expandedSummary: { type: "STRING" as const },
+        expandedBullets: { type: "ARRAY" as const, items: { type: "STRING" as const } },
         detailedContent: { type: "STRING" as const },
         speakerNotes: { type: "STRING" as const },
       },
-      required: ["detailedContent", "speakerNotes"]
+      required: ["expandedSummary", "expandedBullets", "detailedContent", "speakerNotes"]
     };
 
     const response = await gemini.models.generateContent({

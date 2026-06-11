@@ -293,6 +293,8 @@ export default function PresentationRenderer({ data }: { data: any }) {
                 const result = await response.json();
                 updatedSlides[i] = { 
                   ...slide, 
+                  summaryContent: result.output.expandedSummary || slide.summaryContent,
+                  bullets: result.output.expandedBullets || slide.bullets,
                   detailedContent: result.output.detailedContent,
                   speakerNotes: result.output.speakerNotes
                 };
