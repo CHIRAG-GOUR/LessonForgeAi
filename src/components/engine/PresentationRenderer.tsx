@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Download, Plus, Trash2, Loader2, RefreshCw, Palette, Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { uploadAndCacheImage } from "@/lib/firebase/storage";
 
 // ─── Slide Layout Components ───
 
@@ -197,7 +198,38 @@ export default function PresentationRenderer({ data }: { data: any }) {
   const [isExporting, setIsExporting] = useState(false);
   const [showDetailedMode, setShowDetailedMode] = useState(false);
 
-  useEffect(() => { setLocalData(data); }, [data]);
+  useEffect(() => { 
+    setLocalData(data); 
+    
+    // Background task: Upload all Pollinations images to Firebase Storage
+    if (data?.slides) {
+      const cacheImages = async () => {
+        let updatedSlides = [...data.slides];
+        let hasChanges = false;
+        
+        for (let i = 0; i < updatedSlides.length; i++) {
+          const slide = updatedSlides[i];
+          if (slide.imageUrl && slide.imageUrl.includes('pollinations.ai')) {
+            try {
+              const firebaseUrl = await uploadAndCacheImage(slide.imagePrompt || slide.title, slide.imageUrl, data.title);
+              if (firebaseUrl !== slide.imageUrl) {
+                updatedSlides[i] = { ...slide, imageUrl: firebaseUrl };
+                hasChanges = true;
+              }
+            } catch (err) {
+              console.error("Failed to cache image for slide", i, err);
+            }
+          }
+        }
+        
+        if (hasChanges) {
+          setLocalData((prev: any) => ({ ...prev, slides: updatedSlides }));
+        }
+      };
+      
+      cacheImages();
+    }
+  }, [data]);
 
   if (!localData?.slides) return null;
 
