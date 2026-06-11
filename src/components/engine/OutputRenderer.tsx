@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Copy, Download, Printer, FileText, ImagePlus, Plus, Trash2,
+  Copy, Download, Printer, FileText, ImagePlus, Plus, Trash2, Loader2,
   Bold, Italic, Underline, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
   List, ListOrdered, Minus, Table, ChevronDown
@@ -80,14 +80,20 @@ export default function OutputRenderer({ data }: { data: any }) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [showAddBlockMenu, setShowAddBlockMenu] = useState<string | null>(null);
   const [activeFormats, setActiveFormats] = useState<Record<string, boolean>>({});
+  const [isExportingPptx, setIsExportingPptx] = useState(false);
+  const [localData, setLocalData] = useState(data);
+  const [pptxTemplate, setPptxTemplate] = useState('professional');
+  const [customColors, setCustomColors] = useState({ bg: '', title: '', text: '' });
 
-  if (!data) return (
+  useEffect(() => { setLocalData(data); }, [data]);
+
+  if (!localData) return (
     <div className="flex flex-col items-center justify-center h-full text-slate-400">
       <p>Fill out the form and click Generate to see the magic happen.</p>
     </div>
   );
 
-  const docTitle = (data.title || "LessonForge_Document").replace(/ /g, "_");
+  const docTitle = (localData.title || "LessonForge_Document").replace(/ /g, "_");
 
   // ---- Track active formatting state ----
   const updateActiveFormats = () => {
@@ -233,89 +239,115 @@ export default function OutputRenderer({ data }: { data: any }) {
     URL.revokeObjectURL(url);
   };
 
+  // ---- Get template styles for preview and export ----
+  const getTemplateStyles = (templateId: string) => {
+    let bgColor = '#FFFFFF';
+    let titleColor = '#1E293B';
+    let textColor = '#334155';
+    
+    switch (templateId) {
+      case 'colorful': bgColor = '#FDF2F8'; titleColor = '#BE185D'; textColor = '#831843'; break;
+      case 'kids': bgColor = '#FFFBEB'; titleColor = '#D97706'; textColor = '#92400E'; break;
+      case 'dark': bgColor = '#0F172A'; titleColor = '#F8FAFC'; textColor = '#CBD5E1'; break;
+      case 'minimalist': bgColor = '#FFFFFF'; titleColor = '#000000'; textColor = '#555555'; break;
+      case 'creative': bgColor = '#EEF2FF'; titleColor = '#4338CA'; textColor = '#3730A3'; break;
+    }
+    return { bgColor, titleColor, textColor };
+  };
+
+  const activeTheme = {
+    bgColor: customColors.bg || getTemplateStyles(pptxTemplate).bgColor,
+    titleColor: customColors.title || getTemplateStyles(pptxTemplate).titleColor,
+    textColor: customColors.text || getTemplateStyles(pptxTemplate).textColor,
+  };
+
   // ---- PPTX Export (Gamma-style) ----
-  const handleExportPptx = async (templateId: string = 'professional') => {
-    if (!data.slides || !Array.isArray(data.slides)) {
+  const handleExportPptx = async () => {
+    if (!localData.slides || !Array.isArray(localData.slides)) {
       alert("This document does not contain slides.");
       return;
     }
+    setIsExportingPptx(true);
     try {
       const PptxGenJS = (await import("pptxgenjs")).default;
       const pptx = new PptxGenJS();
       pptx.layout = 'LAYOUT_16x9';
 
-      data.slides.forEach((slideData: any) => {
+      for (let i = 0; i < localData.slides.length; i++) {
+        const slideData = localData.slides[i];
         const slide = pptx.addSlide();
+        
+        const bgColor = activeTheme.bgColor.replace('#', '');
+        const titleColor = activeTheme.titleColor.replace('#', '');
+        const textColor = activeTheme.textColor.replace('#', '');
+        let titleFontSize = pptxTemplate === 'kids' ? 36 : 32;
 
-        let bgColor = 'F8FAFC';
-        let titleColor = '1E293B';
-        let textColor = '334155';
-        let titleFontSize = 28;
+        slide.background = { color: bgColor };
 
-        switch (templateId) {
-          case 'colorful':
-            bgColor = 'FDF2F8';
-            titleColor = 'BE185D';
-            textColor = '831843';
-            break;
-          case 'kids':
-            bgColor = 'FFFBEB';
-            titleColor = 'D97706';
-            textColor = '92400E';
-            titleFontSize = 32;
-            break;
-          case 'dark':
-            bgColor = '0F172A';
-            titleColor = 'F8FAFC';
-            textColor = 'CBD5E1';
-            break;
-          case 'minimalist':
-            bgColor = 'FFFFFF';
-            titleColor = '000000';
-            textColor = '555555';
-            break;
-          case 'creative':
-            bgColor = 'EEF2FF';
-            titleColor = '4338CA';
-            textColor = '3730A3';
-            break;
-          default:
-            bgColor = 'F8FAFC';
-            titleColor = '1E293B';
-            textColor = '334155';
-            break;
+        // Add some shapes/designs based on template
+        if (pptxTemplate === 'professional') {
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '5%', h: '100%', fill: { color: '1877F2' } });
+        } else if (pptxTemplate === 'colorful') {
+          slide.addShape(pptx.ShapeType.ellipse, { x: '-10%', y: '-20%', w: '40%', h: '60%', fill: { color: 'FBCFE8' } });
+          slide.addShape(pptx.ShapeType.ellipse, { x: '80%', y: '70%', w: '30%', h: '50%', fill: { color: 'F9A8D4' } });
+        } else if (pptxTemplate === 'kids') {
+          slide.addShape(pptx.ShapeType.roundRect, { x: 0, y: '85%', w: '100%', h: '15%', fill: { color: 'FCD34D' }, rectRadius: 0.1 });
+        } else if (pptxTemplate === 'dark') {
+          slide.addShape(pptx.ShapeType.rect, { x: '5%', y: '90%', w: '90%', h: 0.05, fill: { color: '38BDF8' } });
+        } else if (pptxTemplate === 'creative') {
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '50%', h: '100%', fill: { color: 'E0E7FF' } });
         }
 
-        // Slide Background
-        slide.background = { color: bgColor };
+        // Add Dynamic AI Image for every slide
+        const query = encodeURIComponent(`${localData.title} ${slideData.slideTitle || ''} illustration presentation`.trim().substring(0, 100));
+        const imgUrl = `https://image.pollinations.ai/prompt/${query}?width=800&height=600&nologo=true`;
+        
+        let textX = 0.5;
+        let textW = '50%';
+        
+        if (pptxTemplate === 'creative') {
+          slide.addImage({ path: imgUrl, x: '50%', y: 0, w: '50%', h: '100%', sizing: { type: 'cover', w: '50%', h: '100%' } });
+          textX = 0.2;
+          textW = '45%';
+        } else if (pptxTemplate === 'professional' || pptxTemplate === 'dark') {
+          slide.addImage({ path: imgUrl, x: '60%', y: 1.5, w: '35%', h: '60%', sizing: { type: 'cover', w: '35%', h: '60%' } });
+          textX = 0.8;
+          textW = '50%';
+        } else {
+          slide.addImage({ path: imgUrl, x: '65%', y: 1.5, w: '30%', h: '40%', sizing: { type: 'cover', w: '30%', h: '40%' } });
+          textX = 0.5;
+          textW = '55%';
+        }
 
         // Title
         if (slideData.slideTitle) {
           slide.addText(slideData.slideTitle, {
-            x: 0.5, y: 0.5, w: '90%', h: 1,
+            x: textX, y: 0.5, w: textW as any, h: 1, 
             fontSize: titleFontSize, bold: true, color: titleColor, align: 'left', fontFace: 'Segoe UI'
           });
         }
-
+        
         // Bullet points
         if (slideData.bulletPoints && Array.isArray(slideData.bulletPoints)) {
           const bulletOptions = slideData.bulletPoints.map((bp: string) => ({ text: bp }));
           slide.addText(bulletOptions, {
-            x: 0.5, y: 1.8, w: '90%', h: 5,
+            x: textX, y: 1.8, w: textW as any, h: 5,
             fontSize: 18, color: textColor, bullet: { code: '2022' }, align: 'left', valign: 'top', fontFace: 'Segoe UI'
           });
         }
-
+        
         // Speaker notes
         if (slideData.speakerNotes) {
           slide.addNotes(slideData.speakerNotes);
         }
-      });
-
-      pptx.writeFile({ fileName: docTitle + ".pptx" });
+      }
+      
+      await pptx.writeFile({ fileName: docTitle + ".pptx" });
     } catch (err) {
       console.error(err);
-      alert("Error generating PowerPoint file.");
+      alert("Error generating PowerPoint file. Please try again.");
+    } finally {
+      setIsExportingPptx(false);
     }
   };
 
@@ -422,11 +454,16 @@ export default function OutputRenderer({ data }: { data: any }) {
           <Button variant="outline" size="sm" onClick={handleExportTxt} className="text-xs h-8 text-emerald-600 border-emerald-200 hover:bg-emerald-50">
             <FileText className="w-3.5 h-3.5 mr-1.5" /> TXT
           </Button>
-          {data.slides && (
+          {localData.slides && (
             <div className="flex items-center shadow-sm rounded-md">
               <select
-                id="pptx-template"
-                className="text-xs h-8 pl-2 pr-6 rounded-l-md border border-orange-200 bg-orange-50 text-orange-800 focus:outline-none appearance-none"
+                value={pptxTemplate}
+                onChange={(e) => {
+                  setPptxTemplate(e.target.value);
+                  setCustomColors({ bg: '', title: '', text: '' });
+                }}
+                disabled={isExportingPptx}
+                className="text-xs h-8 pl-2 pr-6 rounded-l-md border border-orange-200 bg-orange-50 text-orange-800 focus:outline-none appearance-none disabled:opacity-50"
                 style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'%3E%3C/polyline%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 6px center' }}
               >
                 <option value="professional">Professional</option>
@@ -436,8 +473,15 @@ export default function OutputRenderer({ data }: { data: any }) {
                 <option value="minimalist">Minimalist</option>
                 <option value="creative">Creative</option>
               </select>
-              <Button variant="outline" size="sm" onClick={() => handleExportPptx((document.getElementById('pptx-template') as HTMLSelectElement)?.value || 'professional')} className="text-xs h-8 text-orange-600 border-orange-200 border-l-0 rounded-l-none hover:bg-orange-100 font-semibold bg-orange-50/50">
-                <Download className="w-3.5 h-3.5 mr-1.5" /> PPTX
+              <Button 
+                variant="outline" 
+                size="sm" 
+                disabled={isExportingPptx}
+                onClick={handleExportPptx} 
+                className="text-xs h-8 text-orange-600 border-orange-200 border-l-0 rounded-l-none hover:bg-orange-100 font-semibold bg-orange-50/50 disabled:opacity-50"
+              >
+                {isExportingPptx ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
+                {isExportingPptx ? "Exporting..." : "PPTX"}
               </Button>
             </div>
           )}
@@ -565,37 +609,145 @@ export default function OutputRenderer({ data }: { data: any }) {
       <div
         id="document-content"
         ref={contentRef}
-        className="flex-1 overflow-y-auto px-12 py-10 bg-white dark:bg-slate-950 outline-none text-slate-800 dark:text-slate-200 relative"
-        contentEditable={true}
+        className={`flex-1 overflow-y-auto px-12 py-10 bg-white dark:bg-slate-950 outline-none text-slate-800 dark:text-slate-200 relative ${localData.slides ? 'bg-slate-50 dark:bg-slate-900' : ''}`}
+        contentEditable={!localData.slides}
         suppressContentEditableWarning={true}
         onKeyUp={updateActiveFormats}
         onMouseUp={updateActiveFormats}
         onClick={() => setShowAddBlockMenu(null)}
         style={{ fontFamily: "'Segoe UI', Calibri, Arial, sans-serif", fontSize: "11pt", lineHeight: "1.7" }}
       >
-        {data.title && (
-          <h1 style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: "18pt", fontWeight: "bold", borderBottom: "2px solid #222", paddingBottom: "6px", marginBottom: "16px" }}>
-            {data.title}
-          </h1>
-        )}
+        {localData.slides ? (
+          <div className="max-w-5xl mx-auto" contentEditable={false}>
+            {/* Theme controls */}
+            <div className="flex flex-wrap gap-4 mb-8 bg-white dark:bg-slate-800 p-4 rounded-lg shadow-sm items-center border border-slate-200 dark:border-slate-700">
+               <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Live Slide Editor</span>
+               <div className="w-px h-5 bg-slate-300 dark:bg-slate-600" />
+               <label className="text-xs font-medium text-slate-600 dark:text-slate-400 flex items-center gap-2">Bg: <input type="color" className="w-6 h-6 p-0 border-0 rounded cursor-pointer" value={activeTheme.bgColor} onChange={e => setCustomColors(prev => ({...prev, bg: e.target.value}))}/></label>
+               <label className="text-xs font-medium text-slate-600 dark:text-slate-400 flex items-center gap-2">Title: <input type="color" className="w-6 h-6 p-0 border-0 rounded cursor-pointer" value={activeTheme.titleColor} onChange={e => setCustomColors(prev => ({...prev, title: e.target.value}))}/></label>
+               <label className="text-xs font-medium text-slate-600 dark:text-slate-400 flex items-center gap-2">Text: <input type="color" className="w-6 h-6 p-0 border-0 rounded cursor-pointer" value={activeTheme.textColor} onChange={e => setCustomColors(prev => ({...prev, text: e.target.value}))}/></label>
+               <Button variant="ghost" size="sm" className="h-7 text-xs ml-auto" onClick={() => setCustomColors({bg: '', title: '', text: ''})}>Reset Colors</Button>
+            </div>
 
-        {Object.entries(data).map(([key, value]) => {
-          if (key === "title") return null;
-          return (
-            <SectionBlock
-              key={key}
-              sectionKey={key}
-              onInsertImage={handleInsertImage}
-              onInsertTable={handleInsertTable}
-              onInsertDivider={handleInsertDivider}
-            >
-              <h2 style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: "13pt", fontWeight: "bold", textTransform: "capitalize", borderBottom: "1px solid #bbb", paddingBottom: "3px", marginTop: "20px", marginBottom: "8px" }}>
-                {formatKey(key)}
-              </h2>
-              <div>{renderValue(value)}</div>
-            </SectionBlock>
-          );
-        })}
+            <div className="space-y-10">
+              {localData.slides.map((slide: any, idx: number) => {
+                const query = encodeURIComponent(`${localData.title} ${slide.slideTitle || ''} illustration presentation`.trim().substring(0, 100));
+                const imgUrl = `https://image.pollinations.ai/prompt/${query}?width=800&height=600&nologo=true`;
+
+                const handleUpdateSlide = (field: string, val: any) => {
+                  const newSlides = [...localData.slides];
+                  newSlides[idx] = { ...newSlides[idx], [field]: val };
+                  setLocalData({ ...localData, slides: newSlides });
+                };
+
+                return (
+                  <div key={idx} className="relative group">
+                    <div className="absolute -left-10 top-0 text-slate-400 font-bold text-xl">{idx + 1}</div>
+                    
+                    {/* Presentation Slide View */}
+                    <div className="aspect-[16/9] w-full relative rounded-xl overflow-hidden shadow-xl border border-slate-300 dark:border-slate-700 transition-all" style={{ backgroundColor: activeTheme.bgColor }}>
+                      
+                      {/* Shapes */}
+                      {pptxTemplate === 'professional' && <div className="absolute left-0 top-0 bottom-0 w-[5%] bg-[#1877F2]" />}
+                      {pptxTemplate === 'colorful' && (
+                          <>
+                            <div className="absolute -left-[10%] -top-[20%] w-[40%] h-[60%] rounded-full bg-[#FBCFE8] opacity-50" />
+                            <div className="absolute left-[80%] top-[70%] w-[30%] h-[50%] rounded-full bg-[#F9A8D4] opacity-50" />
+                          </>
+                      )}
+                      {pptxTemplate === 'kids' && <div className="absolute left-0 bottom-0 w-full h-[15%] bg-[#FCD34D]" />}
+                      {pptxTemplate === 'dark' && <div className="absolute left-[5%] bottom-[5%] w-[90%] h-[2%] bg-[#38BDF8]" />}
+                      {pptxTemplate === 'creative' && <div className="absolute left-0 top-0 bottom-0 w-[50%] bg-[#E0E7FF]" />}
+
+                      {/* Image */}
+                      {pptxTemplate === 'creative' ? (
+                          <img src={imgUrl} className="absolute right-0 top-0 w-[50%] h-full object-cover" alt="Slide Art" />
+                      ) : (pptxTemplate === 'professional' || pptxTemplate === 'dark') ? (
+                          <img src={imgUrl} className="absolute right-[5%] top-[20%] w-[35%] h-[60%] object-cover rounded-2xl shadow-lg" alt="Slide Art" />
+                      ) : (
+                          <img src={imgUrl} className="absolute right-[5%] top-[20%] w-[30%] h-[40%] object-cover shadow-md" alt="Slide Art" />
+                      )}
+
+                      {/* Text Overlays */}
+                      <div className="absolute inset-0 p-8 md:p-12 flex flex-col z-10" style={{ left: pptxTemplate === 'professional' ? '5%' : '0', width: pptxTemplate === 'creative' ? '50%' : '60%' }}>
+                          <input 
+                            value={slide.slideTitle || ''} 
+                            onChange={(e) => handleUpdateSlide('slideTitle', e.target.value)}
+                            style={{ color: activeTheme.titleColor }}
+                            className="bg-transparent text-3xl md:text-4xl font-bold border-none outline-none focus:ring-2 ring-indigo-500/50 rounded px-2 -ml-2"
+                            placeholder="Slide Title..."
+                          />
+                          <textarea 
+                            value={slide.bulletPoints ? slide.bulletPoints.join('\n') : ''}
+                            onChange={(e) => handleUpdateSlide('bulletPoints', e.target.value.split('\n'))}
+                            style={{ color: activeTheme.textColor }}
+                            className="bg-transparent text-lg md:text-xl flex-1 mt-6 resize-none border-none outline-none focus:ring-2 ring-indigo-500/50 rounded px-2 -ml-2 leading-relaxed whitespace-pre-wrap"
+                            placeholder="• Bullet point 1&#10;• Bullet point 2"
+                          />
+                      </div>
+                    </div>
+
+                    {/* Speaker Notes */}
+                    <div className="mt-3 bg-white dark:bg-slate-800 p-4 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm relative">
+                      <div className="font-bold mb-2 text-xs uppercase tracking-wider text-slate-500 flex justify-between">
+                        Speaker Notes
+                        <button onClick={() => {
+                          const newSlides = localData.slides.filter((_: any, i: number) => i !== idx);
+                          setLocalData({...localData, slides: newSlides});
+                        }} className="text-red-500 hover:text-red-700 flex items-center gap-1"><Trash2 className="w-3 h-3"/> Delete Slide</button>
+                      </div>
+                      <textarea 
+                        value={slide.speakerNotes || ''}
+                        onChange={(e) => handleUpdateSlide('speakerNotes', e.target.value)}
+                        className="w-full bg-slate-50 dark:bg-slate-900 rounded resize-none border-none outline-none focus:ring-1 ring-indigo-500 p-3 text-sm text-slate-700 dark:text-slate-300 h-24"
+                        placeholder="Write your speaker notes here..."
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+              
+              <Button 
+                variant="outline" 
+                className="w-full h-14 border-dashed border-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20"
+                onClick={() => {
+                  setLocalData({
+                    ...localData,
+                    slides: [...localData.slides, { slideTitle: "New Slide", bulletPoints: ["New Point"], speakerNotes: "" }]
+                  });
+                }}
+              >
+                <Plus className="w-5 h-5 mr-2" /> Add New Slide
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {localData.title && (
+              <h1 style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: "18pt", fontWeight: "bold", borderBottom: "2px solid #222", paddingBottom: "6px", marginBottom: "16px" }}>
+                {localData.title}
+              </h1>
+            )}
+
+            {Object.entries(localData).map(([key, value]) => {
+              if (key === "title") return null;
+              return (
+                <SectionBlock
+                  key={key}
+                  sectionKey={key}
+                  onInsertImage={handleInsertImage}
+                  onInsertTable={handleInsertTable}
+                  onInsertDivider={handleInsertDivider}
+                >
+                  <h2 style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: "13pt", fontWeight: "bold", textTransform: "capitalize", borderBottom: "1px solid #bbb", paddingBottom: "3px", marginTop: "20px", marginBottom: "8px" }}>
+                    {formatKey(key)}
+                  </h2>
+                  <div>{renderValue(value)}</div>
+                </SectionBlock>
+              );
+            })}
+          </>
+        )}
       </div>
     </div>
   );
