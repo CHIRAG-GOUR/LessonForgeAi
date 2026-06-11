@@ -72,6 +72,16 @@ function StatsSlide({ slide, theme }: { slide: any; theme: any }) {
   const stats = slide.stats || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
+      {slide.isGeneratingImage ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm z-0">
+          <Loader2 className="w-8 h-8 text-white animate-spin mb-2" />
+        </div>
+      ) : slide.imageUrl ? (
+        <div className="absolute inset-0 z-0 opacity-10">
+          <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
+        </div>
+      ) : null}
+      <div className="relative z-10 w-full h-full flex flex-col justify-center">
       <h2 className="text-3xl font-bold mb-2 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
       {slide.subtitle && <p className="text-center mb-8" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
       <div className="flex justify-center gap-8">
@@ -82,6 +92,7 @@ function StatsSlide({ slide, theme }: { slide: any; theme: any }) {
           </div>
         ))}
       </div>
+      </div>
     </div>
   );
 }
@@ -90,6 +101,16 @@ function TimelineSlide({ slide, theme }: { slide: any; theme: any }) {
   const items = slide.timelineItems || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
+      {slide.isGeneratingImage ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm z-0">
+          <Loader2 className="w-8 h-8 text-white animate-spin mb-2" />
+        </div>
+      ) : slide.imageUrl ? (
+        <div className="absolute inset-0 z-0 opacity-10">
+          <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
+        </div>
+      ) : null}
+      <div className="relative z-10 w-full h-full flex flex-col justify-center">
       <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
       <div className="flex items-center justify-center gap-0 relative">
         <div className="absolute top-1/2 left-[10%] right-[10%] h-0.5" style={{ background: theme.secondaryColor + '40' }} />
@@ -101,6 +122,7 @@ function TimelineSlide({ slide, theme }: { slide: any; theme: any }) {
           </div>
         ))}
       </div>
+      </div>
     </div>
   );
 }
@@ -109,6 +131,16 @@ function ComparisonSlide({ slide, theme }: { slide: any; theme: any }) {
   const items = slide.comparisonItems || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
+      {slide.isGeneratingImage ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm z-0">
+          <Loader2 className="w-8 h-8 text-white animate-spin mb-2" />
+        </div>
+      ) : slide.imageUrl ? (
+        <div className="absolute inset-0 z-0 opacity-10">
+          <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
+        </div>
+      ) : null}
+      <div className="relative z-10 w-full h-full flex flex-col justify-center">
       <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
       <div className="flex gap-6 justify-center">
         {items.map((item: any, i: number) => (
@@ -123,6 +155,7 @@ function ComparisonSlide({ slide, theme }: { slide: any; theme: any }) {
           </div>
         ))}
       </div>
+      </div>
     </div>
   );
 }
@@ -131,6 +164,16 @@ function ProcessSlide({ slide, theme }: { slide: any; theme: any }) {
   const steps = slide.processSteps || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
+      {slide.isGeneratingImage ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm z-0">
+          <Loader2 className="w-8 h-8 text-white animate-spin mb-2" />
+        </div>
+      ) : slide.imageUrl ? (
+        <div className="absolute inset-0 z-0 opacity-10">
+          <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
+        </div>
+      ) : null}
+      <div className="relative z-10 w-full h-full flex flex-col justify-center">
       <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
       <div className="flex justify-center gap-4">
         {steps.map((s: any, i: number) => (
@@ -142,6 +185,7 @@ function ProcessSlide({ slide, theme }: { slide: any; theme: any }) {
           </div>
         ))}
       </div>
+      </div>
     </div>
   );
 }
@@ -149,7 +193,16 @@ function ProcessSlide({ slide, theme }: { slide: any; theme: any }) {
 function QuoteSlide({ slide, theme }: { slide: any; theme: any }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center p-16" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}15, ${theme.secondaryColor}15)`, backgroundColor: theme.backgroundColor }}>
-      <div className="max-w-2xl text-center">
+      {slide.isGeneratingImage ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm z-0">
+          <Loader2 className="w-8 h-8 text-white animate-spin mb-2" />
+        </div>
+      ) : slide.imageUrl ? (
+        <div className="absolute inset-0 z-0 opacity-10">
+          <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
+        </div>
+      ) : null}
+      <div className="relative z-10 max-w-2xl text-center">
         <div className="text-6xl mb-4" style={{ color: theme.accentColor }}>"</div>
         <p className="text-2xl italic font-light leading-relaxed mb-6" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: slide.quoteText || slide.title || '' }} />
         {slide.quoteAttribution && <p className="text-sm font-semibold" style={{ color: theme.accentColor }} dangerouslySetInnerHTML={{ __html: `— ${slide.quoteAttribution}` }} />}

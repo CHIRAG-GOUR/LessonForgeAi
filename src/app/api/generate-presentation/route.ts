@@ -107,7 +107,7 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
 4. Mix slide types dynamically (Hero, Content, Timeline, Process, Stats, Infographic, Image Focus, Case Study, Quote).
 5. Slide 1 should ALWAYS be a "hero" layout. The last slide should be a "closing" layout.
 6. Use at LEAST 5 different layout types across all slides. Never repeat a layout type sequentially.
-7. IMAGE ORCHESTRATION: Decide IF a slide needs an image. Do not force an image on every slide. Hero slides ALWAYS get images. Timelines usually do not.
+7. IMAGE ORCHESTRATION: You MUST set 'needsImage' to true for ANY slide that has a low amount of text (like Quotes, Stats, Process, Comparison, Timelines) to provide a rich atmospheric background. ALWAYS generate highly descriptive image prompts. If the user explicitly asks for charts or graphs, generate a prompt describing a data visualization chart (e.g., "A modern 3D bar chart showing...").
 8. Make it feel incredibly premium, tailored, and expertly crafted.`;
 
     const outputSchema = {
