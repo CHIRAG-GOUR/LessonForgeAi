@@ -139,8 +139,8 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
               layoutType: { type: "STRING" as const, description: "One of: hero, section, content-image, stats, timeline, comparison, process, quote, case-study, infographic, image-focus, roadmap, closing" },
               title: { type: "STRING" as const, description: "Slide headline — max 8 words" },
               subtitle: { type: "STRING" as const, description: "Optional subtitle or tagline" },
-              summaryContent: { type: "STRING" as const, description: "Detailed explanatory paragraph text for the slide (60-120 words). Provide proper, comprehensive content for the user to read." },
-              bullets: { type: "ARRAY" as const, items: { type: "STRING" as const }, description: "Detailed bullet points (4-6 bullets, 15-30 words each) providing robust supporting facts and explanations." },
+              summaryContent: { type: "STRING" as const, description: "Explanatory paragraph text for the slide (20-40 words). KEEP IT CONCISE TO PREVENT API TIMEOUTS. Do not exceed 40 words." },
+              bullets: { type: "ARRAY" as const, items: { type: "STRING" as const }, description: "Supporting bullet points (3-4 bullets max, 10-15 words each). EXTREMELY CRITICAL: Keep short to prevent server 504 timeouts." },
               stats: {
                 type: "ARRAY" as const,
                 items: {
