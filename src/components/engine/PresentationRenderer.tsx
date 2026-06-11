@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Download, Plus, Trash2, Loader2, RefreshCw, Palette } from "lucide-react";
+import { Download, Plus, Trash2, Loader2, RefreshCw, Palette, Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 // ─── Slide Layout Components ───
@@ -11,8 +11,8 @@ function HeroSlide({ slide, theme }: { slide: any; theme: any }) {
     <div className="absolute inset-0 flex flex-col justify-center items-center text-center p-12" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}>
       <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />
       <div className="relative z-10">
-        <h1 className="text-5xl md:text-6xl font-black text-white mb-4 drop-shadow-lg leading-tight" style={{ fontFamily: theme.headingFontFamily }}>{slide.title}</h1>
-        {slide.subtitle && <p className="text-xl md:text-2xl text-white/80 font-light">{slide.subtitle}</p>}
+        <h1 className="text-5xl md:text-6xl font-black text-white mb-4 drop-shadow-lg leading-tight" style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        {slide.subtitle && <p className="text-xl md:text-2xl text-white/80 font-light" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
       </div>
     </div>
   );
@@ -23,8 +23,8 @@ function SectionSlide({ slide, theme }: { slide: any; theme: any }) {
     <div className="absolute inset-0 flex items-center justify-center p-12" style={{ background: theme.primaryColor }}>
       <div className="text-center">
         <div className="w-16 h-1 mx-auto mb-6" style={{ background: theme.accentColor }} />
-        <h2 className="text-4xl md:text-5xl font-bold text-white" style={{ fontFamily: theme.headingFontFamily }}>{slide.title}</h2>
-        {slide.subtitle && <p className="text-lg text-white/70 mt-4">{slide.subtitle}</p>}
+        <h2 className="text-4xl md:text-5xl font-bold text-white" style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        {slide.subtitle && <p className="text-lg text-white/70 mt-4" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
       </div>
     </div>
   );
@@ -35,12 +35,12 @@ function ContentImageSlide({ slide, theme }: { slide: any; theme: any }) {
   return (
     <div className="absolute inset-0 flex" style={{ background: theme.backgroundColor }}>
       <div className={`w-1/2 p-10 flex flex-col justify-center ${isRight ? 'order-1' : 'order-2'}`}>
-        <h2 className="text-3xl font-bold mb-4" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }}>{slide.title}</h2>
-        {slide.body && <p className="text-base mb-4" style={{ color: theme.mutedTextColor }}>{slide.body}</p>}
+        <h2 className="text-3xl font-bold mb-4" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        {slide.body && <p className="text-base mb-4" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: slide.body }} />}
         {slide.bullets?.map((b: string, i: number) => (
           <div key={i} className="flex items-start gap-3 mb-2">
             <div className="w-2 h-2 rounded-full mt-2 shrink-0" style={{ background: theme.accentColor }} />
-            <span style={{ color: theme.textColor }} className="text-sm">{b}</span>
+            <span style={{ color: theme.textColor }} className="text-sm" dangerouslySetInnerHTML={{ __html: b }} />
           </div>
         ))}
       </div>
@@ -55,13 +55,13 @@ function StatsSlide({ slide, theme }: { slide: any; theme: any }) {
   const stats = slide.stats || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
-      <h2 className="text-3xl font-bold mb-2 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }}>{slide.title}</h2>
-      {slide.subtitle && <p className="text-center mb-8" style={{ color: theme.mutedTextColor }}>{slide.subtitle}</p>}
+      <h2 className="text-3xl font-bold mb-2 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+      {slide.subtitle && <p className="text-center mb-8" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
       <div className="flex justify-center gap-8">
         {stats.map((s: any, i: number) => (
           <div key={i} className="text-center p-6 rounded-xl" style={{ background: theme.surfaceColor, minWidth: 150 }}>
-            <div className="text-4xl font-black mb-2" style={{ color: theme.accentColor }}>{s.value}</div>
-            <div className="text-sm font-medium" style={{ color: theme.mutedTextColor }}>{s.label}</div>
+            <div className="text-4xl font-black mb-2" style={{ color: theme.accentColor }} dangerouslySetInnerHTML={{ __html: s.value || '' }} />
+            <div className="text-sm font-medium" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: s.label || '' }} />
           </div>
         ))}
       </div>
@@ -73,14 +73,14 @@ function TimelineSlide({ slide, theme }: { slide: any; theme: any }) {
   const items = slide.timelineItems || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
-      <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }}>{slide.title}</h2>
+      <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
       <div className="flex items-center justify-center gap-0 relative">
         <div className="absolute top-1/2 left-[10%] right-[10%] h-0.5" style={{ background: theme.secondaryColor + '40' }} />
         {items.map((item: any, i: number) => (
           <div key={i} className="flex flex-col items-center relative z-10 px-4" style={{ flex: 1 }}>
             <div className="w-4 h-4 rounded-full mb-3 border-4" style={{ borderColor: theme.accentColor, background: theme.backgroundColor }} />
-            <div className="font-bold text-sm" style={{ color: theme.accentColor }}>{item.year}</div>
-            <div className="text-xs text-center mt-1 max-w-[120px]" style={{ color: theme.mutedTextColor }}>{item.event}</div>
+            <div className="font-bold text-sm" style={{ color: theme.accentColor }} dangerouslySetInnerHTML={{ __html: item.year || '' }} />
+            <div className="text-xs text-center mt-1 max-w-[120px]" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: item.event || '' }} />
           </div>
         ))}
       </div>
@@ -92,15 +92,15 @@ function ComparisonSlide({ slide, theme }: { slide: any; theme: any }) {
   const items = slide.comparisonItems || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
-      <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }}>{slide.title}</h2>
+      <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
       <div className="flex gap-6 justify-center">
         {items.map((item: any, i: number) => (
           <div key={i} className="flex-1 max-w-[280px] p-6 rounded-xl border" style={{ background: theme.surfaceColor, borderColor: i === 0 ? theme.primaryColor : theme.secondaryColor }}>
-            <h3 className="text-lg font-bold mb-4 pb-3 border-b" style={{ color: i === 0 ? theme.primaryColor : theme.secondaryColor, borderColor: theme.surfaceColor }}>{item.heading}</h3>
+            <h3 className="text-lg font-bold mb-4 pb-3 border-b" style={{ color: i === 0 ? theme.primaryColor : theme.secondaryColor, borderColor: theme.surfaceColor }} dangerouslySetInnerHTML={{ __html: item.heading || '' }} />
             {item.points?.map((p: string, j: number) => (
               <div key={j} className="flex items-start gap-2 mb-2">
                 <span style={{ color: theme.accentColor }}>•</span>
-                <span className="text-sm" style={{ color: theme.textColor }}>{p}</span>
+                <span className="text-sm" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: p }} />
               </div>
             ))}
           </div>
@@ -114,13 +114,13 @@ function ProcessSlide({ slide, theme }: { slide: any; theme: any }) {
   const steps = slide.processSteps || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
-      <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }}>{slide.title}</h2>
+      <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
       <div className="flex justify-center gap-4">
         {steps.map((s: any, i: number) => (
           <div key={i} className="flex flex-col items-center text-center flex-1 max-w-[180px]">
             <div className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg mb-3" style={{ background: theme.accentColor }}>{s.step}</div>
-            <div className="font-semibold text-sm mb-1" style={{ color: theme.textColor }}>{s.title}</div>
-            <div className="text-xs" style={{ color: theme.mutedTextColor }}>{s.description}</div>
+            <div className="font-semibold text-sm mb-1" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: s.title || '' }} />
+            <div className="text-xs" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: s.description || '' }} />
             {i < steps.length - 1 && <div className="hidden md:block absolute" />}
           </div>
         ))}
@@ -134,8 +134,8 @@ function QuoteSlide({ slide, theme }: { slide: any; theme: any }) {
     <div className="absolute inset-0 flex items-center justify-center p-16" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}15, ${theme.secondaryColor}15)`, backgroundColor: theme.backgroundColor }}>
       <div className="max-w-2xl text-center">
         <div className="text-6xl mb-4" style={{ color: theme.accentColor }}>"</div>
-        <p className="text-2xl italic font-light leading-relaxed mb-6" style={{ color: theme.textColor }}>{slide.quoteText || slide.title}</p>
-        {slide.quoteAttribution && <p className="text-sm font-semibold" style={{ color: theme.accentColor }}>— {slide.quoteAttribution}</p>}
+        <p className="text-2xl italic font-light leading-relaxed mb-6" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: slide.quoteText || slide.title || '' }} />
+        {slide.quoteAttribution && <p className="text-sm font-semibold" style={{ color: theme.accentColor }} dangerouslySetInnerHTML={{ __html: `— ${slide.quoteAttribution}` }} />}
       </div>
     </div>
   );
@@ -146,8 +146,8 @@ function ImageFocusSlide({ slide, theme }: { slide: any; theme: any }) {
     <div className="absolute inset-0" style={{ background: theme.backgroundColor }}>
       <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
       <div className="absolute bottom-0 left-0 right-0 p-8" style={{ background: 'linear-gradient(transparent, rgba(0,0,0,0.7))' }}>
-        <h2 className="text-3xl font-bold text-white" style={{ fontFamily: theme.headingFontFamily }}>{slide.title}</h2>
-        {slide.subtitle && <p className="text-white/70 mt-2">{slide.subtitle}</p>}
+        <h2 className="text-3xl font-bold text-white" style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        {slide.subtitle && <p className="text-white/70 mt-2" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
       </div>
     </div>
   );
@@ -156,9 +156,9 @@ function ImageFocusSlide({ slide, theme }: { slide: any; theme: any }) {
 function ClosingSlide({ slide, theme }: { slide: any; theme: any }) {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-12" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}>
-      <h2 className="text-5xl font-black text-white mb-4" style={{ fontFamily: theme.headingFontFamily }}>{slide.title}</h2>
-      {slide.subtitle && <p className="text-xl text-white/70">{slide.subtitle}</p>}
-      {slide.body && <p className="text-base text-white/60 mt-4 max-w-lg">{slide.body}</p>}
+      <h2 className="text-5xl font-black text-white mb-4" style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+      {slide.subtitle && <p className="text-xl text-white/70" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
+      {slide.body && <p className="text-base text-white/60 mt-4 max-w-lg" dangerouslySetInnerHTML={{ __html: slide.body }} />}
     </div>
   );
 }
@@ -388,7 +388,7 @@ export default function PresentationRenderer({ data }: { data: any }) {
           </div>
 
           {/* Editor Panel */}
-          <div className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 shrink-0 max-h-[250px] overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 shrink-0 max-h-[300px] overflow-y-auto flex flex-col">
             <div className="flex items-center gap-3 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Slide {selectedSlide + 1}</span>
               <select 
@@ -401,23 +401,84 @@ export default function PresentationRenderer({ data }: { data: any }) {
                   <option key={type} value={type}>{type.replace('-', ' ')}</option>
                 ))}
               </select>
+              
+              {/* Rich Text Toolbar */}
+              <div className="flex items-center gap-1 border-l border-slate-200 dark:border-slate-700 pl-3 ml-1 flex-wrap">
+                <select 
+                  className="text-[10px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 outline-none"
+                  onChange={e => { document.execCommand('fontName', false, e.target.value); }}
+                  title="Font Family"
+                >
+                  <option value="">Font</option>
+                  <option value="Arial">Arial</option>
+                  <option value="Georgia">Georgia</option>
+                  <option value="Impact">Impact</option>
+                  <option value="Tahoma">Tahoma</option>
+                  <option value="Times New Roman">Times New Roman</option>
+                  <option value="Verdana">Verdana</option>
+                </select>
+                <select 
+                  className="text-[10px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 outline-none"
+                  onChange={e => { document.execCommand('fontSize', false, e.target.value); }}
+                  title="Font Size"
+                >
+                  <option value="">Size</option>
+                  <option value="1">Small</option>
+                  <option value="3">Normal</option>
+                  <option value="5">Large</option>
+                  <option value="7">Huge</option>
+                </select>
+                <div className="w-px h-4 bg-slate-300 dark:bg-slate-700 mx-1"></div>
+                <button onMouseDown={e => { e.preventDefault(); document.execCommand('bold', false); }} className="p-1 hover:bg-slate-100 rounded text-slate-600" title="Bold"><Bold className="w-3.5 h-3.5" /></button>
+                <button onMouseDown={e => { e.preventDefault(); document.execCommand('italic', false); }} className="p-1 hover:bg-slate-100 rounded text-slate-600" title="Italic"><Italic className="w-3.5 h-3.5" /></button>
+                <button onMouseDown={e => { e.preventDefault(); document.execCommand('underline', false); }} className="p-1 hover:bg-slate-100 rounded text-slate-600" title="Underline"><Underline className="w-3.5 h-3.5" /></button>
+                <div className="w-px h-4 bg-slate-300 dark:bg-slate-700 mx-1"></div>
+                <button onMouseDown={e => { e.preventDefault(); document.execCommand('justifyLeft', false); }} className="p-1 hover:bg-slate-100 rounded text-slate-600" title="Align Left"><AlignLeft className="w-3.5 h-3.5" /></button>
+                <button onMouseDown={e => { e.preventDefault(); document.execCommand('justifyCenter', false); }} className="p-1 hover:bg-slate-100 rounded text-slate-600" title="Align Center"><AlignCenter className="w-3.5 h-3.5" /></button>
+                <button onMouseDown={e => { e.preventDefault(); document.execCommand('justifyRight', false); }} className="p-1 hover:bg-slate-100 rounded text-slate-600" title="Align Right"><AlignRight className="w-3.5 h-3.5" /></button>
+                <div className="w-px h-4 bg-slate-300 dark:bg-slate-700 mx-1"></div>
+                <input type="color" className="w-5 h-5 p-0 border-0 cursor-pointer rounded overflow-hidden" onInput={e => document.execCommand('foreColor', false, e.currentTarget.value)} title="Text Color" />
+              </div>
+
               <div className="ml-auto flex gap-2">
                 <button onClick={() => regenerateImage(selectedSlide)} className="text-xs flex items-center gap-1 text-blue-600 hover:text-blue-800"><RefreshCw className="w-3 h-3" /> Regen Image</button>
                 <button onClick={() => deleteSlide(selectedSlide)} className="text-xs flex items-center gap-1 text-red-500 hover:text-red-700"><Trash2 className="w-3 h-3" /> Delete</button>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-[10px] font-semibold text-slate-500 uppercase">Title</label>
-                <input value={currentSlide.title || ''} onChange={e => updateSlide(selectedSlide, 'title', e.target.value)} className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded px-2 py-1.5 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500" />
+            
+            <div className="grid grid-cols-2 gap-3 flex-1">
+              <div className="flex flex-col">
+                <label className="text-[10px] font-semibold text-slate-500 uppercase mb-1">Title</label>
+                <div 
+                  contentEditable 
+                  suppressContentEditableWarning
+                  onBlur={e => updateSlide(selectedSlide, 'title', e.currentTarget.innerHTML)} 
+                  dangerouslySetInnerHTML={{ __html: currentSlide.title || '' }} 
+                  className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded px-2 py-1.5 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500 overflow-y-auto"
+                  style={{ minHeight: '60px' }}
+                />
               </div>
-              <div>
-                <label className="text-[10px] font-semibold text-slate-500 uppercase">Subtitle</label>
-                <input value={currentSlide.subtitle || ''} onChange={e => updateSlide(selectedSlide, 'subtitle', e.target.value)} className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded px-2 py-1.5 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500" />
+              <div className="flex flex-col">
+                <label className="text-[10px] font-semibold text-slate-500 uppercase mb-1">Subtitle / Body</label>
+                <div 
+                  contentEditable 
+                  suppressContentEditableWarning
+                  onBlur={e => updateSlide(selectedSlide, 'subtitle', e.currentTarget.innerHTML)} 
+                  dangerouslySetInnerHTML={{ __html: currentSlide.subtitle || currentSlide.body || '' }} 
+                  className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded px-2 py-1.5 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500 overflow-y-auto"
+                  style={{ minHeight: '60px' }}
+                />
               </div>
-              <div className="col-span-2">
-                <label className="text-[10px] font-semibold text-slate-500 uppercase">Speaker Notes</label>
-                <textarea value={currentSlide.speakerNotes || ''} onChange={e => updateSlide(selectedSlide, 'speakerNotes', e.target.value)} rows={2} className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded px-2 py-1.5 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500 resize-none" />
+              <div className="col-span-2 flex flex-col">
+                <label className="text-[10px] font-semibold text-slate-500 uppercase mb-1">Speaker Notes</label>
+                <div 
+                  contentEditable 
+                  suppressContentEditableWarning
+                  onBlur={e => updateSlide(selectedSlide, 'speakerNotes', e.currentTarget.innerHTML)} 
+                  dangerouslySetInnerHTML={{ __html: currentSlide.speakerNotes || '' }} 
+                  className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded px-2 py-1.5 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500 overflow-y-auto"
+                  style={{ minHeight: '60px' }}
+                />
               </div>
             </div>
           </div>
