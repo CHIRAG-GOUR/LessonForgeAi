@@ -11,21 +11,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing prompt' }, { status: 400 });
     }
 
-    const response = await gemini.models.generateImages({
-      model: 'imagen-3.0-generate-002',
-      prompt: prompt,
+    const response = await gemini.models.generateContent({
+      model: 'gemini-2.5-flash-image',
+      contents: prompt,
       config: {
-        numberOfImages: 1,
-        outputMimeType: 'image/jpeg',
-        aspectRatio: '16:9'
+        responseModalities: ["IMAGE"]
       }
     });
 
-    if (!response.generatedImages || response.generatedImages.length === 0) {
+    if (!response.candidates || response.candidates.length === 0) {
       throw new Error('No image returned from Gemini');
     }
 
-    const base64Image = response.generatedImages[0].image?.imageBytes;
+    const base64Image = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
     if (!base64Image) {
       throw new Error('Image bytes are missing');
     }
