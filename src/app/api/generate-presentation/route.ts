@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
 
-export const maxDuration = 60; // 60s is the absolute maximum for Vercel Hobby tier
+
 
 // ─── PHASE 1–6: Single mega-prompt that does Research → Content Planning → Visual Research → Theme → Slide Design ───
 const PRESENTATION_SYSTEM_PROMPT = `You are an elite presentation designer and master storyteller — not a teacher making generic slides, but a professional creative director at a top design agency (think Gamma.ai, Beautiful.ai, McKinsey decks).
@@ -139,8 +139,8 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
               layoutType: { type: "STRING" as const, description: "One of: hero, section, content-image, stats, timeline, comparison, process, quote, case-study, infographic, image-focus, roadmap, closing" },
               title: { type: "STRING" as const, description: "Slide headline — max 8 words" },
               subtitle: { type: "STRING" as const, description: "Optional subtitle or tagline" },
-              summaryContent: { type: "STRING" as const, description: "Explanatory paragraph text for the slide (20-40 words). KEEP IT CONCISE TO PREVENT API TIMEOUTS. Do not exceed 40 words." },
-              bullets: { type: "ARRAY" as const, items: { type: "STRING" as const }, description: "Supporting bullet points (3-4 bullets max, 10-15 words each). EXTREMELY CRITICAL: Keep short to prevent server 504 timeouts." },
+              summaryContent: { type: "STRING" as const, description: "1-2 sentences ONLY (max 20 words). KEEP EXTREMELY SHORT TO AVOID API TIMEOUTS." },
+              bullets: { type: "ARRAY" as const, items: { type: "STRING" as const }, description: "Max 3 short bullets (5-10 words each). Do NOT write long paragraphs here." },
               stats: {
                 type: "ARRAY" as const,
                 items: {

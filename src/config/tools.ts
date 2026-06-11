@@ -14,21 +14,23 @@ export const toolsConfig: ToolConfig[] = [
       standards: 'CBSE Science Standards'
     },
     inputs: [
-      { id: 'grade', label: 'Grade level:', type: 'select', required: true, options: [
-        { label: 'Kindergarten', value: 'Kindergarten' },
-        { label: '1st Grade', value: '1st Grade' },
-        { label: '2nd Grade', value: '2nd Grade' },
-        { label: '3rd Grade', value: '3rd Grade' },
-        { label: '4th Grade', value: '4th Grade' },
-        { label: '5th Grade', value: '5th Grade' },
-        { label: '6th Grade', value: '6th Grade' },
-        { label: '7th Grade', value: '7th Grade' },
-        { label: '8th grade', value: '8th grade' },
-        { label: '9th Grade', value: '9th Grade' },
-        { label: '10th Grade', value: '10th Grade' },
-        { label: '11th Grade', value: '11th Grade' },
-        { label: '12th Grade', value: '12th Grade' }
-      ]},
+      {
+        id: 'grade', label: 'Grade level:', type: 'select', required: true, options: [
+          { label: 'Kindergarten', value: 'Kindergarten' },
+          { label: '1st Grade', value: '1st Grade' },
+          { label: '2nd Grade', value: '2nd Grade' },
+          { label: '3rd Grade', value: '3rd Grade' },
+          { label: '4th Grade', value: '4th Grade' },
+          { label: '5th Grade', value: '5th Grade' },
+          { label: '6th Grade', value: '6th Grade' },
+          { label: '7th Grade', value: '7th Grade' },
+          { label: '8th grade', value: '8th grade' },
+          { label: '9th Grade', value: '9th Grade' },
+          { label: '10th Grade', value: '10th Grade' },
+          { label: '11th Grade', value: '11th Grade' },
+          { label: '12th Grade', value: '12th Grade' }
+        ]
+      },
       { id: 'topic', label: 'Topic, Standard, or Objective:', type: 'textarea', placeholder: 'e.g., Topic: The Water Cycle. Goal: Students should be able to explain evaporation, condensation, and precipitation using real-world examples.', required: true },
       { id: 'additionalCriteria', label: 'Additional Criteria:', type: 'textarea', placeholder: 'e.g., Include a group work activity and a visual diagram component.' },
       { id: 'standards', label: 'Standards Set to Align to:', type: 'textarea', placeholder: 'e.g., CBSE Board, ICSE/IBSE Board, NGSS, or CCSS' }
@@ -46,15 +48,15 @@ export const toolsConfig: ToolConfig[] = [
         essentialQuestions: { type: Type.ARRAY, items: { type: Type.STRING }, description: '2-3 broad, open-ended questions that drive the lesson' },
         standardsAddressed: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'List of specific educational standards addressed in this lesson' },
         learningObjectives: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Clear, measurable, and rigorous learning outcomes (e.g., SWBAT...)' },
-        keyVocabulary: { 
-          type: Type.ARRAY, 
-          items: { 
-            type: Type.OBJECT, 
+        keyVocabulary: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
             properties: {
               term: { type: Type.STRING },
               definition: { type: Type.STRING }
             }
-          } 
+          }
         },
         materialsAndResources: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Everything needed to teach this lesson' },
         instructionalSequence: {
@@ -92,7 +94,7 @@ export const toolsConfig: ToolConfig[] = [
               description: { type: Type.STRING, description: 'What this handout is used for' },
               studentInstructions: { type: Type.STRING, description: 'Exact instructions printed on the handout for the students' },
               exampleQuestionsOrTasks: { type: Type.ARRAY, items: { type: Type.STRING }, description: '3 to 5 actual questions or tasks that appear on the worksheet' },
-              answerKey: { 
+              answerKey: {
                 type: Type.ARRAY,
                 description: 'The exact answer key or grading guide for the teacher, broken down by question',
                 items: {
@@ -124,19 +126,23 @@ export const toolsConfig: ToolConfig[] = [
       standards: 'NCERT / CBSE Board'
     },
     inputs: [
-      { id: 'type', label: 'Assessment Type', type: 'select', required: true, options: [
-        { label: 'Worksheet', value: 'Worksheet' },
-        { label: 'Quiz', value: 'Quiz' },
-        { label: 'Practice Paper', value: 'Practice Paper' }
-      ]},
+      {
+        id: 'type', label: 'Assessment Type', type: 'select', required: true, options: [
+          { label: 'Worksheet', value: 'Worksheet' },
+          { label: 'Quiz', value: 'Quiz' },
+          { label: 'Practice Paper', value: 'Practice Paper' }
+        ]
+      },
       { id: 'grade', label: 'Grade Level', type: 'text', placeholder: 'e.g. 10th Grade', required: true },
       { id: 'subject', label: 'Subject', type: 'text', placeholder: 'e.g. History', required: true },
       { id: 'topic', label: 'Topic or Standard', type: 'text', placeholder: 'e.g. The Industrial Revolution', required: true },
-      { id: 'difficulty', label: 'Difficulty Level', type: 'select', options: [
-        { label: 'Easy', value: 'easy' },
-        { label: 'Medium', value: 'medium' },
-        { label: 'Hard', value: 'hard' }
-      ]},
+      {
+        id: 'difficulty', label: 'Difficulty Level', type: 'select', options: [
+          { label: 'Easy', value: 'easy' },
+          { label: 'Medium', value: 'medium' },
+          { label: 'Hard', value: 'hard' }
+        ]
+      },
       { id: 'numQuestions', label: 'Number of Questions', type: 'number', placeholder: '12', required: true },
       { id: 'questionTypes', label: 'Question Types', type: 'text', placeholder: 'e.g. 10 Multiple choice questions and 2 short essay questions.' },
       { id: 'fileContext', label: 'Upload Material (PDF, Image, Excel)', type: 'file', description: 'Upload a file to base the assessment on.' },
@@ -150,17 +156,17 @@ export const toolsConfig: ToolConfig[] = [
       properties: {
         title: { type: Type.STRING },
         instructions: { type: Type.STRING },
-        questions: { 
-          type: Type.ARRAY, 
-          items: { 
-            type: Type.OBJECT, 
+        questions: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
             properties: {
               number: { type: Type.INTEGER },
               type: { type: Type.STRING },
               questionText: { type: Type.STRING, description: 'The question text. MUST appear before options.' },
               options: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'For multiple choice only. MUST appear after questionText.' }
             }
-          } 
+          }
         },
         answerKey: {
           type: Type.ARRAY,
@@ -191,26 +197,30 @@ export const toolsConfig: ToolConfig[] = [
       scale: '4-Point Scale (Exceeds, Meets, Approaching, Below)'
     },
     inputs: [
-      { id: 'grade', label: 'Grade level:', type: 'select', required: true, options: [
-        { label: 'Kindergarten', value: 'Kindergarten' },
-        { label: '1st Grade', value: '1st Grade' },
-        { label: '2nd Grade', value: '2nd Grade' },
-        { label: '3rd Grade', value: '3rd Grade' },
-        { label: '4th Grade', value: '4th Grade' },
-        { label: '5th Grade', value: '5th Grade' },
-        { label: '6th Grade', value: '6th Grade' },
-        { label: '7th Grade', value: '7th Grade' },
-        { label: '8th grade', value: '8th grade' },
-        { label: '9th Grade', value: '9th Grade' },
-        { label: '10th Grade', value: '10th Grade' },
-        { label: '11th Grade', value: '11th Grade' },
-        { label: '12th Grade', value: '12th Grade' }
-      ]},
-      { id: 'pointScale', label: 'Point Scale:', type: 'select', required: true, options: [
-        { label: '3 Point Scale', value: '3' },
-        { label: '4 Point Scale', value: '4' },
-        { label: '5 Point Scale', value: '5' }
-      ]},
+      {
+        id: 'grade', label: 'Grade level:', type: 'select', required: true, options: [
+          { label: 'Kindergarten', value: 'Kindergarten' },
+          { label: '1st Grade', value: '1st Grade' },
+          { label: '2nd Grade', value: '2nd Grade' },
+          { label: '3rd Grade', value: '3rd Grade' },
+          { label: '4th Grade', value: '4th Grade' },
+          { label: '5th Grade', value: '5th Grade' },
+          { label: '6th Grade', value: '6th Grade' },
+          { label: '7th Grade', value: '7th Grade' },
+          { label: '8th grade', value: '8th grade' },
+          { label: '9th Grade', value: '9th Grade' },
+          { label: '10th Grade', value: '10th Grade' },
+          { label: '11th Grade', value: '11th Grade' },
+          { label: '12th Grade', value: '12th Grade' }
+        ]
+      },
+      {
+        id: 'pointScale', label: 'Point Scale:', type: 'select', required: true, options: [
+          { label: '3 Point Scale', value: '3' },
+          { label: '4 Point Scale', value: '4' },
+          { label: '5 Point Scale', value: '5' }
+        ]
+      },
       { id: 'standardObjective', label: 'Standard / Objective:', type: 'textarea', placeholder: 'e.g. Creative Writing Short Story', required: true },
       { id: 'assignmentDescription', label: 'Assignment Description:', type: 'textarea', placeholder: 'e.g. Write a fictional short story incorporating dialogue and setting description.', required: true },
       { id: 'additionalCustomization', label: 'Additional Customization for Rubric (Optional):', type: 'textarea', placeholder: 'e.g. Criteria: Plot structure, character development, grammar, and vocabulary usage.' },
@@ -225,10 +235,10 @@ export const toolsConfig: ToolConfig[] = [
       properties: {
         title: { type: Type.STRING, description: 'Clear title of the rubric' },
         overallObjective: { type: Type.STRING, description: 'Summary of what this rubric measures' },
-        pointScaleHeaders: { 
-          type: Type.ARRAY, 
-          items: { type: Type.STRING }, 
-          description: 'The names of the performance levels, ordered from highest score to lowest (e.g., [4 - Exceeds Expectations, 3 - Meets Expectations, 2 - Approaching, 1 - Beginning]). Must match the Point Scale requested.' 
+        pointScaleHeaders: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description: 'The names of the performance levels, ordered from highest score to lowest (e.g., [4 - Exceeds Expectations, 3 - Meets Expectations, 2 - Approaching, 1 - Beginning]). Must match the Point Scale requested.'
         },
         rubricCriteria: {
           type: Type.ARRAY,
@@ -261,21 +271,23 @@ export const toolsConfig: ToolConfig[] = [
     description: 'Generate custom academic content based on the criteria of your choice.',
     iconName: 'book-open',
     inputs: [
-      { id: 'grade', label: 'Grade level: *', type: 'select', required: true, options: [
-        { label: 'Kindergarten', value: 'Kindergarten' },
-        { label: '1st Grade', value: '1st Grade' },
-        { label: '2nd Grade', value: '2nd Grade' },
-        { label: '3rd Grade', value: '3rd Grade' },
-        { label: '4th Grade', value: '4th Grade' },
-        { label: '5th Grade', value: '5th Grade' },
-        { label: '6th Grade', value: '6th Grade' },
-        { label: '7th Grade', value: '7th Grade' },
-        { label: '8th Grade', value: '8th Grade' },
-        { label: '9th Grade', value: '9th Grade' },
-        { label: '10th Grade', value: '10th Grade' },
-        { label: '11th Grade', value: '11th Grade' },
-        { label: '12th Grade', value: '12th Grade' }
-      ]},
+      {
+        id: 'grade', label: 'Grade level: *', type: 'select', required: true, options: [
+          { label: 'Kindergarten', value: 'Kindergarten' },
+          { label: '1st Grade', value: '1st Grade' },
+          { label: '2nd Grade', value: '2nd Grade' },
+          { label: '3rd Grade', value: '3rd Grade' },
+          { label: '4th Grade', value: '4th Grade' },
+          { label: '5th Grade', value: '5th Grade' },
+          { label: '6th Grade', value: '6th Grade' },
+          { label: '7th Grade', value: '7th Grade' },
+          { label: '8th Grade', value: '8th Grade' },
+          { label: '9th Grade', value: '9th Grade' },
+          { label: '10th Grade', value: '10th Grade' },
+          { label: '11th Grade', value: '11th Grade' },
+          { label: '12th Grade', value: '12th Grade' }
+        ]
+      },
       { id: 'topic', label: 'Topic, standard, objective (be as specific as possible): *', type: 'textarea', placeholder: 'The process of mitosis, the story of Jack and the Beanstalk but set in a Minecraft world, An article that describes the events of the Watergate Scandal, A timeline of the events of the Civil War, etc', required: true },
       { id: 'length', label: 'Text Length: *', type: 'textarea', placeholder: '1 page, Exactly 1 paragraph, 2 pages, 3 pages', required: true },
       { id: 'contentType', label: 'Content Type:', type: 'textarea', placeholder: 'Short Story, Procedural Text, Persuasive, News Article, Textbook Page' },
@@ -307,21 +319,23 @@ export const toolsConfig: ToolConfig[] = [
     description: 'Get suggestions for a "hook" to engage students in your lesson based on the topic or standard.',
     iconName: 'magnet',
     inputs: [
-      { id: 'grade', label: 'Grade level: *', type: 'select', required: true, options: [
-        { label: 'Kindergarten', value: 'Kindergarten' },
-        { label: '1st Grade', value: '1st Grade' },
-        { label: '2nd Grade', value: '2nd Grade' },
-        { label: '3rd Grade', value: '3rd Grade' },
-        { label: '4th Grade', value: '4th Grade' },
-        { label: '5th Grade', value: '5th Grade' },
-        { label: '6th Grade', value: '6th Grade' },
-        { label: '7th Grade', value: '7th Grade' },
-        { label: '8th Grade', value: '8th Grade' },
-        { label: '9th Grade', value: '9th Grade' },
-        { label: '10th Grade', value: '10th Grade' },
-        { label: '11th Grade', value: '11th Grade' },
-        { label: '12th Grade', value: '12th Grade' }
-      ]},
+      {
+        id: 'grade', label: 'Grade level: *', type: 'select', required: true, options: [
+          { label: 'Kindergarten', value: 'Kindergarten' },
+          { label: '1st Grade', value: '1st Grade' },
+          { label: '2nd Grade', value: '2nd Grade' },
+          { label: '3rd Grade', value: '3rd Grade' },
+          { label: '4th Grade', value: '4th Grade' },
+          { label: '5th Grade', value: '5th Grade' },
+          { label: '6th Grade', value: '6th Grade' },
+          { label: '7th Grade', value: '7th Grade' },
+          { label: '8th Grade', value: '8th Grade' },
+          { label: '9th Grade', value: '9th Grade' },
+          { label: '10th Grade', value: '10th Grade' },
+          { label: '11th Grade', value: '11th Grade' },
+          { label: '12th Grade', value: '12th Grade' }
+        ]
+      },
       { id: 'topic', label: 'What You\'re Teaching - Topic, Objective, Standard, or Text: *', type: 'textarea', placeholder: 'e.g. HS-PS1-1 Use the periodic table as a model to predict the relative properties of elements based on the patterns of electrons in the outermost energy level of atoms.', required: true }
     ],
     systemPrompt: `You are an expert master teacher and instructional designer. Your task is to generate 3-5 highly engaging, creative, deeply detailed, and age-appropriate "hooks" (introductory activities) to capture student interest at the very beginning of a lesson based on the provided topic.
@@ -332,9 +346,9 @@ export const toolsConfig: ToolConfig[] = [
       type: Type.OBJECT,
       properties: {
         title: { type: Type.STRING, description: 'Catchy title for the hooks document' },
-        hooks: { 
-          type: Type.ARRAY, 
-          items: { type: Type.STRING }, 
+        hooks: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
           description: 'A list of 3-5 engaging lesson hook suggestions. Start each suggestion with a bolded title, e.g. "**Element Mystery Bags:** Prepare several bags..."'
         }
       },
@@ -351,21 +365,23 @@ export const toolsConfig: ToolConfig[] = [
     description: 'Generate a worksheet based on any topic or text.',
     iconName: 'file-text',
     inputs: [
-      { id: 'grade', label: 'Grade level: *', type: 'select', required: true, options: [
-        { label: 'Kindergarten', value: 'Kindergarten' },
-        { label: '1st Grade', value: '1st Grade' },
-        { label: '2nd Grade', value: '2nd Grade' },
-        { label: '3rd Grade', value: '3rd Grade' },
-        { label: '4th Grade', value: '4th Grade' },
-        { label: '5th Grade', value: '5th Grade' },
-        { label: '6th Grade', value: '6th Grade' },
-        { label: '7th Grade', value: '7th Grade' },
-        { label: '8th Grade', value: '8th Grade' },
-        { label: '9th Grade', value: '9th Grade' },
-        { label: '10th Grade', value: '10th Grade' },
-        { label: '11th Grade', value: '11th Grade' },
-        { label: '12th Grade', value: '12th Grade' }
-      ]},
+      {
+        id: 'grade', label: 'Grade level: *', type: 'select', required: true, options: [
+          { label: 'Kindergarten', value: 'Kindergarten' },
+          { label: '1st Grade', value: '1st Grade' },
+          { label: '2nd Grade', value: '2nd Grade' },
+          { label: '3rd Grade', value: '3rd Grade' },
+          { label: '4th Grade', value: '4th Grade' },
+          { label: '5th Grade', value: '5th Grade' },
+          { label: '6th Grade', value: '6th Grade' },
+          { label: '7th Grade', value: '7th Grade' },
+          { label: '8th Grade', value: '8th Grade' },
+          { label: '9th Grade', value: '9th Grade' },
+          { label: '10th Grade', value: '10th Grade' },
+          { label: '11th Grade', value: '11th Grade' },
+          { label: '12th Grade', value: '12th Grade' }
+        ]
+      },
       { id: 'topic', label: 'Topic or text: *', type: 'textarea', placeholder: 'Mitosis, World War II, paste a block of text or attach a PDF of content to base the worksheet on.', required: true }
     ],
     systemPrompt: `You are an expert curriculum developer. Your task is to generate a highly detailed, rigorous, and comprehensive student worksheet based on the provided topic or text.
@@ -432,12 +448,12 @@ export const toolsConfig: ToolConfig[] = [
     description: 'Proofread any text - correcting grammar, spelling, punctuation and adding clarity.',
     iconName: 'edit-3',
     inputs: [
-      { 
-        id: 'originalText', 
-        label: 'Original Text: *', 
-        type: 'textarea', 
-        placeholder: 'Paste the original text here.', 
-        required: true 
+      {
+        id: 'originalText',
+        label: 'Original Text: *',
+        type: 'textarea',
+        placeholder: 'Paste the original text here.',
+        required: true
       }
     ],
     systemPrompt: `You are an expert editor and proofreader. Your task is to proofread the provided text, correcting any grammar, spelling, and punctuation errors while enhancing clarity and flow.
@@ -795,7 +811,7 @@ export const toolsConfig: ToolConfig[] = [
         alignedStandards: { type: Type.STRING }
       },
       required: [
-        'title', 'drivingQuestionOrChallenge', 'realWorldContext', 'inDepthInquiry', 
+        'title', 'drivingQuestionOrChallenge', 'realWorldContext', 'inDepthInquiry',
         'studentVoiceAndChoice', 'reflection', 'critiqueAndRevision', 'publicProduct',
         'collaboration', 'teacherFacilitation', 'interdisciplinaryConnection', 'assessment', 'alignedStandards'
       ]

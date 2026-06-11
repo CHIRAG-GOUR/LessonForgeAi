@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
 
-export const maxDuration = 60; // 60s is maximum for Hobby
+
 
 export async function POST(req: NextRequest) {
   try {
@@ -42,10 +42,10 @@ export async function POST(req: NextRequest) {
     });
 
     if (!response.text) throw new Error('No response');
-    
+
     const output = JSON.parse(response.text);
     return NextResponse.json({ output }, { status: 200 });
-    
+
   } catch (error: any) {
     console.error('Enrichment Error:', error);
     return NextResponse.json({ error: error.message || 'Failed' }, { status: 500 });
