@@ -7,14 +7,13 @@ export async function POST(req: NextRequest) {
   try {
     const { topic, slideTitle, summaryContent } = await req.json();
 
-    if (!topic || !slideTitle) {
-      return NextResponse.json({ error: 'Missing required parameters' }, { status: 400 });
-    }
+    const safeTopic = topic || 'General Presentation';
+    const safeSlideTitle = slideTitle || 'Presentation Slide';
 
     const prompt = `You are an elite academic presenter. Write detailed content and speaker notes for a presentation slide.
     
-    Topic: ${topic}
-    Slide Title: ${slideTitle}
+    Topic: ${safeTopic}
+    Slide Title: ${safeSlideTitle}
     Summary: ${summaryContent || ''}
     
     Return a JSON object:
