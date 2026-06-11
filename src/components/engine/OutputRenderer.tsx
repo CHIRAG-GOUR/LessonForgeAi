@@ -246,7 +246,7 @@ export default function OutputRenderer({ data }: { data: any }) {
 
       data.slides.forEach((slideData: any) => {
         const slide = pptx.addSlide();
-        
+
         let bgColor = 'F8FAFC';
         let titleColor = '1E293B';
         let textColor = '334155';
@@ -292,11 +292,11 @@ export default function OutputRenderer({ data }: { data: any }) {
         // Title
         if (slideData.slideTitle) {
           slide.addText(slideData.slideTitle, {
-            x: 0.5, y: 0.5, w: '90%', h: 1, 
+            x: 0.5, y: 0.5, w: '90%', h: 1,
             fontSize: titleFontSize, bold: true, color: titleColor, align: 'left', fontFace: 'Segoe UI'
           });
         }
-        
+
         // Bullet points
         if (slideData.bulletPoints && Array.isArray(slideData.bulletPoints)) {
           const bulletOptions = slideData.bulletPoints.map((bp: string) => ({ text: bp }));
@@ -305,13 +305,13 @@ export default function OutputRenderer({ data }: { data: any }) {
             fontSize: 18, color: textColor, bullet: { code: '2022' }, align: 'left', valign: 'top', fontFace: 'Segoe UI'
           });
         }
-        
+
         // Speaker notes
         if (slideData.speakerNotes) {
           slide.addNotes(slideData.speakerNotes);
         }
       });
-      
+
       pptx.writeFile({ fileName: docTitle + ".pptx" });
     } catch (err) {
       console.error(err);
@@ -361,9 +361,8 @@ export default function OutputRenderer({ data }: { data: any }) {
       type="button"
       onMouseDown={(e) => { e.preventDefault(); onClick(); }}
       title={title}
-      className={`p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors ${
-        active ? "bg-slate-200 dark:bg-slate-700 text-indigo-600" : "text-slate-600 dark:text-slate-400"
-      }`}
+      className={`p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors ${active ? "bg-slate-200 dark:bg-slate-700 text-indigo-600" : "text-slate-600 dark:text-slate-400"
+        }`}
     >
       {children}
     </button>
@@ -425,7 +424,7 @@ export default function OutputRenderer({ data }: { data: any }) {
           </Button>
           {data.slides && (
             <div className="flex items-center shadow-sm rounded-md">
-              <select 
+              <select
                 id="pptx-template"
                 className="text-xs h-8 pl-2 pr-6 rounded-l-md border border-orange-200 bg-orange-50 text-orange-800 focus:outline-none appearance-none"
                 style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'%3E%3C/polyline%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 6px center' }}
