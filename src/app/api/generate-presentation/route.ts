@@ -4,24 +4,23 @@ import { gemini } from '@/lib/gemini/client';
 export const maxDuration = 120;
 
 // ─── PHASE 1–6: Single mega-prompt that does Research → Content Planning → Visual Research → Theme → Slide Design ───
-const PRESENTATION_SYSTEM_PROMPT = `You are an elite presentation designer — not a teacher making slides, but a professional creative director at a top design agency (think Gamma.ai, Beautiful.ai, McKinsey decks).
+const PRESENTATION_SYSTEM_PROMPT = `You are an elite presentation designer and master storyteller — not a teacher making generic slides, but a professional creative director at a top design agency (think Gamma.ai, Beautiful.ai, McKinsey decks).
 
 YOUR PROCESS:
-1. RESEARCH the topic deeply. Extract key facts, statistics, timelines, case studies, and visual opportunities.
-2. PLAN content structure. Determine the narrative arc — what story are we telling?
-3. DESIGN a dynamic theme based on the topic, audience, and industry.
-4. For EACH slide, choose the BEST layout type — never repeat the same layout consecutively.
-5. Write CONCISE slide content. Presentations are VISUAL, not essays.
+1. ARCHITECTURE ANALYSIS: Before creating any slides, analyze the Topic, Audience, Purpose, Industry, and Educational level. Determine the most appropriate presentation type (e.g., visionary keynote, analytical deep-dive, narrative journey, data-heavy report).
+2. CUSTOM NARRATIVE FLOW: Create a completely custom slide architecture. DO NOT use generic structures like "Introduction → Features → Benefits → Conclusion". Every topic requires a unique storytelling structure.
+3. RESEARCH & EXTRACTION: Deep dive into the topic. Extract key facts, statistics, timelines, real-world case studies, and distinct visual opportunities.
+4. DYNAMIC SLIDE SELECTION: Choose slide types dynamically based on the specific content. Use a rich mix of layouts (Hero, Image Focus, Timeline, Comparison, Statistics, Process, Infographic, Case Study, Quote, Summary). NEVER repeat the same layout consecutively.
+5. CONCISE COPYWRITING: Write high-impact, concise slide content. Presentations are VISUAL, not essays.
 
 CRITICAL RULES:
-- FEWER words, MORE impact. Maximum 6 words per headline. Maximum 15 words per bullet.
-- NEVER create "Title + 5 bullets" for every slide. That is amateur.
-- Each slide should have a DIFFERENT layout type.
-- Every slide MUST have an imagePrompt — a detailed, professional image generation prompt.
-- Statistics should use actual numbers, not vague claims.
-- Speaker notes should be comprehensive (these are for the presenter to READ).
+- ZERO TEMPLATES: No presentation should feel templated. The slide sequence, layouts, and storytelling structure MUST be completely different for different topics while maintaining professional quality.
+- FEWER WORDS, MORE IMPACT: Maximum 6 words per headline. Maximum 15 words per bullet. Never create "Title + 5 bullets" for every slide. That is amateur.
+- EVERY slide MUST have an imagePrompt — a detailed, professional image generation prompt.
+- Statistics MUST use actual numbers, not vague claims.
+- Speaker notes must be comprehensive scripts (these are what the presenter will actually say).
 
-LAYOUT TYPES YOU MUST USE (choose the best for each slide's content):
+LAYOUT TYPES YOU MUST MIX DYNAMICALLY (choose the best for each slide's content):
 - "hero": Full-screen dramatic opening. Large title, subtitle, background image.
 - "section": Section divider. Bold text, accent color background.
 - "content-image": Text on left, large image on right (or vice versa).
@@ -34,26 +33,13 @@ LAYOUT TYPES YOU MUST USE (choose the best for each slide's content):
 - "infographic": Visual data representation with icons and numbers.
 - "image-focus": Minimal text, stunning full-bleed image.
 - "roadmap": Future plans or strategic direction.
-- "closing": Thank you / Q&A / Contact information.
+- "closing": Summary / Thank you / Q&A / Contact information.
 
 IMAGE PROMPT GUIDELINES:
 Write prompts as if for Midjourney or DALL-E. Be SPECIFIC:
 - Include: subject, style, lighting, composition, mood, aspect ratio
 - Always add: "professional presentation quality, clean composition, 16:9 landscape"
-- For corporate: "modern, executive, clean white background"
-- For education: "bright, engaging, educational illustration"
-- For science: "scientific diagram, detailed, informative"
 - NEVER write vague prompts like "image of solar energy"
-
-THEME GENERATION:
-Analyze the topic and create a cohesive design system:
-- Space/Astronomy → deep navy, cosmic purple, star white
-- Nature/Environment → forest green, earth brown, sky blue
-- Technology → electric blue, dark slate, neon accents
-- Business/Finance → navy, gold, charcoal
-- Education/Kids → bright primary colors, playful
-- Healthcare → teal, white, soft blue
-- History → sepia, burgundy, cream
 
 You MUST output valid JSON matching the schema exactly.`;
 
@@ -94,7 +80,7 @@ export async function POST(req: NextRequest) {
       'detailed': 'CONTENT-RICH: Include more text, longer bullet points, detailed explanations alongside visuals.',
     };
 
-    const userPrompt = `Create a PREMIUM presentation on:
+    const userPrompt = `Create a PREMIUM, CUSTOM-ARCHITECTED presentation on:
 
 TOPIC: ${topic}
 GRADE/AUDIENCE LEVEL: ${gradeLevel || 'Professional'}
@@ -104,13 +90,14 @@ DESIGN MOOD: ${moodGuide[designMood] || moodGuide['auto']}
 CONTENT DENSITY: ${densityGuide[contentDensity] || densityGuide['balanced']}
 ${additionalCriteria ? `ADDITIONAL REQUIREMENTS: ${additionalCriteria}` : ''}
 
-Remember:
-- Slide 1 should ALWAYS be a "hero" layout
-- The last slide should be a "closing" layout  
-- Use at LEAST 4 different layout types across all slides
-- Never use the same layout type for 2 consecutive slides
-- Every imagePrompt must be detailed and specific
-- Match the style, mood, and density preferences EXACTLY`;
+CRITICAL STRUCTURAL INSTRUCTIONS:
+1. DO NOT use a generic "Introduction -> Features -> Benefits -> Conclusion" structure.
+2. Analyze the Topic, Audience, Industry, and Purpose to build a completely unique, custom narrative flow.
+3. Every presentation must have a unique storytelling architecture.
+4. Mix slide types dynamically (Hero, Content, Timeline, Process, Stats, Infographic, Image Focus, Case Study, Quote).
+5. Slide 1 should ALWAYS be a "hero" layout. The last slide should be a "closing" layout.
+6. Use at LEAST 5 different layout types across all slides. Never repeat a layout type sequentially.
+7. Make it feel incredibly premium, tailored, and expertly crafted.`;
 
     const outputSchema = {
       type: "OBJECT" as const,
