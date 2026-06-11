@@ -30,8 +30,8 @@ YOUR PROCESS:
 
 CRITICAL RULES:
 - ZERO TEMPLATES: No presentation should feel templated.
-- DUAL CONTENT SYSTEM: You must provide both 'summaryContent' (concise, visual-first) and 'detailedContent' (in-depth, 80-150 words).
-- For Detailed Mode: Every major slide MUST contain an explanatory paragraph, supporting facts, examples, context, and applications.
+- CONTENT RICHNESS: DO NOT be extremely concise. Provide a proper, highly-detailed explanatory paragraph in 'summaryContent' for EVERY major slide. Ensure 'bullets' are descriptive and informative.
+- Slide 1 (Hero) should be concise, but all other content slides must be textually robust.
 - Speaker notes must be comprehensive scripts.
 
 LAYOUT TYPES YOU MUST MIX DYNAMICALLY (choose the best for each slide's content):
@@ -139,8 +139,8 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
               layoutType: { type: "STRING" as const, description: "One of: hero, section, content-image, stats, timeline, comparison, process, quote, case-study, infographic, image-focus, roadmap, closing" },
               title: { type: "STRING" as const, description: "Slide headline — max 8 words" },
               subtitle: { type: "STRING" as const, description: "Optional subtitle or tagline" },
-              summaryContent: { type: "STRING" as const, description: "Concise text for Visual Mode (max 30 words)" },
-              bullets: { type: "ARRAY" as const, items: { type: "STRING" as const }, description: "Short bullet points (max 15 words each, max 4 bullets)" },
+              summaryContent: { type: "STRING" as const, description: "Detailed explanatory paragraph text for the slide (60-120 words). Provide proper, comprehensive content for the user to read." },
+              bullets: { type: "ARRAY" as const, items: { type: "STRING" as const }, description: "Detailed bullet points (4-6 bullets, 15-30 words each) providing robust supporting facts and explanations." },
               stats: {
                 type: "ARRAY" as const,
                 items: {
