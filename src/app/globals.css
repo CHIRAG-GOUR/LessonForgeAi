@@ -216,24 +216,25 @@ a, button, input, select, textarea {
   }
 }
 
-/* Animated Purple Border */
+/* Animated Blue Border (Facebook Theme) */
 @keyframes border-dance {
   0% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
-.animated-purple-border {
+.animated-blue-border {
   position: relative;
   border: 1px solid transparent;
   background-clip: padding-box;
 }
-.animated-purple-border::before {
+.animated-blue-border::before {
   content: "";
   position: absolute;
   inset: -1px;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(90deg, #c084fc, #581c87, #e9d5ff, #7e22ce);
+  /* Facebook colors: #1877F2 (Primary Blue), #898F9C (Gray), #4267B2 (Dark Blue) */
+  background: linear-gradient(90deg, #1877F2, #4267B2, #898F9C, #1877F2);
   background-size: 300% 300%;
   animation: border-dance 3s ease infinite;
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);

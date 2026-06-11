@@ -40,7 +40,7 @@ export default function SupportBot() {
       {/* Floating Button */}
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 right-6 w-14 h-14 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full shadow-2xl flex items-center justify-center transition-transform hover:scale-110 z-50"
+        className="fixed bottom-6 right-6 w-14 h-14 bg-[#1877F2] hover:bg-[#166FE5] text-white rounded-full shadow-2xl flex items-center justify-center transition-transform hover:scale-110 z-50"
       >
         {isOpen ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
       </button>
@@ -49,15 +49,15 @@ export default function SupportBot() {
       {isOpen && (
         <div className="fixed bottom-24 right-6 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 flex flex-col overflow-hidden animate-in slide-in-from-bottom-5">
           {/* Header */}
-          <div className="bg-indigo-600 text-white p-4">
+          <div className="bg-[#1877F2] text-white p-4">
             <h3 className="font-bold text-sm">Help & Support</h3>
-            <p className="text-xs text-indigo-200">Usually replies instantly</p>
+            <p className="text-xs text-blue-100">Usually replies instantly</p>
           </div>
 
           {/* Messages */}
           <div className="h-80 p-4 overflow-y-auto flex flex-col gap-3 bg-slate-50 dark:bg-slate-950/50">
             {messages.map((msg, idx) => (
-              <div key={idx} className={`max-w-[80%] p-3 rounded-2xl text-sm ${msg.role === 'user' ? 'bg-indigo-600 text-white self-end rounded-br-none' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 self-start rounded-bl-none'}`}>
+              <div key={idx} className={`max-w-[80%] p-3 rounded-2xl text-sm ${msg.role === 'user' ? 'bg-[#1877F2] text-white self-end rounded-br-none' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 self-start rounded-bl-none'}`}>
                 {msg.text}
               </div>
             ))}
@@ -70,9 +70,9 @@ export default function SupportBot() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask a question..." 
-              className="flex-1 bg-slate-100 dark:bg-slate-800 border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-0 rounded-full px-4 py-2 text-sm text-slate-800 dark:text-slate-200 outline-none"
+              className="flex-1 bg-slate-100 dark:bg-slate-800 border-transparent focus:border-[#1877F2] focus:bg-white dark:focus:bg-slate-900 focus:ring-0 rounded-full px-4 py-2 text-sm text-slate-800 dark:text-slate-200 outline-none"
             />
-            <button type="submit" disabled={!input.trim()} className="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center hover:bg-indigo-700 disabled:opacity-50">
+            <button type="submit" disabled={!input.trim()} className="w-10 h-10 bg-[#1877F2] text-white rounded-full flex items-center justify-center hover:bg-[#166FE5] disabled:opacity-50">
               <Send className="w-4 h-4 ml-0.5" />
             </button>
           </form>

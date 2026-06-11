@@ -4,7 +4,7 @@ import SupportBot from '@/components/layout/SupportBot';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900 via-slate-900 to-black p-4 md:p-6 lg:p-8 relative moving-outer-bg">
+    <div className="flex h-screen w-full overflow-hidden bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#1877F2]/30 via-slate-900 to-[#0B1120] p-4 md:p-6 lg:p-8 relative moving-outer-bg">
       <style dangerouslySetInnerHTML={{__html: `
         @keyframes moving-bg {
           0% { background-position: 0% 0%; }
@@ -36,7 +36,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           position: absolute;
           inset: -15px;
           z-index: 0;
-          background: linear-gradient(45deg, #ffb6c1, #d8b4e2, #90ee90, #a9c2d9);
+          background: linear-gradient(45deg, #1877F2, #4267B2, #898F9C, #1877F2);
           background-size: 300% 300%;
           filter: blur(40px);
           animation: distorted-glow 15s ease-in-out infinite;

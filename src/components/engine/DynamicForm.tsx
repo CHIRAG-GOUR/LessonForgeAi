@@ -204,7 +204,7 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
       <Button 
         type="submit" 
         disabled={isLoading}
-        className="w-full bg-[#310d5e] hover:bg-[#200840] text-white py-6 rounded-xl font-bold text-lg shadow-md border-none transition-colors"
+        className="w-full bg-[#1877F2] hover:bg-[#166FE5] text-white py-6 rounded-xl font-bold text-lg shadow-md border-none transition-colors"
       >
         {isLoading ? (
           <span className="flex items-center gap-2">

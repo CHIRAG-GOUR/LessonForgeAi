@@ -48,11 +48,11 @@ export default function Sidebar() {
           <Link 
             href="/dashboard" 
             onClick={() => setMobileOpen(false)}
-            className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl border transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-blue-500/20 bg-blue-100 dark:bg-blue-900/30 hover:bg-blue-200 dark:hover:bg-blue-800/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/50 ${
-              isActive('/dashboard') && pathname === '/dashboard' ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-blue-500' : ''
+            className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl border transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-blue-500/20 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800/50 ${
+              isActive('/dashboard') && pathname === '/dashboard' ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-[#1877F2]' : ''
             }`}
           >
-            <LayoutDashboard className="w-5 h-5 mr-3 flex-shrink-0" />
+            <LayoutDashboard className="w-5 h-5 mr-3 flex-shrink-0 text-[#1877F2]" />
             Dashboard
           </Link>
           
@@ -67,11 +67,11 @@ export default function Sidebar() {
                 key={tool.id} 
                 href={`/tools/${tool.id}`}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-purple-500/20 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 animated-purple-border ${
-                  isToolActive ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-purple-500' : ''
+                className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-blue-500/20 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 animated-blue-border ${
+                  isToolActive ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-[#1877F2]' : ''
                 }`}
               >
-                <div className="mr-3 flex-shrink-0 text-purple-600 dark:text-purple-400">
+                <div className="mr-3 flex-shrink-0 text-[#1877F2] dark:text-[#4267B2]">
                   {getIcon(tool.iconName)}
                 </div>
                 <span className="truncate">{tool.name}</span>
@@ -86,21 +86,21 @@ export default function Sidebar() {
           <Link 
             href="/history" 
             onClick={() => setMobileOpen(false)}
-            className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl border transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-indigo-500/20 bg-indigo-100 dark:bg-indigo-900/30 hover:bg-indigo-200 dark:hover:bg-indigo-800/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50 ${
-              isActive('/history') ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-indigo-500' : ''
+            className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl border transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-blue-500/20 bg-slate-100 dark:bg-slate-800/30 hover:bg-slate-200 dark:hover:bg-slate-700/40 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800/50 ${
+              isActive('/history') ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-[#1877F2]' : ''
             }`}
           >
-            <History className="w-5 h-5 mr-3 flex-shrink-0" />
+            <History className="w-5 h-5 mr-3 flex-shrink-0 text-[#898F9C]" />
             History
           </Link>
           <Link 
             href="/settings" 
             onClick={() => setMobileOpen(false)}
-            className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl border transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-violet-500/20 bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-800/40 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800/50 ${
-              isActive('/settings') ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-violet-500' : ''
+            className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl border transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-blue-500/20 bg-slate-100 dark:bg-slate-800/30 hover:bg-slate-200 dark:hover:bg-slate-700/40 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800/50 ${
+              isActive('/settings') ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-[#1877F2]' : ''
             }`}
           >
-            <Settings className="w-5 h-5 mr-3 flex-shrink-0" />
+            <Settings className="w-5 h-5 mr-3 flex-shrink-0 text-[#898F9C]" />
             Settings
           </Link>
 
