@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
 
-export const maxDuration = 120;
+export const maxDuration = 60; // 60s is the absolute maximum for Vercel Hobby tier
 
 // ─── PHASE 1–6: Single mega-prompt that does Research → Content Planning → Visual Research → Theme → Slide Design ───
 const PRESENTATION_SYSTEM_PROMPT = `You are an elite presentation designer and master storyteller — not a teacher making generic slides, but a professional creative director at a top design agency (think Gamma.ai, Beautiful.ai, McKinsey decks).

@@ -88,9 +88,18 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         body: JSON.stringify(apiBody)
       });
       
-      const result = await response.json();
+      if (!response.ok) {
+        // If it's a 504 Gateway Timeout or an HTML error page from Vercel
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+          const errorResult = await response.json();
+          throw new Error(errorResult.error || 'Generation failed');
+        } else {
+          throw new Error(`Server timeout or error: ${response.statusText}. Please try simplifying your prompt or reducing slide count.`);
+        }
+      }
       
-      if (!response.ok) throw new Error(result.error);
+      const result = await response.json();
       
       setOutput(result.output);
 
@@ -173,8 +182,17 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         })
       });
       
+      if (!response.ok) {
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+          const errorResult = await response.json();
+          throw new Error(errorResult.error || 'Refinement failed');
+        } else {
+          throw new Error(`Server timeout or error: ${response.statusText}`);
+        }
+      }
+      
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
       
       setOutput(result.output);
       setRefinementPrompt(""); // Clear the input after success
