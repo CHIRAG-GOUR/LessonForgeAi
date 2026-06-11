@@ -233,6 +233,53 @@ export default function OutputRenderer({ data }: { data: any }) {
     URL.revokeObjectURL(url);
   };
 
+  // ---- PPTX Export (Gamma-style) ----
+  const handleExportPptx = async () => {
+    if (!data.slides || !Array.isArray(data.slides)) {
+      alert("This document does not contain slides.");
+      return;
+    }
+    try {
+      const PptxGenJS = (await import("pptxgenjs")).default;
+      const pptx = new PptxGenJS();
+      pptx.layout = 'LAYOUT_16x9';
+
+      data.slides.forEach((slideData: any) => {
+        const slide = pptx.addSlide();
+        
+        // Slide Background (Gamma style dark/slate)
+        slide.background = { color: 'F8FAFC' };
+
+        // Title
+        if (slideData.slideTitle) {
+          slide.addText(slideData.slideTitle, {
+            x: 0.5, y: 0.5, w: '90%', h: 1, 
+            fontSize: 28, bold: true, color: '1E293B', align: 'left', fontFace: 'Segoe UI'
+          });
+        }
+        
+        // Bullet points
+        if (slideData.bulletPoints && Array.isArray(slideData.bulletPoints)) {
+          const bulletOptions = slideData.bulletPoints.map((bp: string) => ({ text: bp }));
+          slide.addText(bulletOptions, {
+            x: 0.5, y: 1.8, w: '90%', h: 5,
+            fontSize: 18, color: '334155', bullet: true, align: 'left', valign: 'top', fontFace: 'Segoe UI'
+          });
+        }
+        
+        // Speaker notes
+        if (slideData.speakerNotes) {
+          slide.addNotes(slideData.speakerNotes);
+        }
+      });
+      
+      pptx.writeFile({ fileName: docTitle + ".pptx" });
+    } catch (err) {
+      console.error(err);
+      alert("Error generating PowerPoint file.");
+    }
+  };
+
   // ---- Insert blocks ----
   const handleInsertImage = () => {
     const input = document.createElement("input");
@@ -337,6 +384,11 @@ export default function OutputRenderer({ data }: { data: any }) {
           <Button variant="outline" size="sm" onClick={handleExportTxt} className="text-xs h-8 text-emerald-600 border-emerald-200 hover:bg-emerald-50">
             <FileText className="w-3.5 h-3.5 mr-1.5" /> TXT
           </Button>
+          {data.slides && (
+            <Button variant="outline" size="sm" onClick={handleExportPptx} className="text-xs h-8 text-orange-600 border-orange-200 hover:bg-orange-50 font-semibold bg-orange-50/50">
+              <Download className="w-3.5 h-3.5 mr-1.5" /> Export .PPTX
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={handleCopy} className="text-xs h-8 text-slate-600 border-slate-200">
             <Copy className="w-3.5 h-3.5 mr-1.5" /> Copy
           </Button>

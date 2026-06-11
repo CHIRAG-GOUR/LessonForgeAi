@@ -1,5 +1,6 @@
 import Sidebar from '@/components/layout/Sidebar';
 import ProtectedRoute from '@/components/layout/ProtectedRoute';
+import SupportBot from '@/components/layout/SupportBot';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -57,6 +58,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               {children}
             </ProtectedRoute>
           </main>
+          <SupportBot />
         </div>
       </div>
     </div>

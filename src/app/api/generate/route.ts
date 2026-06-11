@@ -4,10 +4,10 @@ import { getToolConfig } from '@/config/tools';
 
 async function fetchAndScrapeUrl(url: string): Promise<string> {
   try {
-    const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }});
+    const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' } });
     if (!response.ok) return `[Access Denied or Not Found: ${response.status}]`;
     const contentType = response.headers.get('content-type') || '';
-    
+
     // For PDFs and Excel, we just return a placeholder indicating the AI to deduce it if it's a known URL or we'd need a backend parser
     if (contentType.includes('pdf') || contentType.includes('excel') || contentType.includes('spreadsheet')) {
       return `[Binary Document Detected at ${url}. Content type: ${contentType}. Proceed with best available knowledge about this document.]`;
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
 
     // Format the prompt
     let userPrompt = '';
-    
+
     if (teacherName || classesTaught || preContext) {
       userPrompt += `--- TEACHER PROFILE & PRE-CONTEXT (Take this into account when generating) ---\n`;
       if (teacherName) userPrompt += `Teacher Name: ${teacherName}\n`;
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
     // Extract URLs from userPrompt to perform live web-scraping
     const urlRegex = /(https?:\/\/[^\s\]]+)/g;
     const urls = userPrompt.match(urlRegex) || [];
-    
+
     let scrapedContext = '';
     if (urls.length > 0) {
       scrapedContext += '\n\n--- LIVE WEB SCRAPED CONTEXT FROM PROVIDED LINKS ---\n';

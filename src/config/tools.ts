@@ -514,16 +514,28 @@ export const toolsConfig: ToolConfig[] = [
         required: false
       }
     ],
-    systemPrompt: `You are an expert curriculum designer and presentation architect. Your task is to generate a detailed, slide-by-slide presentation outline based on the user's topic, grade level, and requested number of slides. 
-    Make sure each slide has a clear Title (e.g., "Slide 1: Understanding Mitosis") and rich, engaging content appropriate for the grade level. Do not hallucinate external images. Use detailed bullet points, "Key Points," "Fun Facts," and "Why It Matters" sections where appropriate to make the slides highly educational. Ensure you follow any additional criteria the user specifies.
-    Format the entire presentation output as a single markdown-formatted string with clear paragraph breaks for each slide.`,
+    systemPrompt: `You are an expert curriculum designer and presentation architect. Your task is to generate a detailed, structured presentation based on the user's topic, grade level, and requested number of slides. 
+    Make sure each slide has a clear Title and rich, engaging content appropriate for the grade level. Use detailed bullet points. Include comprehensive speaker notes for the teacher/presenter for each slide.
+    Ensure you follow any additional criteria the user specifies. Output strictly as JSON.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
         title: { type: Type.STRING, description: 'E.g., Mitosis Presentation' },
-        presentationContent: { type: Type.STRING, description: 'The fully generated presentation content, starting with "Slide 1: ..."' }
+        slides: {
+          type: Type.ARRAY,
+          description: 'Array of slide objects',
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              slideTitle: { type: Type.STRING, description: 'The title of the slide' },
+              bulletPoints: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'The main content of the slide as bullet points' },
+              speakerNotes: { type: Type.STRING, description: 'Detailed notes for the presenter' }
+            },
+            required: ['slideTitle', 'bulletPoints', 'speakerNotes']
+          }
+        }
       },
-      required: ['title', 'presentationContent']
+      required: ['title', 'slides']
     } as Schema,
     exemplarInputs: {
       gradeLevel: '7th grade',

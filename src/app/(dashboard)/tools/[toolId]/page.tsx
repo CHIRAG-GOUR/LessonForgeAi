@@ -199,9 +199,33 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       {/* Left Pane - Prompt Editor */}
       <div className="w-full md:w-[340px] lg:w-[380px] border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0">
         <div className="p-5 overflow-y-auto flex-1">
-          <Link href="/dashboard" className="inline-flex items-center text-xs font-semibold text-slate-400 hover:text-purple-600 transition-colors mb-4">
+          <Link href="/dashboard" className="inline-flex items-center text-xs font-semibold text-slate-400 hover:text-indigo-600 transition-colors mb-4">
             <ChevronLeft className="w-3.5 h-3.5 mr-0.5" /> Back
           </Link>
+
+          {/* Explainer Video */}
+          <div className="mb-6 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-800/50">
+            <details className="group">
+              <summary className="px-4 py-3 flex justify-between items-center cursor-pointer list-none select-none">
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest flex items-center">
+                  <span className="w-2 h-2 rounded-full bg-red-500 mr-2 animate-pulse"></span>
+                  1-Min Explainer Video
+                </span>
+                <span className="text-slate-400 group-open:rotate-180 transition-transform duration-200">▼</span>
+              </summary>
+              <div className="aspect-video w-full bg-slate-900 relative border-t border-slate-200 dark:border-slate-800">
+                <iframe 
+                  width="100%" 
+                  height="100%" 
+                  src="https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0" 
+                  title="Explainer Video" 
+                  frameBorder="0" 
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                  allowFullScreen>
+                </iframe>
+              </div>
+            </details>
+          </div>
 
           <DynamicForm 
             tool={tool} 

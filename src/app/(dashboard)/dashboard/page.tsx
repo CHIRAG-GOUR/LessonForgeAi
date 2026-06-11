@@ -82,17 +82,14 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         {toolsConfig.map((tool, index) => {
-          // Dynamic color themes synced with the sidebar
-          const colors = [
-            { border: 'border-pink-200 dark:border-pink-800/50', iconBg: 'bg-pink-100 dark:bg-pink-900/30', iconText: 'text-pink-600 dark:text-pink-400', hoverBorder: 'hover:border-pink-400 dark:hover:border-pink-600', shadow: 'hover:shadow-pink-500/20' },
-            { border: 'border-purple-200 dark:border-purple-800/50', iconBg: 'bg-purple-100 dark:bg-purple-900/30', iconText: 'text-purple-600 dark:text-purple-400', hoverBorder: 'hover:border-purple-400 dark:hover:border-purple-600', shadow: 'hover:shadow-purple-500/20' },
-            { border: 'border-green-200 dark:border-green-800/50', iconBg: 'bg-green-100 dark:bg-green-900/30', iconText: 'text-green-600 dark:text-green-400', hoverBorder: 'hover:border-green-400 dark:hover:border-green-600', shadow: 'hover:shadow-green-500/20' },
-            { border: 'border-amber-200 dark:border-amber-800/50', iconBg: 'bg-amber-100 dark:bg-amber-900/30', iconText: 'text-amber-600 dark:text-amber-400', hoverBorder: 'hover:border-amber-400 dark:hover:border-amber-600', shadow: 'hover:shadow-amber-500/20' },
-            { border: 'border-sky-200 dark:border-sky-800/50', iconBg: 'bg-sky-100 dark:bg-sky-900/30', iconText: 'text-sky-600 dark:text-sky-400', hoverBorder: 'hover:border-sky-400 dark:hover:border-sky-600', shadow: 'hover:shadow-sky-500/20' },
-            { border: 'border-teal-200 dark:border-teal-800/50', iconBg: 'bg-teal-100 dark:bg-teal-900/30', iconText: 'text-teal-600 dark:text-teal-400', hoverBorder: 'hover:border-teal-400 dark:hover:border-teal-600', shadow: 'hover:shadow-teal-500/20' },
-            { border: 'border-rose-200 dark:border-rose-800/50', iconBg: 'bg-rose-100 dark:bg-rose-900/30', iconText: 'text-rose-600 dark:text-rose-400', hoverBorder: 'hover:border-rose-400 dark:hover:border-rose-600', shadow: 'hover:shadow-rose-500/20' },
-          ];
-          const theme = colors[index % colors.length];
+          // Professional, monochrome/indigo theme
+          const theme = { 
+            border: 'border-slate-200 dark:border-slate-700/50', 
+            iconBg: 'bg-indigo-50/80 dark:bg-indigo-900/20', 
+            iconText: 'text-indigo-600 dark:text-indigo-400', 
+            hoverBorder: 'hover:border-indigo-300 dark:hover:border-indigo-600/50', 
+            shadow: 'hover:shadow-indigo-500/5' 
+          };
 
           return (
             <Link 
@@ -132,15 +129,13 @@ export default function DashboardPage() {
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {toolsConfig.map((tool, index) => {
-            const colors = [
-              { border: 'border-purple-100 dark:border-purple-900/50', text: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-100 dark:bg-purple-900/50', exampleBg: 'bg-purple-50/50 dark:bg-slate-800 border-purple-100/50', exampleText: 'text-purple-400' },
-              { border: 'border-violet-100 dark:border-violet-900/50', text: 'text-violet-600 dark:text-violet-400', bg: 'bg-violet-100 dark:bg-violet-900/50', exampleBg: 'bg-violet-50/50 dark:bg-slate-800 border-violet-100/50', exampleText: 'text-violet-400' },
-              { border: 'border-fuchsia-100 dark:border-fuchsia-900/50', text: 'text-fuchsia-600 dark:text-fuchsia-400', bg: 'bg-fuchsia-100 dark:bg-fuchsia-900/50', exampleBg: 'bg-fuchsia-50/50 dark:bg-slate-800 border-fuchsia-100/50', exampleText: 'text-fuchsia-400' },
-              { border: 'border-indigo-100 dark:border-indigo-900/50', text: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-100 dark:bg-indigo-900/50', exampleBg: 'bg-indigo-50/50 dark:bg-slate-800 border-indigo-100/50', exampleText: 'text-indigo-400' },
-              { border: 'border-sky-100 dark:border-sky-900/50', text: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-100 dark:bg-sky-900/50', exampleBg: 'bg-sky-50/50 dark:bg-slate-800 border-sky-100/50', exampleText: 'text-sky-400' },
-              { border: 'border-teal-100 dark:border-teal-900/50', text: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-100 dark:bg-teal-900/50', exampleBg: 'bg-teal-50/50 dark:bg-slate-800 border-teal-100/50', exampleText: 'text-teal-400' },
-            ];
-            const theme = colors[index % colors.length];
+            const theme = { 
+              border: 'border-slate-200 dark:border-slate-700/50', 
+              text: 'text-slate-700 dark:text-slate-300', 
+              bg: 'bg-slate-50 dark:bg-slate-800/50', 
+              exampleBg: 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800', 
+              exampleText: 'text-slate-500 dark:text-slate-400' 
+            };
             
             // Extract a meaningful example prompt from exemplarInputs
             const inputs = tool.exemplarInputs || {};
