@@ -215,3 +215,29 @@ a, button, input, select, textarea {
     width: 100%;
   }
 }
+
+/* Animated Purple Border */
+@keyframes border-dance {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.animated-purple-border {
+  position: relative;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+.animated-purple-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(90deg, #c084fc, #581c87, #e9d5ff, #7e22ce);
+  background-size: 300% 300%;
+  animation: border-dance 3s ease infinite;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}

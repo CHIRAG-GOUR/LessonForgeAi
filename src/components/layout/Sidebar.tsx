@@ -61,27 +61,17 @@ export default function Sidebar() {
           </div>
           
           {toolsConfig.map((tool, index) => {
-            const colors = [
-              { bg: 'bg-pink-100 dark:bg-pink-900/30', hover: 'hover:bg-pink-200 dark:hover:bg-pink-800/40', text: 'text-pink-700 dark:text-pink-300', border: 'border-pink-200 dark:border-pink-800/50', shadow: 'hover:shadow-pink-500/20', ring: 'ring-pink-500' },
-              { bg: 'bg-purple-100 dark:bg-purple-900/30', hover: 'hover:bg-purple-200 dark:hover:bg-purple-800/40', text: 'text-purple-700 dark:text-purple-300', border: 'border-purple-200 dark:border-purple-800/50', shadow: 'hover:shadow-purple-500/20', ring: 'ring-purple-500' },
-              { bg: 'bg-green-100 dark:bg-green-900/30', hover: 'hover:bg-green-200 dark:hover:bg-green-800/40', text: 'text-green-700 dark:text-green-300', border: 'border-green-200 dark:border-green-800/50', shadow: 'hover:shadow-green-500/20', ring: 'ring-green-500' },
-              { bg: 'bg-amber-100 dark:bg-amber-900/30', hover: 'hover:bg-amber-200 dark:hover:bg-amber-800/40', text: 'text-amber-700 dark:text-amber-300', border: 'border-amber-200 dark:border-amber-800/50', shadow: 'hover:shadow-amber-500/20', ring: 'ring-amber-500' },
-              { bg: 'bg-sky-100 dark:bg-sky-900/30', hover: 'hover:bg-sky-200 dark:hover:bg-sky-800/40', text: 'text-sky-700 dark:text-sky-300', border: 'border-sky-200 dark:border-sky-800/50', shadow: 'hover:shadow-sky-500/20', ring: 'ring-sky-500' },
-              { bg: 'bg-teal-100 dark:bg-teal-900/30', hover: 'hover:bg-teal-200 dark:hover:bg-teal-800/40', text: 'text-teal-700 dark:text-teal-300', border: 'border-teal-200 dark:border-teal-800/50', shadow: 'hover:shadow-teal-500/20', ring: 'ring-teal-500' },
-              { bg: 'bg-rose-100 dark:bg-rose-900/30', hover: 'hover:bg-rose-200 dark:hover:bg-rose-800/40', text: 'text-rose-700 dark:text-rose-300', border: 'border-rose-200 dark:border-rose-800/50', shadow: 'hover:shadow-rose-500/20', ring: 'ring-rose-500' },
-            ];
-            const theme = colors[index % colors.length];
-
+            const isToolActive = isActive(`/tools/${tool.id}`);
             return (
               <Link 
                 key={tool.id} 
                 href={`/tools/${tool.id}`}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl border transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg ${theme.bg} ${theme.text} ${theme.border} ${theme.hover} ${theme.shadow} ${
-                  isActive(`/tools/${tool.id}`) ? `ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ${theme.ring}` : ''
+                className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-purple-500/20 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 animated-purple-border ${
+                  isToolActive ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-purple-500' : ''
                 }`}
               >
-                <div className="mr-3 flex-shrink-0">
+                <div className="mr-3 flex-shrink-0 text-purple-600 dark:text-purple-400">
                   {getIcon(tool.iconName)}
                 </div>
                 <span className="truncate">{tool.name}</span>
