@@ -228,6 +228,48 @@ export default function PresentationRenderer({ data }: { data: any }) {
       };
       
       cacheImages();
+      
+      // Background task: Generate detailed content and speaker notes
+      const enrichSlides = async () => {
+        let updatedSlides = [...data.slides];
+        
+        for (let i = 0; i < updatedSlides.length; i++) {
+          const slide = updatedSlides[i];
+          if (!slide.detailedContent || !slide.speakerNotes) {
+            try {
+              const response = await fetch('/api/generate-slide-enrichment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  topic: data.title,
+                  slideTitle: slide.title,
+                  summaryContent: slide.summaryContent || slide.body || ''
+                })
+              });
+              
+              if (response.ok) {
+                const result = await response.json();
+                updatedSlides[i] = { 
+                  ...slide, 
+                  detailedContent: result.output.detailedContent,
+                  speakerNotes: result.output.speakerNotes
+                };
+                
+                // Update state incrementally so UI shows progress
+                setLocalData((prev: any) => {
+                  const newSlides = [...prev.slides];
+                  newSlides[i] = updatedSlides[i];
+                  return { ...prev, slides: newSlides };
+                });
+              }
+            } catch (err) {
+              console.error("Failed to enrich slide", i, err);
+            }
+          }
+        }
+      };
+      
+      enrichSlides();
     }
   }, [data]);
 

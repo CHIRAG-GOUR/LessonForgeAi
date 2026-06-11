@@ -140,7 +140,6 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
               title: { type: "STRING" as const, description: "Slide headline — max 8 words" },
               subtitle: { type: "STRING" as const, description: "Optional subtitle or tagline" },
               summaryContent: { type: "STRING" as const, description: "Concise text for Visual Mode (max 30 words)" },
-              detailedContent: { type: "STRING" as const, description: "In-depth content for Detailed Mode (80-150 words). Include examples, facts, context." },
               bullets: { type: "ARRAY" as const, items: { type: "STRING" as const }, description: "Short bullet points (max 15 words each, max 4 bullets)" },
               stats: {
                 type: "ARRAY" as const,
@@ -196,10 +195,9 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
               needsImage: { type: "BOOLEAN" as const, description: "Whether this specific slide requires an image based on layout and content" },
               visualType: { type: "STRING" as const, description: "e.g. hero-image, diagram, infographic, product-visualization, concept-art, etc." },
               imagePrompt: { type: "STRING" as const, description: "Detailed, context-aware AI image generation prompt (only required if needsImage is true)" },
-              imagePosition: { type: "STRING" as const, description: "left, right, background, or center" },
-              speakerNotes: { type: "STRING" as const, description: "Comprehensive notes for the presenter — at least 3 sentences" },
+              imagePosition: { type: "STRING" as const, description: "left, right, background, or center" }
             },
-            required: ["layoutType", "title", "needsImage", "speakerNotes"]
+            required: ["layoutType", "title", "needsImage"]
           }
         },
         qualityScore: { type: "INTEGER" as const, description: "Self-assessed quality score 0-100. Must be ≥ 85." },
