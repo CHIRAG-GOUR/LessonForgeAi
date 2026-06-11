@@ -537,13 +537,15 @@ export const toolsConfig: ToolConfig[] = [
         required: false
       },
       {
-        id: 'contentDensity',
-        label: 'Content Density:',
+        id: 'presentationDepth',
+        label: 'Presentation Depth:',
         type: 'select',
         options: [
-          { label: '📸 Visual-First (minimal text, max images)', value: 'visual' },
-          { label: '⚖️ Balanced (text + visuals)', value: 'balanced' },
-          { label: '📝 Content-Rich (detailed text)', value: 'detailed' }
+          { label: '○ Quick Overview', value: 'quick' },
+          { label: '○ Standard', value: 'standard' },
+          { label: '○ Detailed', value: 'detailed' },
+          { label: '○ Academic', value: 'academic' },
+          { label: '○ Research Grade', value: 'research' }
         ],
         required: false
       },

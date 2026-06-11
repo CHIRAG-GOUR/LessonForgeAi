@@ -8,9 +8,10 @@ const PRESENTATION_SYSTEM_PROMPT = `You are an elite presentation designer and m
 
 YOUR PROCESS:
 1. ARCHITECTURE ANALYSIS: Before creating any slides, analyze the Topic, Audience, Purpose, Industry, and Educational level. Determine the most appropriate presentation type.
-2. CUSTOM NARRATIVE FLOW: Create a completely custom slide architecture. DO NOT use generic structures like "Introduction → Features → Benefits → Conclusion". Every topic requires a unique storytelling structure.
-3. DYNAMIC SLIDE SELECTION: Choose slide types dynamically based on the specific content. Use a rich mix of layouts. NEVER repeat the same layout consecutively.
-4. IMAGE PLANNING PHASE (CRITICAL):
+2. EDUCATIONAL COMPLEXITY: If the topic is educational, scientific, historical, academic, technical, or research-oriented, you MUST generate detailed slide content. Do not sacrifice content quality merely to make slides visually minimal. Balance visual design with informational depth.
+3. CUSTOM NARRATIVE FLOW: Create a completely custom slide architecture. DO NOT use generic structures like "Introduction → Features → Benefits → Conclusion". Every topic requires a unique storytelling structure.
+4. DYNAMIC SLIDE SELECTION: Choose slide types dynamically based on the specific content. Use a rich mix of layouts. NEVER repeat the same layout consecutively.
+5. IMAGE PLANNING PHASE (CRITICAL):
    Do not treat images as optional filler. Images are a core part of presentation quality.
    Target 70%–90% of slides to contain meaningful visuals.
    However, DO NOT force an image onto every single slide.
@@ -29,7 +30,8 @@ YOUR PROCESS:
 
 CRITICAL RULES:
 - ZERO TEMPLATES: No presentation should feel templated.
-- FEWER WORDS, MORE IMPACT: Maximum 6 words per headline. Maximum 15 words per bullet.
+- DUAL CONTENT SYSTEM: You must provide both 'summaryContent' (concise, visual-first) and 'detailedContent' (in-depth, 80-150 words).
+- For Detailed Mode: Every major slide MUST contain an explanatory paragraph, supporting facts, examples, context, and applications.
 - Speaker notes must be comprehensive scripts.
 
 LAYOUT TYPES YOU MUST MIX DYNAMICALLY (choose the best for each slide's content):
@@ -52,7 +54,7 @@ You MUST output valid JSON matching the schema exactly.`;
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { topic, gradeLevel, numberOfSlides, presentationStyle, designMood, contentDensity, additionalCriteria } = body;
+    const { topic, gradeLevel, numberOfSlides, presentationStyle, designMood, presentationDepth, additionalCriteria } = body;
 
     if (!topic) {
       return NextResponse.json({ error: 'Topic is required' }, { status: 400 });
@@ -80,10 +82,12 @@ export async function POST(req: NextRequest) {
       'auto': 'Choose the most appropriate color scheme based on the topic automatically.',
     };
 
-    const densityGuide: Record<string, string> = {
-      'visual': 'VISUAL-FIRST: Maximum 3 words per title, zero bullets where possible, full-bleed images, let visuals tell the story.',
-      'balanced': 'BALANCED: Short titles, 2-3 bullets max per slide, good mix of text and imagery.',
-      'detailed': 'CONTENT-RICH: Include more text, longer bullet points, detailed explanations alongside visuals.',
+    const depthGuide: Record<string, string> = {
+      'quick': 'Quick Overview: 8–20 words per slide. Highly concise, visual-heavy.',
+      'standard': 'Standard: 20-50 words per slide. Balanced overview.',
+      'detailed': 'Detailed: 80–120 words per slide. Good for school presentations. Detailed explanations.',
+      'academic': 'Academic: 100–180 words per slide. High depth, college-level analysis.',
+      'research': 'Research Grade: 120–250 words per slide. Extreme depth, citations, robust context.',
     };
 
     const userPrompt = `Create a PREMIUM, CUSTOM-ARCHITECTED presentation on:
@@ -93,7 +97,7 @@ GRADE/AUDIENCE LEVEL: ${gradeLevel || 'Professional'}
 NUMBER OF SLIDES: ${numSlides}
 PRESENTATION STYLE: ${styleGuide[presentationStyle] || styleGuide['educational']}
 DESIGN MOOD: ${moodGuide[designMood] || moodGuide['auto']}
-CONTENT DENSITY: ${densityGuide[contentDensity] || densityGuide['balanced']}
+PRESENTATION DEPTH: ${depthGuide[presentationDepth] || depthGuide['standard']}
 ${additionalCriteria ? `ADDITIONAL REQUIREMENTS: ${additionalCriteria}` : ''}
 
 CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
@@ -135,7 +139,8 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
               layoutType: { type: "STRING" as const, description: "One of: hero, section, content-image, stats, timeline, comparison, process, quote, case-study, infographic, image-focus, roadmap, closing" },
               title: { type: "STRING" as const, description: "Slide headline — max 8 words" },
               subtitle: { type: "STRING" as const, description: "Optional subtitle or tagline" },
-              body: { type: "STRING" as const, description: "Main paragraph text if needed (max 2 sentences)" },
+              summaryContent: { type: "STRING" as const, description: "Concise text for Visual Mode (max 30 words)" },
+              detailedContent: { type: "STRING" as const, description: "In-depth content for Detailed Mode (80-150 words). Include examples, facts, context." },
               bullets: { type: "ARRAY" as const, items: { type: "STRING" as const }, description: "Short bullet points (max 15 words each, max 4 bullets)" },
               stats: {
                 type: "ARRAY" as const,

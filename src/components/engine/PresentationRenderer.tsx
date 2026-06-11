@@ -30,14 +30,15 @@ function SectionSlide({ slide, theme }: { slide: any; theme: any }) {
   );
 }
 
-function ContentImageSlide({ slide, theme }: { slide: any; theme: any }) {
+function ContentImageSlide({ slide, theme, showDetailedMode }: { slide: any; theme: any; showDetailedMode?: boolean }) {
   const isRight = slide.imagePosition !== 'left';
+  const mainContent = showDetailedMode ? slide.detailedContent : (slide.summaryContent || slide.body);
   return (
     <div className="absolute inset-0 flex" style={{ background: theme.backgroundColor }}>
       <div className={`w-1/2 p-10 flex flex-col justify-center ${isRight ? 'order-1' : 'order-2'}`}>
         <h2 className="text-3xl font-bold mb-4" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-        {slide.body && <p className="text-base mb-4" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: slide.body }} />}
-        {slide.bullets?.map((b: string, i: number) => (
+        {mainContent && <p className="text-base mb-4 overflow-y-auto max-h-[60%]" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: mainContent }} />}
+        {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
           <div key={i} className="flex items-start gap-3 mb-2">
             <div className="w-2 h-2 rounded-full mt-2 shrink-0" style={{ background: theme.accentColor }} />
             <span style={{ color: theme.textColor }} className="text-sm" dangerouslySetInnerHTML={{ __html: b }} />
@@ -161,22 +162,23 @@ function ImageFocusSlide({ slide, theme }: { slide: any; theme: any }) {
   );
 }
 
-function ClosingSlide({ slide, theme }: { slide: any; theme: any }) {
+function ClosingSlide({ slide, theme, showDetailedMode }: { slide: any; theme: any; showDetailedMode?: boolean }) {
+  const mainContent = showDetailedMode ? slide.detailedContent : (slide.summaryContent || slide.body);
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-12" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}>
       <h2 className="text-5xl font-black text-white mb-4" style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
       {slide.subtitle && <p className="text-xl text-white/70" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
-      {slide.body && <p className="text-base text-white/60 mt-4 max-w-lg" dangerouslySetInnerHTML={{ __html: slide.body }} />}
+      {mainContent && <p className="text-base text-white/60 mt-4 max-w-lg" dangerouslySetInnerHTML={{ __html: mainContent }} />}
     </div>
   );
 }
 
-function GenericSlide({ slide, theme }: { slide: any; theme: any }) {
-  return <ContentImageSlide slide={slide} theme={theme} />;
+function GenericSlide({ slide, theme, showDetailedMode }: { slide: any; theme: any; showDetailedMode?: boolean }) {
+  return <ContentImageSlide slide={slide} theme={theme} showDetailedMode={showDetailedMode} />;
 }
 
 // ─── Layout Dispatcher ───
-function SlideContent({ slide, theme }: { slide: any; theme: any }) {
+function SlideContent({ slide, theme, showDetailedMode }: { slide: any; theme: any; showDetailedMode?: boolean }) {
   const layouts: Record<string, any> = {
     'hero': HeroSlide, 'section': SectionSlide, 'content-image': ContentImageSlide,
     'stats': StatsSlide, 'timeline': TimelineSlide, 'comparison': ComparisonSlide,
@@ -185,7 +187,7 @@ function SlideContent({ slide, theme }: { slide: any; theme: any }) {
     'closing': ClosingSlide,
   };
   const Layout = layouts[slide.layoutType] || GenericSlide;
-  return <Layout slide={slide} theme={theme} />;
+  return <Layout slide={slide} theme={theme} showDetailedMode={showDetailedMode} />;
 }
 
 // ─── Main Renderer ───
@@ -193,6 +195,7 @@ export default function PresentationRenderer({ data }: { data: any }) {
   const [localData, setLocalData] = useState(data);
   const [selectedSlide, setSelectedSlide] = useState(0);
   const [isExporting, setIsExporting] = useState(false);
+  const [showDetailedMode, setShowDetailedMode] = useState(false);
 
   useEffect(() => { setLocalData(data); }, [data]);
 
@@ -360,6 +363,15 @@ export default function PresentationRenderer({ data }: { data: any }) {
               <option value="geometric">Geometric (Nunito/Montserrat)</option>
               <option value="classic">Classic (Georgia)</option>
             </select>
+            
+            <div className="w-px h-4 bg-slate-300 dark:bg-slate-700 mx-1"></div>
+            
+            <button
+              onClick={() => setShowDetailedMode(!showDetailedMode)}
+              className={`text-[10px] font-bold px-2.5 py-1 rounded transition-colors ${showDetailedMode ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-400' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 hover:bg-slate-200'}`}
+            >
+              {showDetailedMode ? 'Detailed Mode' : 'Visual Mode'}
+            </button>
           </div>
           <Button variant="outline" size="sm" className="text-xs h-8" onClick={handleExportPptx} disabled={isExporting}>
             {isExporting ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}

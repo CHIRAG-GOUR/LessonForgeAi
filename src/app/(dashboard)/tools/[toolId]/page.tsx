@@ -79,7 +79,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       // Route presentation-generator to premium API
       const apiUrl = isPresentationTool ? '/api/generate-presentation' : '/api/generate';
       const apiBody = isPresentationTool
-        ? { topic: data.topic, gradeLevel: data.gradeLevel, numberOfSlides: data.numberOfSlides, presentationStyle: data.presentationStyle, designMood: data.designMood, contentDensity: data.contentDensity, additionalCriteria: data.additionalCriteria }
+        ? { topic: data.topic, gradeLevel: data.gradeLevel, numberOfSlides: data.numberOfSlides, presentationStyle: data.presentationStyle, designMood: data.designMood, presentationDepth: data.presentationDepth, additionalCriteria: data.additionalCriteria }
         : { toolId: tool.id, inputs: data, preContext, teacherName, classesTaught };
 
       const response = await fetch(apiUrl, {
