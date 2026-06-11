@@ -261,9 +261,13 @@ export default function OutputRenderer({ data }: { data: any }) {
     textColor: customColors.text || getTemplateStyles(pptxTemplate).textColor,
   };
 
+  // Robustly find slides array regardless of Gemini casing
+  const slidesArray = localData?.slides || localData?.Slides || localData?.presentationSlides || 
+    (localData ? Object.values(localData).find((val: any) => Array.isArray(val) && val.length > 0 && typeof val[0] === 'object' && ('slideTitle' in val[0] || 'bulletPoints' in val[0] || 'speakerNotes' in val[0])) : null);
+
   // ---- PPTX Export (Gamma-style) ----
   const handleExportPptx = async () => {
-    if (!localData.slides || !Array.isArray(localData.slides)) {
+    if (!slidesArray || !Array.isArray(slidesArray)) {
       alert("This document does not contain slides.");
       return;
     }
@@ -273,14 +277,14 @@ export default function OutputRenderer({ data }: { data: any }) {
       const pptx = new PptxGenJS();
       pptx.layout = 'LAYOUT_16x9';
 
-      for (let i = 0; i < localData.slides.length; i++) {
-        const slideData = localData.slides[i];
+      for (let i = 0; i < slidesArray.length; i++) {
+        const slideData = slidesArray[i];
         const slide = pptx.addSlide();
         
         const bgColor = activeTheme.bgColor.replace('#', '');
         const titleColor = activeTheme.titleColor.replace('#', '');
         const textColor = activeTheme.textColor.replace('#', '');
-        let titleFontSize = pptxTemplate === 'kids' ? 36 : 32;
+        let titleFontSize = pptxTemplate === 'kids' ? 32 : 28;
 
         slide.background = { color: bgColor };
 
@@ -299,31 +303,38 @@ export default function OutputRenderer({ data }: { data: any }) {
         }
 
         // Add Dynamic AI Image for every slide
-        const query = encodeURIComponent(`${localData.title} ${slideData.slideTitle || ''} illustration presentation`.trim().substring(0, 100));
+        const query = encodeURIComponent(`${localData.title || ''} ${slideData.slideTitle || ''} illustration presentation`.trim().substring(0, 100));
         const imgUrl = `https://image.pollinations.ai/prompt/${query}?width=800&height=600&nologo=true`;
         
-        let textX = 0.5;
-        let textW = '50%';
+        let textX: any = '10%';
+        let textW: any = '80%';
+        let titleY: any = '10%';
+        let bodyY: any = '25%';
+        let imgX: any, imgY: any, imgW: any, imgH: any;
         
         if (pptxTemplate === 'creative') {
-          slide.addImage({ path: imgUrl, x: '50%', y: 0, w: '50%', h: '100%', sizing: { type: 'cover', w: '50%', h: '100%' } });
-          textX = 0.2;
-          textW = '45%';
+          imgX = '55%'; imgY = '10%'; imgW = '40%'; imgH = '80%';
+          textX = '5%'; textW = '45%'; titleY = '15%'; bodyY = '30%';
         } else if (pptxTemplate === 'professional' || pptxTemplate === 'dark') {
-          slide.addImage({ path: imgUrl, x: '60%', y: 1.5, w: '35%', h: '60%', sizing: { type: 'cover', w: '35%', h: '60%' } });
-          textX = 0.8;
-          textW = '50%';
+          imgX = '65%'; imgY = '20%'; imgW = '30%'; imgH = '60%';
+          textX = '10%'; textW = '50%'; titleY = '20%'; bodyY = '35%';
         } else {
-          slide.addImage({ path: imgUrl, x: '65%', y: 1.5, w: '30%', h: '40%', sizing: { type: 'cover', w: '30%', h: '40%' } });
-          textX = 0.5;
-          textW = '55%';
+          imgX = '65%'; imgY = '10%'; imgW = '30%'; imgH = '50%';
+          textX = '10%'; textW = '50%'; titleY = '10%'; bodyY = '25%';
+        }
+
+        try {
+          slide.addImage({ path: imgUrl, x: imgX, y: imgY, w: imgW, h: imgH, sizing: { type: 'cover', w: imgW, h: imgH } });
+        } catch(e) {
+          console.warn("Could not add image", e);
         }
 
         // Title
         if (slideData.slideTitle) {
           slide.addText(slideData.slideTitle, {
-            x: textX, y: 0.5, w: textW as any, h: 1, 
-            fontSize: titleFontSize, bold: true, color: titleColor, align: 'left', fontFace: 'Segoe UI'
+            x: textX, y: titleY, w: textW, h: '15%', 
+            fontSize: titleFontSize, bold: true, color: titleColor, align: 'left', fontFace: 'Segoe UI',
+            valign: 'middle', breakLine: true
           });
         }
         
@@ -331,8 +342,9 @@ export default function OutputRenderer({ data }: { data: any }) {
         if (slideData.bulletPoints && Array.isArray(slideData.bulletPoints)) {
           const bulletOptions = slideData.bulletPoints.map((bp: string) => ({ text: bp }));
           slide.addText(bulletOptions, {
-            x: textX, y: 1.8, w: textW as any, h: 5,
-            fontSize: 18, color: textColor, bullet: { code: '2022' }, align: 'left', valign: 'top', fontFace: 'Segoe UI'
+            x: textX, y: bodyY, w: textW, h: '60%',
+            fontSize: 16, color: textColor, bullet: { code: '2022' }, align: 'left', valign: 'top', fontFace: 'Segoe UI',
+            breakLine: true, lineSpacing: 24
           });
         }
         
@@ -609,15 +621,15 @@ export default function OutputRenderer({ data }: { data: any }) {
       <div
         id="document-content"
         ref={contentRef}
-        className={`flex-1 overflow-y-auto px-12 py-10 bg-white dark:bg-slate-950 outline-none text-slate-800 dark:text-slate-200 relative ${localData.slides ? 'bg-slate-50 dark:bg-slate-900' : ''}`}
-        contentEditable={!localData.slides}
+        className={`flex-1 overflow-y-auto px-12 py-10 bg-white dark:bg-slate-950 outline-none text-slate-800 dark:text-slate-200 relative ${slidesArray ? 'bg-slate-50 dark:bg-slate-900' : ''}`}
+        contentEditable={!slidesArray}
         suppressContentEditableWarning={true}
         onKeyUp={updateActiveFormats}
         onMouseUp={updateActiveFormats}
         onClick={() => setShowAddBlockMenu(null)}
         style={{ fontFamily: "'Segoe UI', Calibri, Arial, sans-serif", fontSize: "11pt", lineHeight: "1.7" }}
       >
-        {localData.slides ? (
+        {slidesArray ? (
           <div className="max-w-5xl mx-auto" contentEditable={false}>
             {/* Theme controls */}
             <div className="flex flex-wrap gap-4 mb-8 bg-white dark:bg-slate-800 p-4 rounded-lg shadow-sm items-center border border-slate-200 dark:border-slate-700">
@@ -630,14 +642,24 @@ export default function OutputRenderer({ data }: { data: any }) {
             </div>
 
             <div className="space-y-10">
-              {localData.slides.map((slide: any, idx: number) => {
-                const query = encodeURIComponent(`${localData.title} ${slide.slideTitle || ''} illustration presentation`.trim().substring(0, 100));
+              {slidesArray.map((slide: any, idx: number) => {
+                const query = encodeURIComponent(`${localData.title || ''} ${slide.slideTitle || ''} illustration presentation`.trim().substring(0, 100));
                 const imgUrl = `https://image.pollinations.ai/prompt/${query}?width=800&height=600&nologo=true`;
 
                 const handleUpdateSlide = (field: string, val: any) => {
-                  const newSlides = [...localData.slides];
+                  const newSlides = [...slidesArray];
                   newSlides[idx] = { ...newSlides[idx], [field]: val };
-                  setLocalData({ ...localData, slides: newSlides });
+                  
+                  let updatedData = { ...localData };
+                  if (localData.slides) updatedData.slides = newSlides;
+                  else if (localData.Slides) updatedData.Slides = newSlides;
+                  else if (localData.presentationSlides) updatedData.presentationSlides = newSlides;
+                  else {
+                    const arrayKey = Object.keys(localData).find(k => Array.isArray(localData[k]) && localData[k].length > 0 && typeof localData[k][0] === 'object');
+                    if (arrayKey) updatedData[arrayKey] = newSlides;
+                  }
+                  
+                  setLocalData(updatedData);
                 };
 
                 return (
@@ -692,8 +714,16 @@ export default function OutputRenderer({ data }: { data: any }) {
                       <div className="font-bold mb-2 text-xs uppercase tracking-wider text-slate-500 flex justify-between">
                         Speaker Notes
                         <button onClick={() => {
-                          const newSlides = localData.slides.filter((_: any, i: number) => i !== idx);
-                          setLocalData({...localData, slides: newSlides});
+                          const newSlides = slidesArray.filter((_: any, i: number) => i !== idx);
+                          let updatedData = { ...localData };
+                          if (localData.slides) updatedData.slides = newSlides;
+                          else if (localData.Slides) updatedData.Slides = newSlides;
+                          else if (localData.presentationSlides) updatedData.presentationSlides = newSlides;
+                          else {
+                            const arrayKey = Object.keys(localData).find(k => Array.isArray(localData[k]) && localData[k].length > 0 && typeof localData[k][0] === 'object');
+                            if (arrayKey) updatedData[arrayKey] = newSlides;
+                          }
+                          setLocalData(updatedData);
                         }} className="text-red-500 hover:text-red-700 flex items-center gap-1"><Trash2 className="w-3 h-3"/> Delete Slide</button>
                       </div>
                       <textarea 
@@ -711,10 +741,16 @@ export default function OutputRenderer({ data }: { data: any }) {
                 variant="outline" 
                 className="w-full h-14 border-dashed border-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20"
                 onClick={() => {
-                  setLocalData({
-                    ...localData,
-                    slides: [...localData.slides, { slideTitle: "New Slide", bulletPoints: ["New Point"], speakerNotes: "" }]
-                  });
+                  const newSlides = [...slidesArray, { slideTitle: "New Slide", bulletPoints: ["New Point"], speakerNotes: "" }];
+                  let updatedData = { ...localData };
+                  if (localData.slides) updatedData.slides = newSlides;
+                  else if (localData.Slides) updatedData.Slides = newSlides;
+                  else if (localData.presentationSlides) updatedData.presentationSlides = newSlides;
+                  else {
+                    const arrayKey = Object.keys(localData).find(k => Array.isArray(localData[k]) && localData[k].length > 0 && typeof localData[k][0] === 'object');
+                    if (arrayKey) updatedData[arrayKey] = newSlides;
+                  }
+                  setLocalData(updatedData);
                 }}
               >
                 <Plus className="w-5 h-5 mr-2" /> Add New Slide

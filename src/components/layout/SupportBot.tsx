@@ -10,29 +10,34 @@ export default function SupportBot() {
   ]);
   const [input, setInput] = useState('');
 
-  const handleSend = (e?: React.FormEvent) => {
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!input.trim()) return;
+    if (!input.trim() || isLoading) return;
 
     const userMessage = input.trim();
-    setMessages(prev => [...prev, { role: 'user', text: userMessage }]);
+    const newMessages = [...messages, { role: 'user' as const, text: userMessage }];
+    setMessages(newMessages);
     setInput('');
+    setIsLoading(true);
 
-    // Non-AI simulated responses based on simple keywords
-    setTimeout(() => {
-      let botResponse = "Thanks for reaching out! Our team will get back to you soon. For immediate help, email support@skillizee.in.";
-      const lowerInput = userMessage.toLowerCase();
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: newMessages })
+      });
+
+      if (!res.ok) throw new Error("Failed to get response");
       
-      if (lowerInput.includes('export') || lowerInput.includes('download')) {
-        botResponse = "To export a generated document, look for the 'Word', 'PDF', or 'PPTX' buttons at the top right of the generated output!";
-      } else if (lowerInput.includes('video') || lowerInput.includes('tutorial')) {
-        botResponse = "Each tool now has a 1-Minute Explainer Video at the top of the left sidebar. Just click to expand it!";
-      } else if (lowerInput.includes('error') || lowerInput.includes('not working')) {
-        botResponse = "I'm sorry you're experiencing an issue. Try refreshing the page, or checking your internet connection. If the issue persists, please contact support.";
-      }
-
-      setMessages(prev => [...prev, { role: 'bot', text: botResponse }]);
-    }, 600);
+      const data = await res.json();
+      setMessages(prev => [...prev, { role: 'bot', text: data.text }]);
+    } catch (error) {
+      setMessages(prev => [...prev, { role: 'bot', text: "I'm having trouble connecting to the server right now. Please try again later." }]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
