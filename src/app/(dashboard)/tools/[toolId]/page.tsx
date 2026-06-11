@@ -24,6 +24,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   const [lastInputs, setLastInputs] = useState<any>(null);
   const [refinementPrompt, setRefinementPrompt] = useState("");
   const [isRefining, setIsRefining] = useState(false);
+  const [generationId, setGenerationId] = useState<string | null>(null);
 
   // Load tool config
   useEffect(() => {
@@ -40,7 +41,10 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     const historyId = searchParams.get('historyId');
     if (historyId) {
       getGeneration(historyId).then((doc) => {
-        if (doc) setOutput(doc.output);
+        if (doc) {
+           setOutput(doc.output);
+           setGenerationId(doc.id || historyId);
+        }
       });
     }
   }, [searchParams]);
@@ -106,7 +110,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       // Save to Firestore if user is authenticated and not mock admin
       if (user && user.uid !== 'hardcoded-admin') {
         try {
-          await saveGeneration({
+          const genId = await saveGeneration({
             userId: user.uid,
             toolId: tool.id,
             toolName: tool.name,
@@ -114,9 +118,15 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
             output: result.output,
             status: 'completed',
           });
+          setGenerationId(genId);
+          // Also save to localStorage as a cache/backup
+          localStorage.setItem(`latest_gen_${tool.id}`, JSON.stringify({ id: genId, output: result.output }));
         } catch (e) {
           console.error("Failed to save generation to history:", e);
         }
+      } else {
+         // Save to localStorage for unauthenticated / mock admins too
+         localStorage.setItem(`latest_gen_${tool.id}`, JSON.stringify({ output: result.output }));
       }
     } catch (error) {
       console.error(error);
@@ -295,7 +305,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
             </div>
           </div>
         ) : isPresentationTool && output ? (
-          <PresentationRenderer data={output} />
+          <PresentationRenderer data={output} generationId={generationId} />
         ) : (
           <OutputRenderer data={output} />
         )}

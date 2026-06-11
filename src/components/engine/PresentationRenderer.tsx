@@ -261,7 +261,7 @@ function SlideContent({ slide, theme, showDetailedMode }: { slide: any; theme: a
 }
 
 // ─── Main Renderer ───
-export default function PresentationRenderer({ data }: { data: any }) {
+export default function PresentationRenderer({ data, generationId }: { data: any, generationId?: string | null }) {
   const [localData, setLocalData] = useState(data);
   const [selectedSlide, setSelectedSlide] = useState(0);
   const [isExporting, setIsExporting] = useState(false);
@@ -361,10 +361,36 @@ export default function PresentationRenderer({ data }: { data: any }) {
         }
       };
 
-      enrichSlides();
-      generateImages();
+      const syncOutput = async (finalData: any) => {
+        if (generationId) {
+          try {
+            const { updateGeneration } = await import('@/lib/firebase/firestore');
+            await updateGeneration(generationId, { output: finalData });
+          } catch (e) {
+            console.error("Failed to sync enriched presentation to Firestore", e);
+          }
+        }
+        try {
+           const cached = localStorage.getItem(`latest_gen_presentation-generator`);
+           if (cached) {
+              const parsed = JSON.parse(cached);
+              parsed.output = finalData;
+              localStorage.setItem(`latest_gen_presentation-generator`, JSON.stringify(parsed));
+           }
+        } catch(e) {}
+      };
+
+      const runTasks = async () => {
+        await enrichSlides();
+        setLocalData((prev: any) => { syncOutput(prev); return prev; });
+        
+        await generateImages();
+        setLocalData((prev: any) => { syncOutput(prev); return prev; });
+      };
+
+      runTasks();
     }
-  }, [data]);
+  }, [data, generationId]);
 
   if (!localData?.slides) return null;
 

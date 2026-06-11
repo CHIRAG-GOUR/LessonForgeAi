@@ -51,3 +51,9 @@ export async function getGeneration(id: string): Promise<GenerationDoc | null> {
   if (!snap.exists()) return null;
   return { id: snap.id, ...snap.data() } as GenerationDoc;
 }
+
+/** Update an existing generation by ID */
+export async function updateGeneration(id: string, partialData: Partial<GenerationDoc>) {
+  const { updateDoc } = await import('firebase/firestore');
+  await updateDoc(doc(db, COLLECTION, id), partialData);
+}
