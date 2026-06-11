@@ -60,7 +60,7 @@ You MUST output valid JSON matching the schema exactly.`;
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { topic, gradeLevel, numberOfSlides, additionalCriteria } = body;
+    const { topic, gradeLevel, numberOfSlides, presentationStyle, designMood, contentDensity, additionalCriteria } = body;
 
     if (!topic) {
       return NextResponse.json({ error: 'Topic is required' }, { status: 400 });
@@ -68,11 +68,40 @@ export async function POST(req: NextRequest) {
 
     const numSlides = parseInt(numberOfSlides || '7', 10);
 
+    const styleGuide: Record<string, string> = {
+      'executive': 'Executive/Corporate style — clean, authoritative, data-backed, muted colors, sharp typography.',
+      'educational': 'Educational/Academic style — clear explanations, diagrams, engaging for students.',
+      'creative': 'Creative/Visual-Heavy style — bold imagery, artistic layouts, minimal text, maximum visual impact.',
+      'data-driven': 'Data-Driven/Analytical style — charts, stats cards, KPI grids, evidence-based.',
+      'kids': 'Kids/Fun & Playful style — bright colors, large text, fun illustrations, simple language.',
+      'storytelling': 'Storytelling/Narrative style — story arc structure, emotional imagery, cinematic feel.',
+      'pitch': 'Pitch Deck/Startup style — problem-solution-traction-ask structure, bold numbers, investor-ready.',
+    };
+
+    const moodGuide: Record<string, string> = {
+      'dark': 'Use a DARK color scheme — deep backgrounds (#0F172A, #1E1B4B), light text, neon accents.',
+      'light': 'Use a LIGHT color scheme — white/cream backgrounds, dark text, subtle color accents.',
+      'colorful': 'Use a COLORFUL BOLD scheme — vibrant saturated colors, gradients, energetic feel.',
+      'minimal': 'Use a MINIMAL ELEGANT scheme — lots of whitespace, 2-3 muted colors, refined typography.',
+      'nature': 'Use a NATURE/ORGANIC scheme — earthy greens, warm browns, sky blues, natural textures.',
+      'tech': 'Use a TECH/FUTURISTIC scheme — electric blues, dark slate, neon cyan/purple accents.',
+      'auto': 'Choose the most appropriate color scheme based on the topic automatically.',
+    };
+
+    const densityGuide: Record<string, string> = {
+      'visual': 'VISUAL-FIRST: Maximum 3 words per title, zero bullets where possible, full-bleed images, let visuals tell the story.',
+      'balanced': 'BALANCED: Short titles, 2-3 bullets max per slide, good mix of text and imagery.',
+      'detailed': 'CONTENT-RICH: Include more text, longer bullet points, detailed explanations alongside visuals.',
+    };
+
     const userPrompt = `Create a PREMIUM presentation on:
 
 TOPIC: ${topic}
 GRADE/AUDIENCE LEVEL: ${gradeLevel || 'Professional'}
 NUMBER OF SLIDES: ${numSlides}
+PRESENTATION STYLE: ${styleGuide[presentationStyle] || styleGuide['educational']}
+DESIGN MOOD: ${moodGuide[designMood] || moodGuide['auto']}
+CONTENT DENSITY: ${densityGuide[contentDensity] || densityGuide['balanced']}
 ${additionalCriteria ? `ADDITIONAL REQUIREMENTS: ${additionalCriteria}` : ''}
 
 Remember:
@@ -80,9 +109,8 @@ Remember:
 - The last slide should be a "closing" layout  
 - Use at LEAST 4 different layout types across all slides
 - Never use the same layout type for 2 consecutive slides
-- Keep text MINIMAL — this is a visual presentation, not a document
-- Include real statistics and facts when possible
-- Every imagePrompt must be detailed and specific`;
+- Every imagePrompt must be detailed and specific
+- Match the style, mood, and density preferences EXACTLY`;
 
     const outputSchema = {
       type: "OBJECT" as const,

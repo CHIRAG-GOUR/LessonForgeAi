@@ -211,6 +211,30 @@ export default function PresentationRenderer({ data }: { data: any }) {
     if (selectedSlide >= newSlides.length) setSelectedSlide(Math.max(0, newSlides.length - 1));
   };
 
+  const predefinedThemes = {
+    'dark': { mood: 'Dark & Modern', primaryColor: '#0F172A', secondaryColor: '#1E1B4B', accentColor: '#38BDF8', backgroundColor: '#020617', surfaceColor: '#0F172A', textColor: '#F8FAFC', mutedTextColor: '#94A3B8' },
+    'light': { mood: 'Light & Clean', primaryColor: '#1A365D', secondaryColor: '#2D3748', accentColor: '#3182CE', backgroundColor: '#FFFFFF', surfaceColor: '#F7FAFC', textColor: '#1A202C', mutedTextColor: '#718096' },
+    'colorful': { mood: 'Colorful & Bold', primaryColor: '#7C3AED', secondaryColor: '#DB2777', accentColor: '#F59E0B', backgroundColor: '#FEF2F2', surfaceColor: '#FFFFFF', textColor: '#111827', mutedTextColor: '#4B5563' },
+    'minimal': { mood: 'Minimal & Elegant', primaryColor: '#171717', secondaryColor: '#404040', accentColor: '#171717', backgroundColor: '#FAFAFA', surfaceColor: '#FFFFFF', textColor: '#171717', mutedTextColor: '#737373' },
+    'nature': { mood: 'Nature / Organic', primaryColor: '#14532D', secondaryColor: '#064E3B', accentColor: '#16A34A', backgroundColor: '#F0FDF4', surfaceColor: '#FFFFFF', textColor: '#064E3B', mutedTextColor: '#15803D' },
+    'tech': { mood: 'Tech / Futuristic', primaryColor: '#000000', secondaryColor: '#111827', accentColor: '#06B6D4', backgroundColor: '#030712', surfaceColor: '#111827', textColor: '#E2E8F0', mutedTextColor: '#94A3B8' },
+  };
+
+  const predefinedFonts = {
+    'modern': { fontFamily: 'Inter', headingFontFamily: 'Inter' },
+    'elegant': { fontFamily: 'Lora', headingFontFamily: 'Playfair Display' },
+    'geometric': { fontFamily: 'Nunito', headingFontFamily: 'Montserrat' },
+    'classic': { fontFamily: 'Georgia', headingFontFamily: 'Georgia' },
+  };
+
+  const updateTheme = (paletteKey: keyof typeof predefinedThemes) => {
+    setLocalData({ ...localData, theme: { ...theme, ...predefinedThemes[paletteKey] } });
+  };
+
+  const updateFonts = (fontKey: keyof typeof predefinedFonts) => {
+    setLocalData({ ...localData, theme: { ...theme, ...predefinedFonts[fontKey] } });
+  };
+
   const addSlide = () => {
     const newSlide = { layoutType: 'content-image', title: 'New Slide', subtitle: '', bullets: ['Point 1'], imagePrompt: 'abstract presentation background', imageUrl: 'https://image.pollinations.ai/prompt/abstract%20professional%20background?width=1200&height=675&nologo=true', speakerNotes: '' };
     setLocalData({ ...localData, slides: [...slides, newSlide] });
@@ -304,7 +328,31 @@ export default function PresentationRenderer({ data }: { data: any }) {
           <h3 className="font-bold text-sm" style={{ color: theme.textColor }}>{localData.title}</h3>
           <p className="text-xs text-slate-500">{slides.length} slides · {theme.mood}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 border-r border-slate-200 dark:border-slate-700 pr-3 mr-1">
+            <Palette className="w-3.5 h-3.5 text-slate-400" />
+            <select 
+              className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 outline-none"
+              onChange={(e) => updateTheme(e.target.value as keyof typeof predefinedThemes)}
+              defaultValue=""
+            >
+              <option value="" disabled>Change Theme...</option>
+              {Object.entries(predefinedThemes).map(([key, t]) => (
+                <option key={key} value={key}>{t.mood}</option>
+              ))}
+            </select>
+            <select 
+              className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 outline-none"
+              onChange={(e) => updateFonts(e.target.value as keyof typeof predefinedFonts)}
+              defaultValue=""
+            >
+              <option value="" disabled>Change Font...</option>
+              <option value="modern">Modern (Inter)</option>
+              <option value="elegant">Elegant (Lora/Playfair)</option>
+              <option value="geometric">Geometric (Nunito/Montserrat)</option>
+              <option value="classic">Classic (Georgia)</option>
+            </select>
+          </div>
           <Button variant="outline" size="sm" className="text-xs h-8" onClick={handleExportPptx} disabled={isExporting}>
             {isExporting ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
             {isExporting ? "Exporting..." : "Download PPTX"}
@@ -343,7 +391,16 @@ export default function PresentationRenderer({ data }: { data: any }) {
           <div className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 shrink-0 max-h-[250px] overflow-y-auto">
             <div className="flex items-center gap-3 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Slide {selectedSlide + 1}</span>
-              <span className="text-xs px-2 py-0.5 rounded-full capitalize" style={{ background: theme.accentColor + '20', color: theme.accentColor }}>{currentSlide.layoutType}</span>
+              <select 
+                value={currentSlide.layoutType || 'content-image'} 
+                onChange={(e) => updateSlide(selectedSlide, 'layoutType', e.target.value)}
+                className="text-xs px-2 py-0.5 rounded capitalize outline-none cursor-pointer border border-transparent hover:border-slate-300"
+                style={{ background: theme.accentColor + '15', color: theme.accentColor }}
+              >
+                {['hero', 'section', 'content-image', 'stats', 'timeline', 'comparison', 'process', 'quote', 'case-study', 'infographic', 'image-focus', 'roadmap', 'closing'].map(type => (
+                  <option key={type} value={type}>{type.replace('-', ' ')}</option>
+                ))}
+              </select>
               <div className="ml-auto flex gap-2">
                 <button onClick={() => regenerateImage(selectedSlide)} className="text-xs flex items-center gap-1 text-blue-600 hover:text-blue-800"><RefreshCw className="w-3 h-3" /> Regen Image</button>
                 <button onClick={() => deleteSlide(selectedSlide)} className="text-xs flex items-center gap-1 text-red-500 hover:text-red-700"><Trash2 className="w-3 h-3" /> Delete</button>
