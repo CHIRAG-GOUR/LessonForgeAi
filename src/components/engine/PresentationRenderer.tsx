@@ -9,7 +9,14 @@ import { Button } from "@/components/ui/button";
 function HeroSlide({ slide, theme }: { slide: any; theme: any }) {
   return (
     <div className="absolute inset-0 flex flex-col justify-center items-center text-center p-12" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}>
-      {slide.imageUrl && <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />}
+      {slide.isGeneratingImage ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm z-0">
+          <Loader2 className="w-12 h-12 text-white animate-spin mb-4" />
+          <p className="text-white font-bold tracking-widest uppercase text-sm">Generating Image...</p>
+        </div>
+      ) : slide.imageUrl ? (
+        <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />
+      ) : null}
       <div className="relative z-10">
         <h1 className="text-5xl md:text-6xl font-black text-white mb-4 drop-shadow-lg leading-tight" style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         {slide.subtitle && <p className="text-xl md:text-2xl text-white/80 font-light" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
@@ -45,8 +52,13 @@ function ContentImageSlide({ slide, theme, showDetailedMode }: { slide: any; the
           </div>
         ))}
       </div>
-      <div className={`w-1/2 ${isRight ? 'order-2' : 'order-1'} bg-slate-100 flex items-center justify-center`}>
-        {slide.imageUrl ? (
+      <div className={`w-1/2 ${isRight ? 'order-2' : 'order-1'} bg-slate-100 flex items-center justify-center relative`}>
+        {slide.isGeneratingImage ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200/80 z-10">
+            <Loader2 className="w-10 h-10 text-slate-500 animate-spin mb-3" />
+            <p className="text-slate-600 font-bold tracking-wide uppercase text-xs">Generating Image...</p>
+          </div>
+        ) : slide.imageUrl ? (
           <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full opacity-10" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}></div>
@@ -149,7 +161,12 @@ function QuoteSlide({ slide, theme }: { slide: any; theme: any }) {
 function ImageFocusSlide({ slide, theme }: { slide: any; theme: any }) {
   return (
     <div className="absolute inset-0" style={{ background: theme.primaryColor }}>
-      {slide.imageUrl ? (
+      {slide.isGeneratingImage ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm z-0">
+          <Loader2 className="w-12 h-12 text-white animate-spin mb-4" />
+          <p className="text-white font-bold tracking-widest uppercase text-sm">Generating Image...</p>
+        </div>
+      ) : slide.imageUrl ? (
         <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
       ) : (
         <div className="absolute inset-0 opacity-50" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}></div>
@@ -541,9 +558,6 @@ export default function PresentationRenderer({ data }: { data: any }) {
               <option value="geometric">Geometric (Nunito/Montserrat)</option>
               <option value="classic">Classic (Georgia)</option>
             </select>
-            
-            <div className="w-px h-4 bg-slate-300 dark:bg-slate-700 mx-1"></div>
-            
             <button
               onClick={() => setShowDetailedMode(!showDetailedMode)}
               className={`text-[10px] font-bold px-2.5 py-1 rounded transition-colors ${showDetailedMode ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-400' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 hover:bg-slate-200'}`}
@@ -551,9 +565,9 @@ export default function PresentationRenderer({ data }: { data: any }) {
               {showDetailedMode ? 'Detailed Mode' : 'Visual Mode'}
             </button>
           </div>
-          <Button variant="outline" size="sm" className="text-xs h-8" onClick={handleExportPptx} disabled={isExporting}>
-            {isExporting ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
-            {isExporting ? "Exporting..." : "Download PPTX"}
+          <Button variant="outline" size="sm" className="text-xs h-8" onClick={handleExportPptx} disabled={isExporting || slides.some((s: any) => s.isGeneratingImage)}>
+            {isExporting ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : slides.some((s: any) => s.isGeneratingImage) ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
+            {isExporting ? "Exporting..." : slides.some((s: any) => s.isGeneratingImage) ? "Generating Images..." : "Download PPTX"}
           </Button>
         </div>
       </div>
