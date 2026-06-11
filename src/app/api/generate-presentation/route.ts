@@ -223,23 +223,13 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
 
     const presentation = JSON.parse(response.text);
 
-    // Generate image URLs from prompts using Pollinations
+    // Set needsImage correctly based on layout, but leave imageUrl empty for client-side generation
     if (presentation.slides) {
-      const presentationSeed = Math.floor(Math.random() * 1000000); // Consistent seed per presentation
       for (const slide of presentation.slides) {
-        // Force images for these specific layout types regardless of what the AI says
         const imageLayouts = ['hero', 'content-image', 'image-focus', 'case-study'];
         const needsImage = imageLayouts.includes(slide.layoutType) || slide.needsImage;
-
-        if (needsImage) {
-          const fallbackPrompt = `High quality, ultra-realistic presentation slide background about ${topic || 'education'}`;
-          const promptText = slide.imagePrompt || slide.title || fallbackPrompt;
-          const prompt = encodeURIComponent(promptText.substring(0, 300));
-          // Use seed to keep images consistent and "cache" them, and use FLUX model for premium quality
-          slide.imageUrl = `https://image.pollinations.ai/prompt/${prompt}?width=1200&height=675&nologo=true&seed=${presentationSeed}&model=flux`;
-        } else {
-          slide.imageUrl = null;
-        }
+        slide.needsImage = needsImage;
+        slide.imageUrl = null;
       }
     }
 

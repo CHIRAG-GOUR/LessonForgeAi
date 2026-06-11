@@ -241,7 +241,56 @@ export default function PresentationRenderer({ data }: { data: any }) {
         }
       };
       
+      // Background task: Generate images for slides that need them
+      const generateImages = async () => {
+        let updatedSlides = [...data.slides];
+        
+        for (let i = 0; i < updatedSlides.length; i++) {
+          const slide = updatedSlides[i];
+          if (slide.needsImage && !slide.imageUrl && !slide.isGeneratingImage) {
+            try {
+              // Mark as generating so UI can show loader if needed
+              setLocalData((prev: any) => {
+                const newSlides = [...prev.slides];
+                newSlides[i] = { ...newSlides[i], isGeneratingImage: true };
+                return { ...prev, slides: newSlides };
+              });
+
+              const fallbackPrompt = `High quality presentation slide image about ${data.title || 'education'}`;
+              const promptText = slide.imagePrompt || slide.title || fallbackPrompt;
+
+              const response = await fetch('/api/generate-slide-image', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt: promptText })
+              });
+              
+              if (response.ok) {
+                const result = await response.json();
+                updatedSlides[i] = { 
+                  ...slide, 
+                  imageUrl: result.imageUrl,
+                  isGeneratingImage: false
+                };
+                
+                setLocalData((prev: any) => {
+                  const newSlides = [...prev.slides];
+                  newSlides[i] = updatedSlides[i];
+                  return { ...prev, slides: newSlides };
+                });
+              } else {
+                // If it fails, mark it so it doesn't loop
+                updatedSlides[i] = { ...slide, isGeneratingImage: false, imageUrl: 'failed' };
+              }
+            } catch (err) {
+              console.error("Failed to generate image for slide", i, err);
+            }
+          }
+        }
+      };
+
       enrichSlides();
+      generateImages();
     }
   }, [data]);
 
@@ -324,12 +373,24 @@ export default function PresentationRenderer({ data }: { data: any }) {
         }
 
         // Try adding image
-        if (slide.imageUrl) {
+        if (slide.imageUrl && !slide.imageUrl.includes('failed')) {
           try {
+            const isBase64 = slide.imageUrl.startsWith('data:');
+            const imgConfig: any = { x: 0, y: 0, w: '100%', h: '100%', sizing: { type: 'cover', w: 10, h: 5.63 } };
+            
+            if (isBase64) {
+              imgConfig.data = slide.imageUrl;
+            } else {
+              imgConfig.path = slide.imageUrl;
+            }
+
             if (['hero', 'image-focus'].includes(slide.layoutType)) {
-              s.addImage({ path: slide.imageUrl, x: 0, y: 0, w: '100%', h: '100%', sizing: { type: 'cover', w: 10, h: 5.63 } });
+              s.addImage(imgConfig);
             } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
-              s.addImage({ path: slide.imageUrl, x: '50%', y: 0, w: '50%', h: '100%', sizing: { type: 'cover', w: 5, h: 5.63 } });
+              imgConfig.x = '50%';
+              imgConfig.w = '50%';
+              imgConfig.sizing.w = 5;
+              s.addImage(imgConfig);
             }
           } catch (e) { /* image failed */ }
         }
