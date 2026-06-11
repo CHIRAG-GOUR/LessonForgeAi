@@ -8,6 +8,7 @@ import { getToolConfig } from '@/config/tools';
 import { ToolConfig } from '@/types/engine';
 import DynamicForm from '@/components/engine/DynamicForm';
 import OutputRenderer from '@/components/engine/OutputRenderer';
+import PresentationRenderer from '@/components/engine/PresentationRenderer';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { saveGeneration, getGeneration } from '@/lib/firebase/firestore';
 import { db } from '@/lib/firebase/config';
@@ -46,6 +47,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
 
   if (!tool) return null;
 
+  const isPresentationTool = tool.id === 'presentation-generator';
+
   const handleSubmit = async (data: any) => {
     setIsLoading(true);
     setOutput(null);
@@ -73,16 +76,16 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         }
       }
 
-      const response = await fetch('/api/generate', {
+      // Route presentation-generator to premium API
+      const apiUrl = isPresentationTool ? '/api/generate-presentation' : '/api/generate';
+      const apiBody = isPresentationTool
+        ? { topic: data.topic, gradeLevel: data.gradeLevel, numberOfSlides: data.numberOfSlides, additionalCriteria: data.additionalCriteria }
+        : { toolId: tool.id, inputs: data, preContext, teacherName, classesTaught };
+
+      const response = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          toolId: tool.id,
-          inputs: data,
-          preContext,
-          teacherName,
-          classesTaught
-        })
+        body: JSON.stringify(apiBody)
       });
       
       const result = await response.json();
@@ -266,10 +269,15 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
             <div className="animate-pulse flex flex-col items-center">
               <div className="w-12 h-12 border-4 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
               <p className="mt-4 text-purple-600 font-bold tracking-wide uppercase text-sm">
-                {isRefining ? 'Refining your content...' : 'Forging your content...'}
+                {isRefining ? 'Refining your content...' : isPresentationTool ? 'Designing your presentation...' : 'Forging your content...'}
               </p>
+              {isPresentationTool && isLoading && (
+                <p className="mt-2 text-slate-400 text-xs max-w-xs text-center">Researching topic, generating visuals, and designing slides...</p>
+              )}
             </div>
           </div>
+        ) : isPresentationTool && output ? (
+          <PresentationRenderer data={output} />
         ) : (
           <OutputRenderer data={output} />
         )}
