@@ -42,8 +42,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     if (historyId) {
       getGeneration(historyId).then((doc) => {
         if (doc) {
-           setOutput(doc.output);
-           setGenerationId(doc.id || historyId);
+          setOutput(doc.output);
+          setGenerationId(doc.id || historyId);
         }
       });
     }
@@ -91,7 +91,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(apiBody)
       });
-      
+
       if (!response.ok) {
         // If it's a 504 Gateway Timeout or an HTML error page from Vercel
         const contentType = response.headers.get("content-type");
@@ -102,9 +102,9 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
           throw new Error(`Server timeout or error: ${response.statusText}. Please try simplifying your prompt or reducing slide count.`);
         }
       }
-      
+
       const result = await response.json();
-      
+
       setOutput(result.output);
 
       // Save to Firestore if user is authenticated and not mock admin
@@ -125,8 +125,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
           console.error("Failed to save generation to history:", e);
         }
       } else {
-         // Save to localStorage for unauthenticated / mock admins too
-         localStorage.setItem(`latest_gen_${tool.id}`, JSON.stringify({ output: result.output }));
+        // Save to localStorage for unauthenticated / mock admins too
+        localStorage.setItem(`latest_gen_${tool.id}`, JSON.stringify({ output: result.output }));
       }
     } catch (error) {
       console.error(error);
@@ -153,7 +153,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
 
   const handleRefine = async () => {
     if (!refinementPrompt.trim() || !output) return;
-    
+
     setIsRefining(true);
     try {
       let preContext = "";
@@ -191,7 +191,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
           classesTaught
         })
       });
-      
+
       if (!response.ok) {
         const contentType = response.headers.get("content-type");
         if (contentType && contentType.includes("application/json")) {
@@ -201,12 +201,12 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
           throw new Error(`Server timeout or error: ${response.statusText}`);
         }
       }
-      
+
       const result = await response.json();
-      
+
       setOutput(result.output);
       setRefinementPrompt(""); // Clear the input after success
-      
+
       if (user && user.uid !== 'hardcoded-admin') {
         await saveGeneration({
           userId: user.uid,
@@ -245,23 +245,23 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
                 <span className="text-slate-400 group-open:rotate-180 transition-transform duration-200">▼</span>
               </summary>
               <div className="aspect-video w-full bg-slate-900 relative border-t border-slate-200 dark:border-slate-800">
-                <iframe 
-                  width="100%" 
-                  height="100%" 
-                  src="" 
-                  title="Explainer Video" 
-                  frameBorder="0" 
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                <iframe
+                  width="100%"
+                  height="100%"
+                  src=""
+                  title="Explainer Video"
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen>
                 </iframe>
               </div>
             </details>
           </div>
 
-          <DynamicForm 
-            tool={tool} 
-            onSubmit={handleSubmit} 
-            isLoading={isLoading} 
+          <DynamicForm
+            tool={tool}
+            onSubmit={handleSubmit}
+            isLoading={isLoading}
           />
         </div>
 
@@ -270,15 +270,15 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
           <div className="border-t border-slate-200 dark:border-slate-800 p-4 bg-slate-50 dark:bg-slate-950 shrink-0">
             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Continue the conversation...</p>
             <div className="flex gap-2">
-              <input 
-                type="text" 
+              <input
+                type="text"
                 value={refinementPrompt}
                 onChange={(e) => setRefinementPrompt(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleRefine(); }}
                 placeholder="e.g. Add 3 more questions, make it simpler..."
                 className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1877F2]/50"
               />
-              <button 
+              <button
                 onClick={handleRefine}
                 disabled={isRefining || !refinementPrompt.trim()}
                 className="bg-[#1877F2] text-white rounded-lg px-3 py-2 flex items-center justify-center hover:bg-[#166FE5] disabled:opacity-50 transition-colors"
