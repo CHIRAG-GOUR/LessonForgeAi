@@ -499,7 +499,7 @@ export const toolsConfig: ToolConfig[] = [
     ],
     systemPrompt: `You are an expert editor and proofreader. Your task is to proofread the provided text, correcting any grammar, spelling, and punctuation errors while enhancing clarity and flow.
     Maintain the original tone and intent of the author.
-    CRITICAL INSTRUCTION: For EVERY single word or phrase that you change, add, or correct, you MUST wrap it in an HTML span tag exactly like this: <span class="proofread-correction">corrected text</span>. Do not wrap unchanged text.
+    CRITICAL INSTRUCTION: You MUST wrap EVERY SINGLE word or phrase that you change, add, or correct in an HTML span tag EXACTLY like this: <span class="proofread-correction">corrected text</span>. This is an absolute requirement. If you change a word, it MUST be wrapped. Do not wrap unchanged text.
     Begin your response with the phrase "I made the following changes:" followed by the fully proofread text. Use paragraphs appropriately to maintain structure. Provide a highly polished, professional output.
     Output strictly in the requested JSON schema.`,
     outputSchema: {
