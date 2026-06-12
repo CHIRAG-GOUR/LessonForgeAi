@@ -143,8 +143,30 @@ export const toolsConfig: ToolConfig[] = [
           { label: 'Hard', value: 'hard' }
         ]
       },
-      { id: 'numQuestions', label: 'Number of Questions', type: 'number', placeholder: '12', required: true },
-      { id: 'questionTypes', label: 'Question Types', type: 'text', placeholder: 'e.g. 10 Multiple choice questions and 2 short essay questions.' },
+      { 
+        id: 'numQuestions', 
+        label: 'Number of Questions (Max 15)', 
+        type: 'select', 
+        required: true,
+        options: [
+          { label: '5 Questions', value: '5' },
+          { label: '10 Questions', value: '10' },
+          { label: '15 Questions', value: '15' }
+        ]
+      },
+      { 
+        id: 'questionTypes', 
+        label: 'Question Types (Select one or more)', 
+        type: 'multiselect', 
+        required: true,
+        options: [
+          { label: 'Multiple Choice (MCQs)', value: 'Multiple Choice' },
+          { label: 'Short Answer Type', value: 'Short Answer' },
+          { label: 'Long Answer / Essay', value: 'Long Answer' },
+          { label: 'Fill in the blanks', value: 'Fill in the blanks' },
+          { label: 'True / False', value: 'True/False' }
+        ]
+      },
       { id: 'fileContext', label: 'Upload Material (PDF, Image, Excel)', type: 'file', description: 'Upload a file to base the assessment on.' },
       { id: 'linkContext', label: 'Source Material Link', type: 'text', description: 'Paste a Google Drive, OneDrive, or website link.' }
     ],

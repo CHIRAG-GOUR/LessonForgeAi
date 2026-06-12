@@ -181,6 +181,20 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                   ))}
                 </select>
+              ) : input.type === 'multiselect' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 bg-slate-50 dark:bg-slate-900/50 p-3 rounded-lg border border-slate-200 dark:border-slate-800">
+                  {input.options?.map(opt => (
+                    <label key={opt.value} className="flex items-center space-x-3 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 p-2 rounded-md transition-colors">
+                      <input 
+                        type="checkbox" 
+                        value={opt.value}
+                        {...register(input.id, { required: input.required })}
+                        className="w-4 h-4 rounded border-slate-300 text-[#1877F2] focus:ring-[#1877F2] dark:border-slate-600 dark:bg-slate-700"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
               ) : input.type === 'file' ? (
                 <Input 
                   id={input.id}
