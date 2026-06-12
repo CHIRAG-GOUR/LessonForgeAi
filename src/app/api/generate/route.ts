@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
     Use a warm, professional, and encouraging tone suitable for master teachers.
     Strictly adhere to the following task instructions:\n\n`;
 
-    const response = await gemini.models.generateContent({
+    const stream = await gemini.models.generateContentStream({
       model: 'gemini-2.5-flash',
       contents: [
         { role: 'user', parts: [{ text: userPrompt }] }
@@ -110,13 +110,29 @@ export async function POST(req: NextRequest) {
       }
     });
 
-    if (!response.text) {
-      throw new Error('No text returned from Gemini');
-    }
+    const encoder = new TextEncoder();
+    const readable = new ReadableStream({
+      async start(controller) {
+        try {
+          controller.enqueue(encoder.encode('{"output":'));
+          for await (const chunk of stream) {
+            if (chunk.text) {
+              controller.enqueue(encoder.encode(chunk.text));
+            }
+          }
+          controller.enqueue(encoder.encode('}'));
+          controller.close();
+        } catch (error) {
+          controller.error(error);
+        }
+      }
+    });
 
-    const jsonOutput = JSON.parse(response.text);
-
-    return NextResponse.json({ output: jsonOutput }, { status: 200 });
+    return new Response(readable, {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
 
   } catch (error: any) {
     console.error('Generation Error:', error);

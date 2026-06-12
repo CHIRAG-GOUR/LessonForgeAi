@@ -205,7 +205,7 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
       required: ["title", "subtitle", "theme", "slides", "qualityScore"]
     };
 
-    const response = await gemini.models.generateContent({
+    const stream = await gemini.models.generateContentStream({
       model: 'gemini-2.5-flash',
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
       config: {
@@ -217,23 +217,29 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
       }
     });
 
-    if (!response.text) {
-      throw new Error('No response from Gemini');
-    }
-
-    const presentation = JSON.parse(response.text);
-
-    // Set needsImage correctly based on layout, but leave imageUrl empty for client-side generation
-    if (presentation.slides) {
-      for (const slide of presentation.slides) {
-        const imageLayouts = ['hero', 'content-image', 'image-focus', 'case-study'];
-        const needsImage = imageLayouts.includes(slide.layoutType) || slide.needsImage;
-        slide.needsImage = needsImage;
-        slide.imageUrl = null;
+    const encoder = new TextEncoder();
+    const readable = new ReadableStream({
+      async start(controller) {
+        try {
+          controller.enqueue(encoder.encode('{"output":'));
+          for await (const chunk of stream) {
+            if (chunk.text) {
+              controller.enqueue(encoder.encode(chunk.text));
+            }
+          }
+          controller.enqueue(encoder.encode('}'));
+          controller.close();
+        } catch (error) {
+          controller.error(error);
+        }
       }
-    }
+    });
 
-    return NextResponse.json({ output: presentation }, { status: 200 });
+    return new Response(readable, {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
 
   } catch (error: any) {
     console.error('Presentation Generation Error:', error);
