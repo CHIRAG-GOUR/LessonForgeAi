@@ -27,7 +27,7 @@ async function fetchAndScrapeUrl(url: string): Promise<string> {
   }
 }
 
-export const maxDuration = 60;
+export const runtime = 'edge';
 
 export async function POST(req: NextRequest) {
   try {
