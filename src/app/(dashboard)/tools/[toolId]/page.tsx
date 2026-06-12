@@ -145,7 +145,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
           console.error("Failed to save failed generation to history:", e);
         }
       }
-      alert('Generation failed. Please try again.');
+      alert(error instanceof Error ? error.message : 'Generation failed. Please try again.');
     } finally {
       setIsLoading(false);
     }

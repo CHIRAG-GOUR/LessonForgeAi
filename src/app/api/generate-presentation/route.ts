@@ -216,14 +216,30 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
         responseSchema: outputSchema,
         temperature: 0.7,
         topP: 0.9,
+        maxOutputTokens: 65536,
       }
     });
 
-    if (!response.text) {
+    const finishReason = response.candidates?.[0]?.finishReason;
+    const rawText = response.text || '';
+
+    if (!rawText) {
       throw new Error('No response from Gemini');
     }
 
-    const presentation = JSON.parse(response.text);
+    let presentation;
+
+    if (finishReason === 'MAX_TOKENS') {
+      console.warn('Presentation hit MAX_TOKENS — attempting JSON repair on', rawText.length, 'chars');
+      presentation = attemptJsonRepair(rawText);
+      if (!presentation) {
+        return NextResponse.json({
+          error: 'The presentation was too large and got cut off. Please reduce the number of slides and try again.'
+        }, { status: 422 });
+      }
+    } else {
+      presentation = JSON.parse(rawText);
+    }
 
     // Set needsImage correctly based on layout, but leave imageUrl empty for client-side generation
     if (presentation.slides) {
@@ -240,9 +256,62 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
   } catch (error: any) {
     console.error('Presentation Generation Error:', error);
     const errorMessage = error.message || '';
+
+    if (errorMessage.includes('Unterminated string') || errorMessage.includes('Unexpected end of JSON') || errorMessage.includes('in JSON at position')) {
+      return NextResponse.json({
+        error: 'The presentation content was too long and got cut off. Please reduce the number of slides or simplify your request.'
+      }, { status: 422 });
+    }
+
     if (errorMessage.includes('RESOURCE_EXHAUSTED')) {
       return NextResponse.json({ error: 'API credits depleted. Please check your Gemini API key billing.' }, { status: 429 });
     }
     return NextResponse.json({ error: errorMessage || 'Failed to generate presentation' }, { status: 500 });
+  }
+}
+
+/**
+ * Attempt to repair truncated JSON by closing open strings, arrays, and objects.
+ */
+function attemptJsonRepair(raw: string): any | null {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    // continue to repair
+  }
+
+  try {
+    let text = raw.trim();
+
+    let inString = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '\\' && inString) { i++; continue; }
+      if (ch === '"') { inString = !inString; }
+    }
+
+    if (inString) text += '"';
+    text = text.replace(/,\s*$/, '');
+
+    let openBraces = 0;
+    let openBrackets = 0;
+    let inStr = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '\\' && inStr) { i++; continue; }
+      if (ch === '"') { inStr = !inStr; continue; }
+      if (inStr) continue;
+      if (ch === '{') openBraces++;
+      if (ch === '}') openBraces--;
+      if (ch === '[') openBrackets++;
+      if (ch === ']') openBrackets--;
+    }
+
+    for (let i = 0; i < openBrackets; i++) text += ']';
+    for (let i = 0; i < openBraces; i++) text += '}';
+
+    return JSON.parse(text);
+  } catch {
+    return null;
   }
 }
