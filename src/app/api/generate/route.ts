@@ -102,25 +102,29 @@ export async function POST(req: NextRequest) {
     // Use 2.5-pro for assessment studio to get better context window and reasoning
     const modelName = ['assessment-studio', 'text-proofreader'].includes(toolId) ? 'gemini-2.5-pro' : 'gemini-2.5-flash';
 
-    const stream = await gemini.models.generateContentStream({
-      model: modelName,
-      contents: [
-        { role: 'user', parts: [{ text: userPrompt }] }
-      ],
-      config: {
-        systemInstruction: globalPersona + tool.systemPrompt,
-        responseMimeType: 'application/json',
-        responseSchema: tool.outputSchema,
-        temperature: 0.2,
-        topP: 0.8,
-        maxOutputTokens: 65536,
-      }
-    });
-
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
+        // Enqueue whitespace immediately to prevent Vercel's 25s initial response timeout.
+        // Whitespace before a JSON object is perfectly valid JSON.
+        controller.enqueue(encoder.encode("  \n"));
+
         try {
+          const stream = await gemini.models.generateContentStream({
+            model: modelName,
+            contents: [
+              { role: 'user', parts: [{ text: userPrompt }] }
+            ],
+            config: {
+              systemInstruction: globalPersona + tool.systemPrompt,
+              responseMimeType: 'application/json',
+              responseSchema: tool.outputSchema,
+              temperature: 0.2,
+              topP: 0.8,
+              maxOutputTokens: 65536,
+            }
+          });
+
           for await (const chunk of stream) {
             if (chunk.text) {
               controller.enqueue(encoder.encode(chunk.text));
@@ -128,6 +132,7 @@ export async function POST(req: NextRequest) {
           }
           controller.close();
         } catch (error) {
+          console.error("Streaming error:", error);
           controller.error(error);
         }
       }
