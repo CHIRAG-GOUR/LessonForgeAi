@@ -51,7 +51,7 @@ LAYOUT TYPES YOU MUST MIX DYNAMICALLY (choose the best for each slide's content)
 
 You MUST output valid JSON matching the schema exactly.`;
 
-export const runtime = 'edge';
+export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
@@ -207,7 +207,7 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
       required: ["title", "subtitle", "theme", "slides", "qualityScore"]
     };
 
-    const stream = await gemini.models.generateContentStream({
+    const response = await gemini.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
       config: {
@@ -219,29 +219,23 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
       }
     });
 
-    const encoder = new TextEncoder();
-    const readable = new ReadableStream({
-      async start(controller) {
-        try {
-          controller.enqueue(encoder.encode('{"output":'));
-          for await (const chunk of stream) {
-            if (chunk.text) {
-              controller.enqueue(encoder.encode(chunk.text));
-            }
-          }
-          controller.enqueue(encoder.encode('}'));
-          controller.close();
-        } catch (error) {
-          controller.error(error);
-        }
-      }
-    });
+    if (!response.text) {
+      throw new Error('No response from Gemini');
+    }
 
-    return new Response(readable, {
-      headers: {
-        'Content-Type': 'application/json'
+    const presentation = JSON.parse(response.text);
+
+    // Set needsImage correctly based on layout, but leave imageUrl empty for client-side generation
+    if (presentation.slides) {
+      for (const slide of presentation.slides) {
+        const imageLayouts = ['hero', 'content-image', 'image-focus', 'case-study'];
+        const needsImage = imageLayouts.includes(slide.layoutType) || slide.needsImage;
+        slide.needsImage = needsImage;
+        slide.imageUrl = null;
       }
-    });
+    }
+
+    return NextResponse.json({ output: presentation }, { status: 200 });
 
   } catch (error: any) {
     console.error('Presentation Generation Error:', error);

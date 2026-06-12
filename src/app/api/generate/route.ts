@@ -27,7 +27,7 @@ async function fetchAndScrapeUrl(url: string): Promise<string> {
   }
 }
 
-export const runtime = 'edge';
+export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
     Use a warm, professional, and encouraging tone.
     Strictly adhere to the following task instructions:\n\n`;
 
-    const stream = await gemini.models.generateContentStream({
+    const response = await gemini.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: [
         { role: 'user', parts: [{ text: userPrompt }] }
@@ -110,29 +110,13 @@ export async function POST(req: NextRequest) {
       }
     });
 
-    const encoder = new TextEncoder();
-    const readable = new ReadableStream({
-      async start(controller) {
-        try {
-          controller.enqueue(encoder.encode('{"output":'));
-          for await (const chunk of stream) {
-            if (chunk.text) {
-              controller.enqueue(encoder.encode(chunk.text));
-            }
-          }
-          controller.enqueue(encoder.encode('}'));
-          controller.close();
-        } catch (error) {
-          controller.error(error);
-        }
-      }
-    });
+    if (!response.text) {
+      throw new Error('No text returned from Gemini');
+    }
 
-    return new Response(readable, {
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    });
+    const jsonOutput = JSON.parse(response.text);
+
+    return NextResponse.json({ output: jsonOutput }, { status: 200 });
 
   } catch (error: any) {
     console.error('Generation Error:', error);
