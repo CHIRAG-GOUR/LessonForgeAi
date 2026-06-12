@@ -27,7 +27,7 @@ async function fetchAndScrapeUrl(url: string): Promise<string> {
   }
 }
 
-export const maxDuration = 60; // Allow up to 60 seconds for long generation on Vercel
+export const runtime = 'edge';
 
 export async function POST(req: NextRequest) {
   try {
@@ -89,11 +89,11 @@ export async function POST(req: NextRequest) {
       // For this MVP, if they pass text content of file, it goes in inputs. 
     }
 
-    const globalPersona = `You are an elite educational AI curriculum architect, modeled after the world's best instructional designers. Your primary directive is to produce content of the highest academic rigor, profound accuracy, and immaculate formatting. 
-    You must provide DEEP, EXHAUSTIVE, and COMPREHENSIVE details for every single section. Do not use superficial bullet points or brief summaries. Elaborate on every point with practical examples, clear methodologies, and rich supporting contexts. The output must rival the quality of a master's degree educational thesis in its depth and utility for teachers.
+    const globalPersona = `You are an elite educational AI curriculum architect. Your primary directive is to produce content of the highest academic rigor, profound accuracy, and immaculate formatting. 
+    Provide comprehensive details for every section, but be concise and direct. Do not write excessively long paragraphs; use structured, highly informative bullet points where appropriate. Your output must be highly actionable and profoundly detailed, but avoid unnecessary fluff so the JSON response does not exceed token limits.
     You are fully equipped to support proper Indian Schools as well (including CBSE and ICSE/IBSE Boards). Ensure content is appropriately aligned to the requested board or region.
-    Never hallucinate facts. Ensure zero fluff. If creating assessments, ALWAYS provide questions before options, and strictly include correct option numbers in the answer key. If creating rubrics, unit plans, or PBLs, ensure every section is highly actionable and profoundly detailed. 
-    Use a warm, professional, and encouraging tone suitable for master teachers.
+    Never hallucinate facts. If creating assessments, ALWAYS provide questions before options, and strictly include correct option numbers in the answer key.
+    Use a warm, professional, and encouraging tone.
     Strictly adhere to the following task instructions:\n\n`;
 
     const stream = await gemini.models.generateContentStream({

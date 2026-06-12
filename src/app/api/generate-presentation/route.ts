@@ -51,6 +51,8 @@ LAYOUT TYPES YOU MUST MIX DYNAMICALLY (choose the best for each slide's content)
 
 You MUST output valid JSON matching the schema exactly.`;
 
+export const runtime = 'edge';
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
