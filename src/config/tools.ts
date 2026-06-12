@@ -167,26 +167,37 @@ export const toolsConfig: ToolConfig[] = [
           { label: 'True / False', value: 'True/False' }
         ]
       },
+      { id: 'customQuestionTypes', label: 'Custom Question Types (Optional)', type: 'text', placeholder: 'e.g. Diagram labeling, Code tracing, Matching' },
       { id: 'fileContext', label: 'Upload Material (PDF, Image, Excel)', type: 'file', description: 'Upload a file to base the assessment on.' },
       { id: 'linkContext', label: 'Source Material Link', type: 'text', description: 'Paste a Google Drive, OneDrive, or website link.' }
     ],
     systemPrompt: `You are an expert assessment creator. Generate an assessment (worksheet/quiz/practice paper) matching the requested difficulty and topic. If source material is provided, ensure questions directly assess the content of that material.
-    CRITICAL: For multiple choice questions, the "questionText" must ALWAYS be generated before the "options" array in your JSON output. 
+    CRITICAL INSTRUCTION: You MUST group all questions by their Question Type under separate section headings (e.g. "Section A: Multiple Choice Questions", "Section B: Short Answer Type"). Do not mix question types.
+    CRITICAL INSTRUCTION: The Answer Key MUST also be grouped by these exact same sections.
+    CRITICAL INSTRUCTION: For multiple choice questions, the "questionText" must ALWAYS be generated before the "options" array in your JSON output. 
     In the "answerKey", you MUST include the "correctOptionNumber" (e.g. 1, 2, 3, or 4) along with the text answer. Provide an accurate answer key.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
         title: { type: Type.STRING },
         instructions: { type: Type.STRING },
-        questions: {
+        sections: {
           type: Type.ARRAY,
           items: {
             type: Type.OBJECT,
             properties: {
-              number: { type: Type.INTEGER },
-              type: { type: Type.STRING },
-              questionText: { type: Type.STRING, description: 'The question text. MUST appear before options.' },
-              options: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'For multiple choice only. MUST appear after questionText.' }
+              sectionTitle: { type: Type.STRING, description: 'e.g. Section A: Multiple Choice Questions' },
+              questions: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    number: { type: Type.INTEGER },
+                    questionText: { type: Type.STRING, description: 'The question text. MUST appear before options.' },
+                    options: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'For multiple choice only. MUST appear after questionText.' }
+                  }
+                }
+              }
             }
           }
         },
@@ -195,16 +206,24 @@ export const toolsConfig: ToolConfig[] = [
           items: {
             type: Type.OBJECT,
             properties: {
-              number: { type: Type.INTEGER },
-              question: { type: Type.STRING },
-              correctOptionNumber: { type: Type.INTEGER, description: 'The 1-based index of the correct option (e.g., 1, 2, 3, or 4)' },
-              answer: { type: Type.STRING, description: 'The text of the correct answer' },
-              howToSolve: { type: Type.STRING, description: 'Explanation or steps to solve' }
+              sectionTitle: { type: Type.STRING, description: 'e.g. Answer Key - Section A' },
+              answers: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    number: { type: Type.INTEGER },
+                    correctOptionNumber: { type: Type.INTEGER, description: 'The 1-based index of the correct option (e.g., 1, 2, 3, or 4)' },
+                    answer: { type: Type.STRING, description: 'The text of the correct answer' },
+                    howToSolve: { type: Type.STRING, description: 'Explanation or steps to solve' }
+                  }
+                }
+              }
             }
           }
         }
       },
-      required: ['title', 'instructions', 'questions', 'answerKey']
+      required: ['title', 'instructions', 'sections', 'answerKey']
     } as Schema
   },
   {
