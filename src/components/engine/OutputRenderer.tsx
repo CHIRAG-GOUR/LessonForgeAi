@@ -73,6 +73,7 @@ const EXPORT_STYLES = `
   th { background: #f0f0f0; font-weight: 600; }
   img { max-width: 100%; display: block; margin: 10px auto; }
   .img-insert-btn, .add-block-bar, [data-no-export] { display: none !important; }
+  .proofread-correction { color: #1a1a1a !important; font-weight: inherit !important; }
 `;
 
 // ---- The OutputRenderer Component ----
