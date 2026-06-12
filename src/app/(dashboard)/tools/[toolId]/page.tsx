@@ -93,19 +93,54 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       });
 
       if (!response.ok) {
-        // If it's a 504 Gateway Timeout or an HTML error page from Vercel
         const contentType = response.headers.get("content-type");
         if (contentType && contentType.includes("application/json")) {
           const errorResult = await response.json();
           throw new Error(errorResult.error || 'Generation failed');
         } else {
-          throw new Error(`Server timeout or error: ${response.statusText}. Please try simplifying your prompt or reducing slide count.`);
+          throw new Error(`Server timeout or error: ${response.statusText}. Please try simplifying your prompt or reducing the number of questions.`);
         }
       }
 
-      const result = await response.json();
+      let parsedOutput: any;
 
-      setOutput(result.output);
+      if (isPresentationTool) {
+        // Presentation API returns standard JSON
+        const result = await response.json();
+        parsedOutput = result.output;
+      } else {
+        // General generate API streams raw JSON text — read all chunks then parse
+        const reader = response.body?.getReader();
+        if (!reader) throw new Error('No response body');
+        
+        const decoder = new TextDecoder();
+        let fullText = '';
+        
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          fullText += decoder.decode(value, { stream: true });
+        }
+        // Final flush
+        fullText += decoder.decode();
+        
+        if (!fullText.trim()) {
+          throw new Error('The AI returned an empty response. Please try again.');
+        }
+        
+        try {
+          parsedOutput = JSON.parse(fullText);
+        } catch (parseErr) {
+          console.error('JSON parse failed on', fullText.length, 'chars. Attempting repair...');
+          // Attempt to repair truncated JSON
+          parsedOutput = attemptJsonRepair(fullText);
+          if (!parsedOutput) {
+            throw new Error('The AI generated content that was too long and got cut off. Please reduce the number of questions or simplify your request.');
+          }
+        }
+      }
+
+      setOutput(parsedOutput);
 
       // Save to Firestore if user is authenticated and not mock admin
       if (user && user.uid !== 'hardcoded-admin') {
@@ -115,18 +150,16 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
             toolId: tool.id,
             toolName: tool.name,
             inputs: data,
-            output: result.output,
+            output: parsedOutput,
             status: 'completed',
           });
           setGenerationId(genId);
-          // Also save to localStorage as a cache/backup
-          localStorage.setItem(`latest_gen_${tool.id}`, JSON.stringify({ id: genId, output: result.output }));
+          localStorage.setItem(`latest_gen_${tool.id}`, JSON.stringify({ id: genId, output: parsedOutput }));
         } catch (e) {
           console.error("Failed to save generation to history:", e);
         }
       } else {
-        // Save to localStorage for unauthenticated / mock admins too
-        localStorage.setItem(`latest_gen_${tool.id}`, JSON.stringify({ output: result.output }));
+        localStorage.setItem(`latest_gen_${tool.id}`, JSON.stringify({ output: parsedOutput }));
       }
     } catch (error) {
       console.error(error);
@@ -202,9 +235,29 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         }
       }
 
-      const result = await response.json();
+      // Read streamed response
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error('No response body');
+      const decoder = new TextDecoder();
+      let fullText = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        fullText += decoder.decode(value, { stream: true });
+      }
+      fullText += decoder.decode();
 
-      setOutput(result.output);
+      let parsedOutput: any;
+      try {
+        parsedOutput = JSON.parse(fullText);
+      } catch {
+        parsedOutput = attemptJsonRepair(fullText);
+        if (!parsedOutput) {
+          throw new Error('Refinement output was cut off. Please try a simpler refinement request.');
+        }
+      }
+
+      setOutput(parsedOutput);
       setRefinementPrompt(""); // Clear the input after success
 
       if (user && user.uid !== 'hardcoded-admin') {
@@ -213,17 +266,50 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
           toolId: tool.id,
           toolName: tool.name,
           inputs: lastInputs,
-          output: result.output,
+          output: parsedOutput,
           status: 'completed',
         });
       }
     } catch (error) {
       console.error(error);
-      alert('Refinement failed. Please try again.');
+      alert(error instanceof Error ? error.message : 'Refinement failed. Please try again.');
     } finally {
       setIsRefining(false);
     }
   };
+
+  // Utility: attempt to repair truncated JSON from streaming output
+  function attemptJsonRepair(raw: string): any | null {
+    try { return JSON.parse(raw); } catch { /* continue */ }
+    try {
+      let text = raw.trim();
+      // Close open string
+      let inString = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '\\' && inString) { i++; continue; }
+        if (ch === '"') inString = !inString;
+      }
+      if (inString) text += '"';
+      // Remove trailing comma
+      text = text.replace(/,\s*$/, '');
+      // Close open brackets/braces
+      let braces = 0, brackets = 0, inStr = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '\\' && inStr) { i++; continue; }
+        if (ch === '"') { inStr = !inStr; continue; }
+        if (inStr) continue;
+        if (ch === '{') braces++;
+        if (ch === '}') braces--;
+        if (ch === '[') brackets++;
+        if (ch === ']') brackets--;
+      }
+      for (let i = 0; i < brackets; i++) text += ']';
+      for (let i = 0; i < braces; i++) text += '}';
+      return JSON.parse(text);
+    } catch { return null; }
+  }
 
   return (
     <div className="flex flex-col md:flex-row h-full">

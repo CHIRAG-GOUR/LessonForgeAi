@@ -21,7 +21,7 @@ async function fetchAndScrapeUrl(url: string): Promise<string> {
       .replace(/<[^>]+>/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-    return cleanText.substring(0, 15000); // Send up to 15,000 characters of scraped text per link
+    return cleanText.substring(0, 15000);
   } catch (error) {
     return `[Failed to scrape link: ${url}]`;
   }
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     if (inputs) {
       userPrompt += 'User Inputs:\n';
       for (const [key, value] of Object.entries(inputs)) {
-        const fieldConfig = tool.inputs.find(i => i.id === key);
+        const fieldConfig = tool.inputs.find((i: any) => i.id === key);
         const label = fieldConfig ? fieldConfig.label : key;
         userPrompt += `- ${label}: ${value}\n`;
       }
@@ -74,7 +74,6 @@ export async function POST(req: NextRequest) {
     let scrapedContext = '';
     if (urls.length > 0) {
       scrapedContext += '\n\n--- LIVE WEB SCRAPED CONTEXT FROM PROVIDED LINKS ---\n';
-      // Limit to top 3 unique URLs to ensure we don't timeout the request
       const uniqueUrls = [...new Set(urls)].slice(0, 3);
       for (const url of uniqueUrls) {
         scrapedContext += `\nData extracted from [${url}]:\n`;
@@ -85,19 +84,22 @@ export async function POST(req: NextRequest) {
 
     if (fileUrls && fileUrls.length > 0) {
       userPrompt += '\nAnalyze the provided files for context.\n';
-      // Note: In production, we would use Gemini File API or fetch the files and pass as inlineData.
-      // For this MVP, if they pass text content of file, it goes in inputs. 
     }
 
     const globalPersona = `You are an elite educational AI curriculum architect. Your primary directive is to produce content of the highest academic rigor, profound accuracy, and immaculate formatting. 
-    Provide comprehensive details for every section, but be concise and direct. Do not write excessively long paragraphs; use structured, highly informative bullet points where appropriate. Your output must be highly actionable and profoundly detailed, but avoid unnecessary fluff so the JSON response does not exceed token limits.
+    Provide comprehensive details for every section, but be concise and direct. Do not write excessively long paragraphs; use structured, highly informative bullet points where appropriate.
     You are fully equipped to support proper Indian Schools as well (including CBSE and ICSE/IBSE Boards). Ensure content is appropriately aligned to the requested board or region.
     Never hallucinate facts. If creating assessments, ALWAYS provide questions before options, and strictly include correct option numbers in the answer key.
     Use a warm, professional, and encouraging tone.
     Keep howToSolve explanations concise (1-2 sentences max). Keep open-ended guidance brief.
     Strictly adhere to the following task instructions:\n\n`;
 
-    const response = await gemini.models.generateContent({
+    // ---- STREAMING ARCHITECTURE ----
+    // Use generateContentStream to keep the HTTP connection alive.
+    // Gemini sends JSON text in chunks. We forward those raw chunks to the client.
+    // The CLIENT is responsible for collecting all chunks and parsing the final JSON.
+    // This prevents Vercel's 60-second 504 timeout.
+    const stream = await gemini.models.generateContentStream({
       model: 'gemini-2.5-flash',
       contents: [
         { role: 'user', parts: [{ text: userPrompt }] }
@@ -112,43 +114,35 @@ export async function POST(req: NextRequest) {
       }
     });
 
-    // Check if the response was truncated due to hitting token limits
-    const finishReason = response.candidates?.[0]?.finishReason;
-    const rawText = response.text || '';
-
-    if (!rawText) {
-      throw new Error('No text returned from Gemini');
-    }
-
-    if (finishReason === 'MAX_TOKENS') {
-      // The JSON was truncated — attempt repair
-      console.warn('Gemini hit MAX_TOKENS — attempting JSON repair on', rawText.length, 'chars');
-      const repaired = attemptJsonRepair(rawText);
-      if (repaired) {
-        return NextResponse.json({ output: repaired, warning: 'Output was slightly trimmed due to length. All core content is preserved.' }, { status: 200 });
+    const encoder = new TextEncoder();
+    const readable = new ReadableStream({
+      async start(controller) {
+        try {
+          for await (const chunk of stream) {
+            if (chunk.text) {
+              controller.enqueue(encoder.encode(chunk.text));
+            }
+          }
+          controller.close();
+        } catch (error) {
+          controller.error(error);
+        }
       }
-      // Repair failed — return actionable error
-      return NextResponse.json({
-        error: 'The generated content was too large and got cut off. Please reduce the number of questions or simplify your request and try again.'
-      }, { status: 422 });
-    }
+    });
 
-    const jsonOutput = JSON.parse(rawText);
-    return NextResponse.json({ output: jsonOutput }, { status: 200 });
+    return new Response(readable, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'X-Content-Type-Options': 'nosniff',
+      }
+    });
 
   } catch (error: any) {
     console.error('Generation Error:', error);
 
     const errorMessage = error.message || '';
 
-    // JSON parse failure — likely truncated output that slipped through
-    if (errorMessage.includes('Unterminated string') || errorMessage.includes('Unexpected end of JSON') || errorMessage.includes('in JSON at position')) {
-      return NextResponse.json({
-        error: 'The AI generated content that was too long and got cut off. Please reduce the number of questions or simplify your request.'
-      }, { status: 422 });
-    }
-
-    // Check if it's a billing/quota error
     if (errorMessage.includes('prepayment credits are depleted') || errorMessage.includes('RESOURCE_EXHAUSTED')) {
       return NextResponse.json({
         error: 'Your Gemini API billing credits are depleted. Please top up your Google AI Studio account or use an API key from an account with active free tier/credits.'
@@ -156,69 +150,5 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ error: errorMessage || 'Failed to generate content' }, { status: 500 });
-  }
-}
-
-/**
- * Attempt to repair truncated JSON by closing open strings, arrays, and objects.
- * Returns the parsed object on success, or null on failure.
- */
-function attemptJsonRepair(raw: string): any | null {
-  try {
-    // First try direct parse — maybe it's actually valid
-    return JSON.parse(raw);
-  } catch {
-    // Truncation repair strategy
-  }
-
-  try {
-    let text = raw.trim();
-
-    // If we're inside a string value, close it
-    // Count unescaped quotes to see if we have an open string
-    let inString = false;
-    let lastNonWhitespace = '';
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      if (ch === '\\' && inString) {
-        i++; // skip escaped character
-        continue;
-      }
-      if (ch === '"') {
-        inString = !inString;
-      }
-      if (ch.trim()) lastNonWhitespace = ch;
-    }
-
-    // If we ended inside a string, close it
-    if (inString) {
-      text += '"';
-    }
-
-    // Remove any trailing comma
-    text = text.replace(/,\s*$/, '');
-
-    // Count open brackets / braces and close them
-    let openBraces = 0;
-    let openBrackets = 0;
-    let inStr = false;
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      if (ch === '\\' && inStr) { i++; continue; }
-      if (ch === '"') { inStr = !inStr; continue; }
-      if (inStr) continue;
-      if (ch === '{') openBraces++;
-      if (ch === '}') openBraces--;
-      if (ch === '[') openBrackets++;
-      if (ch === ']') openBrackets--;
-    }
-
-    // Close any open brackets/braces
-    for (let i = 0; i < openBrackets; i++) text += ']';
-    for (let i = 0; i < openBraces; i++) text += '}';
-
-    return JSON.parse(text);
-  } catch {
-    return null;
   }
 }
