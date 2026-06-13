@@ -5,7 +5,7 @@ import { Play, Pause, Volume2, VolumeX, Maximize, Minimize } from "lucide-react"
 
 export function CustomVideoPlayer({ src }: { src: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -13,7 +13,6 @@ export function CustomVideoPlayer({ src }: { src: string }) {
   const [isMuted, setIsMuted] = useState(false);
   const [isCustomFullscreen, setIsCustomFullscreen] = useState(false);
 
-  // Toggle play/pause
   const togglePlay = () => {
     if (videoRef.current) {
       if (isPlaying) {
@@ -25,7 +24,6 @@ export function CustomVideoPlayer({ src }: { src: string }) {
     }
   };
 
-  // Update progress bar
   const handleTimeUpdate = () => {
     if (videoRef.current) {
       const current = videoRef.current.currentTime;
@@ -34,7 +32,6 @@ export function CustomVideoPlayer({ src }: { src: string }) {
     }
   };
 
-  // Seek video
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseFloat(e.target.value);
     if (videoRef.current) {
@@ -44,7 +41,6 @@ export function CustomVideoPlayer({ src }: { src: string }) {
     }
   };
 
-  // Handle Volume
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseFloat(e.target.value);
     setVolume(value);
@@ -65,27 +61,16 @@ export function CustomVideoPlayer({ src }: { src: string }) {
     }
   };
 
-  const toggleFullscreen = async () => {
-    if (!document.fullscreenElement) {
-      if (containerRef.current?.requestFullscreen) {
-        await containerRef.current.requestFullscreen();
-      }
+  const toggleFullscreen = () => {
+    if (!isCustomFullscreen) {
+      dialogRef.current?.showModal();
+      setIsCustomFullscreen(true);
     } else {
-      if (document.exitFullscreen) {
-        await document.exitFullscreen();
-      }
+      dialogRef.current?.close();
+      setIsCustomFullscreen(false);
     }
   };
 
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsCustomFullscreen(!!document.fullscreenElement);
-    };
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
-  }, []);
-
-  // Ensure volume matches state on load
   useEffect(() => {
     if (videoRef.current) {
       videoRef.current.volume = volume;
@@ -93,13 +78,19 @@ export function CustomVideoPlayer({ src }: { src: string }) {
   }, []);
 
   return (
-    <div 
-      ref={containerRef}
-      className={`group relative bg-black flex justify-center items-center transition-all duration-300 ${
+    <dialog 
+      ref={dialogRef}
+      onClose={() => setIsCustomFullscreen(false)}
+      className={`group bg-black p-0 m-0 border-0 flex justify-center items-center transition-all duration-300 backdrop:bg-slate-900/60 backdrop:backdrop-blur-sm ${
         isCustomFullscreen 
-          ? "w-screen h-screen flex flex-col justify-center items-center bg-black/95" 
-          : "w-full h-full overflow-hidden"
+          ? "fixed inset-0 z-[100] w-screen h-screen flex-col bg-transparent" 
+          : "w-full h-full relative overflow-hidden"
       }`}
+      style={{
+        display: isCustomFullscreen ? undefined : 'flex',
+        maxWidth: isCustomFullscreen ? '100vw' : undefined,
+        maxHeight: isCustomFullscreen ? '100vh' : undefined
+      }}
     >
       <video
         ref={videoRef}
@@ -118,7 +109,6 @@ export function CustomVideoPlayer({ src }: { src: string }) {
           isCustomFullscreen ? 'max-w-[1000px] mx-auto bottom-8' : ''
         }`}
       >
-        {/* Progress Bar */}
         <input
           type="range"
           min="0"
@@ -158,6 +148,6 @@ export function CustomVideoPlayer({ src }: { src: string }) {
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
