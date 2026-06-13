@@ -322,6 +322,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     'text-proofreader': '/videos/Proof Reader.mp4',
     'rubric-generator': '/videos/Rubric.mp4',
     'unit-plan-generator': '/videos/Unit Plan Generator.mp4',
+    'worksheet-generator': '/videos/Worksheet Generator.mp4',
   };
   const videoSrc = videoSrcMap[tool.id];
 
