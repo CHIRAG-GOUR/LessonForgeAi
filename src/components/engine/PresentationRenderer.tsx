@@ -712,7 +712,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
     updateSlide(idx, 'imageUrl', newUrl);
   };
 
-  const handleExportPptx = async () => {
+  const handleExportPptx = async (mode: 'download' | 'google-slides' = 'download') => {
     setIsExporting(true);
     try {
       const PptxGenJS = (await import("pptxgenjs")).default;
@@ -959,7 +959,18 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         }
       }
 
-      await pptx.writeFile({ fileName: (localData.title || 'Presentation').replace(/ /g, '_') + '.pptx' });
+      if (mode === 'google-slides') {
+        const blob = await pptx.write({ outputType: 'blob' }) as Blob;
+        const { storage } = await import('@/lib/firebase/config');
+        const { ref, uploadBytes, getDownloadURL } = await import('firebase/storage');
+        const filename = `temp_exports/ppt_${Date.now()}.pptx`;
+        const storageRef = ref(storage, filename);
+        await uploadBytes(storageRef, blob);
+        const url = await getDownloadURL(storageRef);
+        window.open(`https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=false`, '_blank');
+      } else {
+        await pptx.writeFile({ fileName: (localData.title || 'Presentation').replace(/ /g, '_') + '.pptx' });
+      }
     } catch (err) {
       console.error(err);
       alert("Export failed. Please try again.");
@@ -1016,19 +1027,13 @@ export default function PresentationRenderer({ data, generationId }: { data: any
             </button>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="text-xs h-8 border-yellow-500 text-yellow-600 hover:bg-yellow-50 dark:border-yellow-600 dark:text-yellow-500 dark:hover:bg-yellow-900/20" onClick={() => {
-              handleExportPptx().then(() => {
-                setTimeout(() => {
-                   window.open('https://slides.google.com/create', '_blank');
-                }, 1500);
-              });
-            }} disabled={isExporting}>
+            <Button variant="outline" size="sm" className="text-xs h-8 border-yellow-500 text-yellow-600 hover:bg-yellow-50 dark:border-yellow-600 dark:text-yellow-500 dark:hover:bg-yellow-900/20" onClick={() => handleExportPptx('google-slides')} disabled={isExporting}>
               <svg className="w-3.5 h-3.5 mr-1.5" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2zM15 8V3.5L18.5 7H15z" fill="#FFC107"/>
               </svg>
               Google Slides
             </Button>
-            <Button variant="outline" size="sm" className="text-xs h-8" onClick={handleExportPptx} disabled={isExporting}>
+            <Button variant="outline" size="sm" className="text-xs h-8" onClick={() => handleExportPptx('download')} disabled={isExporting}>
               {isExporting ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
               {isExporting ? "Exporting..." : "Download PPTX"}
             </Button>
