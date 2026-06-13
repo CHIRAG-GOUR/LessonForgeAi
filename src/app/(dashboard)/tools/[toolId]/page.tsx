@@ -104,39 +104,36 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
 
       let parsedOutput: any;
 
-      if (isPresentationTool) {
-        // Presentation API returns standard JSON
-        const result = await response.json();
-        parsedOutput = result.output;
-      } else {
-        // General generate API streams raw JSON text — read all chunks then parse
-        const reader = response.body?.getReader();
-        if (!reader) throw new Error('No response body');
-        
-        const decoder = new TextDecoder();
-        let fullText = '';
-        
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          fullText += decoder.decode(value, { stream: true });
-        }
-        // Final flush
-        fullText += decoder.decode();
-        
-        if (!fullText.trim()) {
-          throw new Error('The AI returned an empty response. Please try again.');
-        }
-        
-        try {
-          parsedOutput = JSON.parse(fullText);
-        } catch (parseErr) {
-          console.error('JSON parse failed on', fullText.length, 'chars. Attempting repair...');
-          // Attempt to repair truncated JSON
-          parsedOutput = attemptJsonRepair(fullText);
-          if (!parsedOutput) {
-            throw new Error('The AI generated content that was too long and got cut off. Please reduce the number of questions or simplify your request.');
-          }
+      // Both APIs now stream raw JSON text — read all chunks then parse
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error('No response body');
+      
+      const decoder = new TextDecoder();
+      let fullText = '';
+      
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        fullText += decoder.decode(value, { stream: true });
+      }
+      // Final flush
+      fullText += decoder.decode();
+      
+      if (!fullText.trim()) {
+        throw new Error('The AI returned an empty response. Please try again.');
+      }
+      
+      try {
+        const parsed = JSON.parse(fullText);
+        // The presentation API streams raw JSON (the presentation object itself)
+        // The general API also streams raw JSON (the output object itself)
+        parsedOutput = parsed;
+      } catch (parseErr) {
+        console.error('JSON parse failed on', fullText.length, 'chars. Attempting repair...');
+        // Attempt to repair truncated JSON
+        parsedOutput = attemptJsonRepair(fullText);
+        if (!parsedOutput) {
+          throw new Error('The AI generated content that was too long and got cut off. Please reduce the number of questions or simplify your request.');
         }
       }
 

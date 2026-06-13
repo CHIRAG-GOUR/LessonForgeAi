@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
 
 
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     const { topic, gradeLevel, numberOfSlides, presentationStyle, designMood, presentationDepth, additionalCriteria } = body;
 
     if (!topic) {
-      return NextResponse.json({ error: 'Topic is required' }, { status: 400 });
+      return new Response(JSON.stringify({ error: 'Topic is required' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
     }
 
     const numSlides = parseInt(numberOfSlides || '7', 10);
@@ -207,111 +207,57 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
       required: ["title", "subtitle", "theme", "slides", "qualityScore"]
     };
 
-    const response = await gemini.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-      config: {
-        systemInstruction: PRESENTATION_SYSTEM_PROMPT,
-        responseMimeType: 'application/json',
-        responseSchema: outputSchema,
-        temperature: 0.7,
-        topP: 0.9,
-        maxOutputTokens: 65536,
+    // ─── STREAMING ARCHITECTURE ───
+    // Use generateContentStream to keep the HTTP connection alive and prevent Vercel 504 timeouts.
+    // Send raw JSON chunks to the client which will collect and parse them.
+    const encoder = new TextEncoder();
+    const readable = new ReadableStream({
+      async start(controller) {
+        // Enqueue whitespace immediately to prevent Vercel's 25s initial response timeout.
+        controller.enqueue(encoder.encode("  \n"));
+
+        try {
+          const stream = await gemini.models.generateContentStream({
+            model: 'gemini-2.5-pro',
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            config: {
+              systemInstruction: PRESENTATION_SYSTEM_PROMPT,
+              responseMimeType: 'application/json',
+              responseSchema: outputSchema,
+              temperature: 0.7,
+              topP: 0.9,
+              maxOutputTokens: 65536,
+            }
+          });
+
+          for await (const chunk of stream) {
+            if (chunk.text) {
+              controller.enqueue(encoder.encode(chunk.text));
+            }
+          }
+          controller.close();
+        } catch (error) {
+          console.error("Presentation streaming error:", error);
+          controller.error(error);
+        }
       }
     });
 
-    const finishReason = response.candidates?.[0]?.finishReason;
-    const rawText = response.text || '';
-
-    if (!rawText) {
-      throw new Error('No response from Gemini');
-    }
-
-    let presentation;
-
-    if (finishReason === 'MAX_TOKENS') {
-      console.warn('Presentation hit MAX_TOKENS — attempting JSON repair on', rawText.length, 'chars');
-      presentation = attemptJsonRepair(rawText);
-      if (!presentation) {
-        return NextResponse.json({
-          error: 'The presentation was too large and got cut off. Please reduce the number of slides and try again.'
-        }, { status: 422 });
+    return new Response(readable, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'X-Content-Type-Options': 'nosniff',
       }
-    } else {
-      presentation = JSON.parse(rawText);
-    }
-
-    // Set needsImage correctly based on layout, but leave imageUrl empty for client-side generation
-    if (presentation.slides) {
-      for (const slide of presentation.slides) {
-        const imageLayouts = ['hero', 'content-image', 'image-focus', 'case-study'];
-        const needsImage = imageLayouts.includes(slide.layoutType) || slide.needsImage;
-        slide.needsImage = needsImage;
-        slide.imageUrl = null;
-      }
-    }
-
-    return NextResponse.json({ output: presentation }, { status: 200 });
+    });
 
   } catch (error: any) {
     console.error('Presentation Generation Error:', error);
     const errorMessage = error.message || '';
 
-    if (errorMessage.includes('Unterminated string') || errorMessage.includes('Unexpected end of JSON') || errorMessage.includes('in JSON at position')) {
-      return NextResponse.json({
-        error: 'The presentation content was too long and got cut off. Please reduce the number of slides or simplify your request.'
-      }, { status: 422 });
-    }
-
     if (errorMessage.includes('RESOURCE_EXHAUSTED')) {
-      return NextResponse.json({ error: 'API credits depleted. Please check your Gemini API key billing.' }, { status: 429 });
+      return new Response(JSON.stringify({ error: 'API credits depleted. Please check your Gemini API key billing.' }), { status: 429, headers: { 'Content-Type': 'application/json' } });
     }
-    return NextResponse.json({ error: errorMessage || 'Failed to generate presentation' }, { status: 500 });
-  }
-}
-
-/**
- * Attempt to repair truncated JSON by closing open strings, arrays, and objects.
- */
-function attemptJsonRepair(raw: string): any | null {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    // continue to repair
-  }
-
-  try {
-    let text = raw.trim();
-
-    let inString = false;
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      if (ch === '\\' && inString) { i++; continue; }
-      if (ch === '"') { inString = !inString; }
-    }
-
-    if (inString) text += '"';
-    text = text.replace(/,\s*$/, '');
-
-    let openBraces = 0;
-    let openBrackets = 0;
-    let inStr = false;
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      if (ch === '\\' && inStr) { i++; continue; }
-      if (ch === '"') { inStr = !inStr; continue; }
-      if (inStr) continue;
-      if (ch === '{') openBraces++;
-      if (ch === '}') openBraces--;
-      if (ch === '[') openBrackets++;
-      if (ch === ']') openBrackets--;
-    }
-
-    for (let i = 0; i < openBrackets; i++) text += ']';
-    for (let i = 0; i < openBraces; i++) text += '}';
-
-    return JSON.parse(text);
-  } catch {
-    return null;
+    return new Response(JSON.stringify({ error: errorMessage || 'Failed to generate presentation' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   }
 }
