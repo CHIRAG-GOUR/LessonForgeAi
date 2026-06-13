@@ -1,0 +1,143 @@
+"use client";
+
+import { useRef, useState, useEffect } from "react";
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize } from "lucide-react";
+
+export function CustomVideoPlayer({ src }: { src: string }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isCustomFullscreen, setIsCustomFullscreen] = useState(false);
+
+  // Toggle play/pause
+  const togglePlay = () => {
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.pause();
+      } else {
+        videoRef.current.play();
+      }
+      setIsPlaying(!isPlaying);
+    }
+  };
+
+  // Update progress bar
+  const handleTimeUpdate = () => {
+    if (videoRef.current) {
+      const current = videoRef.current.currentTime;
+      const total = videoRef.current.duration;
+      setProgress((current / total) * 100);
+    }
+  };
+
+  // Seek video
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = parseFloat(e.target.value);
+    if (videoRef.current) {
+      const time = (value / 100) * videoRef.current.duration;
+      videoRef.current.currentTime = time;
+      setProgress(value);
+    }
+  };
+
+  // Handle Volume
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = parseFloat(e.target.value);
+    setVolume(value);
+    if (videoRef.current) {
+      videoRef.current.volume = value;
+      setIsMuted(value === 0);
+    }
+  };
+
+  const toggleMute = () => {
+    if (videoRef.current) {
+      videoRef.current.muted = !isMuted;
+      setIsMuted(!isMuted);
+      if (isMuted && volume === 0) {
+        setVolume(1);
+        videoRef.current.volume = 1;
+      }
+    }
+  };
+
+  // Ensure volume matches state on load
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.volume = volume;
+    }
+  }, []);
+
+  return (
+    <div 
+      ref={containerRef}
+      className={`group relative bg-black flex justify-center items-center overflow-hidden transition-all duration-300 ${
+        isCustomFullscreen 
+          ? "fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm" 
+          : "w-full h-full"
+      }`}
+    >
+      <video
+        ref={videoRef}
+        src={src}
+        className={`w-full ${isCustomFullscreen ? 'max-w-[800px] shadow-2xl rounded-xl' : 'h-full object-cover'}`}
+        onTimeUpdate={handleTimeUpdate}
+        onEnded={() => setIsPlaying(false)}
+        controlsList="nodownload"
+        disablePictureInPicture
+        onClick={togglePlay}
+      />
+
+      {/* Controls Overlay */}
+      <div 
+        className={`absolute bottom-0 left-0 right-0 p-4 pt-16 bg-gradient-to-t from-black/80 to-transparent flex flex-col gap-2 transition-opacity duration-300 opacity-0 group-hover:opacity-100 ${
+          isCustomFullscreen ? 'max-w-[800px] mx-auto' : ''
+        }`}
+      >
+        {/* Progress Bar */}
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={progress}
+          onChange={handleSeek}
+          className="w-full h-1.5 appearance-none bg-slate-600 rounded-full cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#1877F2]"
+        />
+
+        <div className="flex items-center justify-between text-white mt-1">
+          <div className="flex items-center gap-4">
+            <button onClick={togglePlay} className="hover:text-[#1877F2] transition-colors focus:outline-none">
+              {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />}
+            </button>
+            
+            <div className="flex items-center gap-2 group/vol">
+              <button onClick={toggleMute} className="hover:text-[#1877F2] transition-colors focus:outline-none">
+                {isMuted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+              </button>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={isMuted ? 0 : volume}
+                onChange={handleVolumeChange}
+                className="w-0 opacity-0 group-hover/vol:w-20 group-hover/vol:opacity-100 transition-all duration-300 h-1.5 appearance-none bg-slate-600 rounded-full cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#1877F2]"
+              />
+            </div>
+          </div>
+
+          <button 
+            onClick={() => setIsCustomFullscreen(!isCustomFullscreen)} 
+            className="hover:text-[#1877F2] transition-colors focus:outline-none"
+          >
+            {isCustomFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

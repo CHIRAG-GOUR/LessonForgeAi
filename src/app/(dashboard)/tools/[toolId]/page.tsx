@@ -8,6 +8,8 @@ import { getToolConfig } from '@/config/tools';
 import { ToolConfig } from '@/types/engine';
 import DynamicForm from '@/components/engine/DynamicForm';
 import OutputRenderer from '@/components/engine/OutputRenderer';
+import { tools } from "@/config/tools";
+import { CustomVideoPlayer } from "@/components/CustomVideoPlayer";
 import PresentationRenderer from '@/components/engine/PresentationRenderer';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { saveGeneration, getGeneration } from '@/lib/firebase/firestore';
@@ -314,6 +316,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   const videoSrcMap: Record<string, string> = {
     'assessment-studio': '/videos/Assesment Studio.mp4',
     'lesson-plan-generator': '/videos/LessonPlan.mp4',
+    'lesson-forge': '/videos/LessonPlan.mp4',
     'presentation-generator': '/videos/PPT Generator.mp4',
     'academic-content': '/videos/Academic Content.mp4',
     'lesson-hook': '/videos/Lesson Hook.mp4',
@@ -341,20 +344,13 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
               <details className="group">
                 <summary className="px-4 py-3 flex justify-between items-center cursor-pointer list-none select-none">
                   <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest flex items-center">
-                    <span className="w-2 h-2 rounded-full bg-red-500 mr-2 animate-pulse"></span>
-                    1-Min Explainer Video
+                    <span className="w-2 h-2 rounded-full bg-[#1877F2] mr-2 animate-pulse"></span>
+                    Short Explainer Video
                   </span>
                   <span className="text-slate-400 group-open:rotate-180 transition-transform duration-200">▼</span>
                 </summary>
                 <div className="aspect-video w-full bg-slate-900 relative border-t border-slate-200 dark:border-slate-800">
-                  <video 
-                    controls 
-                    preload="none" 
-                    className="w-full h-full object-cover"
-                    src={videoSrc}
-                  >
-                    Your browser does not support the video tag.
-                  </video>
+                  <CustomVideoPlayer src={videoSrc} />
                 </div>
               </details>
             </div>
