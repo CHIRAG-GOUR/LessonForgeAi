@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Download, Plus, Trash2, Loader2, RefreshCw, Palette, Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
+import { Download, Plus, Trash2, Loader2, RefreshCw, Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 // ─── Slide Layout Components ───
@@ -247,8 +247,66 @@ function GenericSlide({ slide, theme, showDetailedMode }: { slide: any; theme: a
   return <ContentImageSlide slide={slide} theme={theme} showDetailedMode={showDetailedMode} />;
 }
 
+// ─── Template Overlay System ───
+const SLIDE_TEMPLATES: Record<string, { name: string; description: string }> = {
+  'default': { name: 'Default', description: 'Clean minimal layout' },
+  'executive': { name: 'Executive', description: 'Left accent bar + bottom stripe' },
+  'academic': { name: 'Academic', description: 'Top bar + corner badge' },
+  'geometric': { name: 'Geometric', description: 'Diagonal shapes + circles' },
+  'sidebar': { name: 'Sidebar', description: 'Wide side panel layout' },
+  'ribbon': { name: 'Ribbon', description: 'Top-bottom ribbons + divider' },
+};
+
+function TemplateOverlay({ template, theme, isHero }: { template: string; theme: any; isHero: boolean }) {
+  if (template === 'default') return null;
+  const ac = theme.accentColor;
+  const pc = theme.primaryColor;
+  const sc = theme.secondaryColor;
+  if (template === 'executive') return (
+    <>
+      <div className="absolute left-0 top-0 bottom-0 w-2 z-20" style={{ background: ac }} />
+      <div className="absolute bottom-0 left-0 right-0 h-1.5 z-20" style={{ background: `linear-gradient(90deg, ${pc}, ${sc})` }} />
+      <div className="absolute top-4 right-4 w-10 h-10 rounded-sm z-20 opacity-15" style={{ background: ac }} />
+    </>
+  );
+  if (template === 'academic') return (
+    <>
+      <div className="absolute top-0 left-0 right-0 h-2 z-20" style={{ background: pc }} />
+      <div className="absolute top-0 left-0 w-16 h-16 z-20 opacity-10" style={{ background: ac, clipPath: 'polygon(0 0, 100% 0, 0 100%)' }} />
+      <div className="absolute bottom-0 right-0 w-20 h-20 z-20 opacity-10" style={{ background: sc, clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }} />
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-12 h-0.5 z-20" style={{ background: ac }} />
+    </>
+  );
+  if (template === 'geometric') return (
+    <>
+      <div className="absolute -top-8 -right-8 w-32 h-32 rounded-full z-20 opacity-10" style={{ background: ac }} />
+      <div className="absolute -bottom-6 -left-6 w-24 h-24 rounded-full z-20 opacity-10" style={{ background: sc }} />
+      <div className="absolute top-0 right-0 w-full h-full z-20 opacity-5" style={{ background: `repeating-linear-gradient(45deg, transparent, transparent 40px, ${ac} 40px, ${ac} 41px)` }} />
+      <div className="absolute bottom-0 left-0 right-0 h-1 z-20" style={{ background: ac }} />
+    </>
+  );
+  if (template === 'sidebar') return (
+    <>
+      <div className="absolute right-0 top-0 bottom-0 w-3 z-20" style={{ background: `linear-gradient(180deg, ${pc}, ${ac})` }} />
+      <div className="absolute left-0 top-0 bottom-0 w-[3px] z-20" style={{ background: ac }} />
+      <div className="absolute top-4 left-4 w-8 h-1 z-20" style={{ background: ac }} />
+      <div className="absolute top-7 left-4 w-5 h-1 z-20" style={{ background: ac, opacity: 0.4 }} />
+      <div className="absolute bottom-4 right-6 text-[8px] font-bold z-20 tracking-widest uppercase" style={{ color: ac, opacity: 0.3 }}>SLIDE</div>
+    </>
+  );
+  if (template === 'ribbon') return (
+    <>
+      <div className="absolute top-0 left-0 right-0 h-3 z-20" style={{ background: `linear-gradient(90deg, ${pc}, ${ac}, ${sc})` }} />
+      <div className="absolute bottom-0 left-0 right-0 h-3 z-20" style={{ background: `linear-gradient(90deg, ${sc}, ${ac}, ${pc})` }} />
+      {!isHero && <div className="absolute top-[50%] left-8 right-8 h-px z-20 opacity-10" style={{ background: ac }} />}
+      <div className="absolute top-3 left-0 w-12 h-0.5 z-20" style={{ background: ac, opacity: 0.5 }} />
+    </>
+  );
+  return null;
+}
+
 // ─── Layout Dispatcher ───
-function SlideContent({ slide, theme, showDetailedMode }: { slide: any; theme: any; showDetailedMode?: boolean }) {
+function SlideContent({ slide, theme, showDetailedMode, template }: { slide: any; theme: any; showDetailedMode?: boolean; template?: string }) {
   const layouts: Record<string, any> = {
     'hero': HeroSlide, 'section': SectionSlide, 'content-image': ContentImageSlide,
     'stats': StatsSlide, 'timeline': TimelineSlide, 'comparison': ComparisonSlide,
@@ -257,7 +315,13 @@ function SlideContent({ slide, theme, showDetailedMode }: { slide: any; theme: a
     'closing': ClosingSlide,
   };
   const Layout = layouts[slide.layoutType] || GenericSlide;
-  return <Layout slide={slide} theme={theme} showDetailedMode={showDetailedMode} />;
+  const isHero = ['hero', 'section', 'closing'].includes(slide.layoutType);
+  return (
+    <>
+      <Layout slide={slide} theme={theme} showDetailedMode={showDetailedMode} />
+      <TemplateOverlay template={template || 'default'} theme={theme} isHero={isHero} />
+    </>
+  );
 }
 
 // ─── Main Renderer ───
@@ -266,6 +330,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
   const [selectedSlide, setSelectedSlide] = useState(0);
   const [isExporting, setIsExporting] = useState(false);
   const [showDetailedMode, setShowDetailedMode] = useState(false);
+  const [activeTemplate, setActiveTemplate] = useState<string>('default');
 
   useEffect(() => { 
     setLocalData(data); 
@@ -603,6 +668,24 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         // Speaker Notes & Detailed Content
         const combinedNotes = [slide.speakerNotes, slide.detailedContent ? `DETAILED SLIDE CONTENT:\n${slide.detailedContent}` : null].filter(Boolean).join('\n\n----------\n\n');
         if (combinedNotes) s.addNotes(combinedNotes);
+
+        // Template decorative shapes for PPTX
+        if (activeTemplate === 'executive') {
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.15, h: '100%', fill: { color: accentColor } });
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 5.43, w: '100%', h: 0.2, fill: { color: accentColor } });
+        } else if (activeTemplate === 'academic') {
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.15, fill: { color: theme.primaryColor.replace('#', '') } });
+        } else if (activeTemplate === 'geometric') {
+          s.addShape(pptx.ShapeType.ellipse, { x: 8.5, y: -0.5, w: 2, h: 2, fill: { color: accentColor, transparency: 90 } });
+          s.addShape(pptx.ShapeType.ellipse, { x: -0.5, y: 4.2, w: 1.5, h: 1.5, fill: { color: theme.secondaryColor.replace('#', ''), transparency: 90 } });
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 5.55, w: '100%', h: 0.08, fill: { color: accentColor } });
+        } else if (activeTemplate === 'sidebar') {
+          s.addShape(pptx.ShapeType.rect, { x: 9.75, y: 0, w: 0.25, h: '100%', fill: { color: accentColor } });
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.05, h: '100%', fill: { color: accentColor } });
+        } else if (activeTemplate === 'ribbon') {
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.2, fill: { color: accentColor } });
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 5.43, w: '100%', h: 0.2, fill: { color: accentColor } });
+        }
       }
 
       await pptx.writeFile({ fileName: (localData.title || 'Presentation').replace(/ /g, '_') + '.pptx' });
@@ -624,13 +707,21 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 border-r border-slate-200 dark:border-slate-700 pr-3 mr-1">
-            <Palette className="w-3.5 h-3.5 text-slate-400" />
+            <select 
+              className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 outline-none font-semibold"
+              value={activeTemplate}
+              onChange={(e) => setActiveTemplate(e.target.value)}
+            >
+              {Object.entries(SLIDE_TEMPLATES).map(([key, t]) => (
+                <option key={key} value={key}>{t.name} — {t.description}</option>
+              ))}
+            </select>
             <select 
               className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 outline-none"
               onChange={(e) => updateTheme(e.target.value as keyof typeof predefinedThemes)}
               defaultValue=""
             >
-              <option value="" disabled>Select Template...</option>
+              <option value="" disabled>Color Scheme...</option>
               {Object.entries(predefinedThemes).map(([key, t]) => (
                 <option key={key} value={key}>{t.mood}</option>
               ))}
@@ -683,7 +774,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           {/* Slide Preview */}
           <div className="flex-1 flex items-center justify-center p-6 overflow-auto">
             <div className="w-full max-w-4xl aspect-[16/9] relative rounded-xl overflow-hidden shadow-2xl ring-1 ring-black/10">
-              <SlideContent slide={currentSlide} theme={theme} />
+              <SlideContent slide={currentSlide} theme={theme} template={activeTemplate} />
             </div>
           </div>
 
