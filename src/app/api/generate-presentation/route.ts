@@ -30,9 +30,9 @@ YOUR PROCESS:
 
 CRITICAL RULES:
 - ZERO TEMPLATES: No presentation should feel templated.
-- CONTENT RICHNESS: DO NOT be extremely concise. Provide a proper, highly-detailed explanatory paragraph in 'summaryContent' for EVERY major slide. Ensure 'bullets' are descriptive and informative.
+- CONTENT RICHNESS: Provide a highly-detailed explanatory paragraph in 'summaryContent' (up to 50 words). Ensure 'bullets' are descriptive and informative.
+- DO NOT GENERATE EXTREMELY MASSIVE JSON: Limit text on each slide. A separate API will generate speaker notes later. Do not write essays in the JSON. Max 100 words per slide across all fields.
 - Slide 1 (Hero) should be concise, but all other content slides must be textually robust.
-- Speaker notes must be comprehensive scripts.
 
 LAYOUT TYPES YOU MUST MIX DYNAMICALLY (choose the best for each slide's content):
 - "hero": Full-screen dramatic opening. Large title, subtitle, background image.
@@ -85,11 +85,11 @@ export async function POST(req: NextRequest) {
     };
 
     const depthGuide: Record<string, string> = {
-      'quick': 'Quick Overview: 8–20 words per slide. Highly concise, visual-heavy.',
-      'standard': 'Standard: 20-50 words per slide. Balanced overview.',
-      'detailed': 'Detailed: 80–120 words per slide. Good for school presentations. Detailed explanations.',
-      'academic': 'Academic: 100–180 words per slide. High depth, college-level analysis.',
-      'research': 'Research Grade: 120–250 words per slide. Extreme depth, citations, robust context.',
+      'quick': 'Quick Overview: Highly concise, visual-heavy.',
+      'standard': 'Standard: Balanced overview.',
+      'detailed': 'Detailed: Good for school presentations. Add extra bullets and specific facts.',
+      'academic': 'Academic: High depth, college-level analysis. Include data and complex concepts.',
+      'research': 'Research Grade: Extreme depth, citations, robust context.',
     };
 
     const userPrompt = `Create a PREMIUM, CUSTOM-ARCHITECTED presentation on:
@@ -141,8 +141,8 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
               layoutType: { type: "STRING" as const, description: "One of: hero, section, content-image, stats, timeline, comparison, process, quote, case-study, infographic, image-focus, roadmap, closing" },
               title: { type: "STRING" as const, description: "Slide headline — max 8 words" },
               subtitle: { type: "STRING" as const, description: "Optional subtitle or tagline" },
-              summaryContent: { type: "STRING" as const, description: "1-2 sentences ONLY (max 20 words). KEEP EXTREMELY SHORT TO AVOID API TIMEOUTS." },
-              bullets: { type: "ARRAY" as const, items: { type: "STRING" as const }, description: "Max 3 short bullets (5-10 words each). Do NOT write long paragraphs here." },
+              summaryContent: { type: "STRING" as const, description: "1-3 sentences ONLY (max 50 words). KEEP SHORT TO AVOID API TIMEOUTS." },
+              bullets: { type: "ARRAY" as const, items: { type: "STRING" as const }, description: "Max 5 short bullets. Do NOT write long paragraphs here." },
               stats: {
                 type: "ARRAY" as const,
                 items: {

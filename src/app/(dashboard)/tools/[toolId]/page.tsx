@@ -123,15 +123,14 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         throw new Error('The AI returned an empty response. Please try again.');
       }
       
+      // Trim keepalive whitespace that streaming prepends to prevent Vercel timeout
+      const cleanText = fullText.trim();
       try {
-        const parsed = JSON.parse(fullText);
-        // The presentation API streams raw JSON (the presentation object itself)
-        // The general API also streams raw JSON (the output object itself)
-        parsedOutput = parsed;
+        parsedOutput = JSON.parse(cleanText);
       } catch (parseErr) {
-        console.error('JSON parse failed on', fullText.length, 'chars. Attempting repair...');
+        console.error('JSON parse failed on', cleanText.length, 'chars. Attempting repair...');
         // Attempt to repair truncated JSON
-        parsedOutput = attemptJsonRepair(fullText);
+        parsedOutput = attemptJsonRepair(cleanText);
         if (!parsedOutput) {
           throw new Error('The AI generated content that was too long and got cut off. Please reduce the number of questions or simplify your request.');
         }
@@ -288,7 +287,11 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         if (ch === '"') inString = !inString;
       }
       if (inString) text += '"';
-      // Remove trailing comma
+      // Remove trailing incomplete key-value pairs and commas
+      // This handles truncation mid-property like: ,"imagePrompt":"some text that got cu
+      text = text.replace(/,\s*"[^"]*"\s*:\s*"[^"]*$/, '');
+      text = text.replace(/,\s*"[^"]*"\s*:\s*$/, '');
+      text = text.replace(/,\s*"[^"]*$/, '');
       text = text.replace(/,\s*$/, '');
       // Close open brackets/braces
       let braces = 0, brackets = 0, inStr = false;
