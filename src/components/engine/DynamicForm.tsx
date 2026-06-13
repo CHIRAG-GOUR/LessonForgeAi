@@ -10,7 +10,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Paperclip, Upload, Cloud, Link as LinkIcon, Camera, ChevronDown, Sparkles, CornerUpLeft } from 'lucide-react';
 
 export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolConfig; onSubmit: (data: any) => void; isLoading: boolean }) {
-  const { register, handleSubmit, setValue, getValues, formState: { errors }, reset } = useForm();
+  const { register, handleSubmit, setValue, getValues, watch, formState: { errors }, reset } = useForm();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [showingExemplar, setShowingExemplar] = useState(false);
   
@@ -167,7 +167,7 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
                         </div>
                       )}
                     </div>
-                    <span className="text-[10px] text-slate-500 font-medium pr-2 uppercase tracking-wide">Context Limit: 0/75,000</span>
+                    <span className="text-[10px] text-slate-500 font-medium pr-2 uppercase tracking-wide">Context Limit: {String(watch(input.id) || '').length.toLocaleString()}/75,000</span>
                   </div>
                 </div>
               ) : input.type === 'select' ? (
