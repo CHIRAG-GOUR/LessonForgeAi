@@ -3,15 +3,24 @@
 import { useRef, useState, useEffect } from "react";
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize } from "lucide-react";
 
-export function CustomVideoPlayer({ src }: { src: string }) {
+export function CustomVideoPlayer({ src, title }: { src: string; title?: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const [isCustomFullscreen, setIsCustomFullscreen] = useState(false);
+
+  const formatTime = (timeInSeconds: number) => {
+    if (isNaN(timeInSeconds)) return "0:00";
+    const minutes = Math.floor(timeInSeconds / 60);
+    const seconds = Math.floor(timeInSeconds % 60);
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  };
 
   const togglePlay = () => {
     if (videoRef.current) {
@@ -29,6 +38,13 @@ export function CustomVideoPlayer({ src }: { src: string }) {
       const current = videoRef.current.currentTime;
       const total = videoRef.current.duration;
       setProgress((current / total) * 100);
+      setCurrentTime(current);
+    }
+  };
+
+  const handleLoadedMetadata = () => {
+    if (videoRef.current) {
+      setDuration(videoRef.current.duration);
     }
   };
 
@@ -38,6 +54,7 @@ export function CustomVideoPlayer({ src }: { src: string }) {
       const time = (value / 100) * videoRef.current.duration;
       videoRef.current.currentTime = time;
       setProgress(value);
+      setCurrentTime(time);
     }
   };
 
@@ -92,11 +109,19 @@ export function CustomVideoPlayer({ src }: { src: string }) {
         maxHeight: isCustomFullscreen ? '100vh' : undefined
       }}
     >
+      {/* Fullscreen Title Overlay */}
+      {isCustomFullscreen && title && (
+        <div className="absolute top-0 left-0 right-0 p-6 pt-8 bg-gradient-to-b from-black/80 to-transparent z-[101] max-w-[1000px] mx-auto opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+          <h2 className="text-white text-xl md:text-2xl font-bold tracking-tight drop-shadow-md">{title} Explainer</h2>
+        </div>
+      )}
+
       <video
         ref={videoRef}
         src={src}
         className={`w-full ${isCustomFullscreen ? 'max-w-[1000px] shadow-2xl rounded-xl' : 'h-full object-cover'}`}
         onTimeUpdate={handleTimeUpdate}
+        onLoadedMetadata={handleLoadedMetadata}
         onEnded={() => setIsPlaying(false)}
         controlsList="nodownload"
         disablePictureInPicture
@@ -137,6 +162,10 @@ export function CustomVideoPlayer({ src }: { src: string }) {
                 onChange={handleVolumeChange}
                 className="w-0 opacity-0 group-hover/vol:w-20 group-hover/vol:opacity-100 transition-all duration-300 h-1.5 appearance-none bg-slate-600 rounded-full cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#1877F2]"
               />
+            </div>
+            
+            <div className="text-xs font-medium text-slate-200 tracking-wide min-w-[80px]">
+              {formatTime(currentTime)} / {formatTime(duration)}
             </div>
           </div>
 

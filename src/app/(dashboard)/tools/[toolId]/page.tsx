@@ -349,7 +349,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
                   <span className="text-slate-400 group-open:rotate-180 transition-transform duration-200">▼</span>
                 </summary>
                 <div className="aspect-video w-full bg-slate-900 relative border-t border-slate-200 dark:border-slate-800">
-                  <CustomVideoPlayer src={videoSrc} />
+                  <CustomVideoPlayer src={videoSrc} title={tool.name} />
                 </div>
               </details>
             </div>
