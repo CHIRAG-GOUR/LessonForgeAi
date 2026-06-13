@@ -961,12 +961,22 @@ export default function PresentationRenderer({ data, generationId }: { data: any
 
       if (mode === 'google-slides') {
         const blob = await pptx.write({ outputType: 'blob' }) as Blob;
-        const { storage } = await import('@/lib/firebase/config');
-        const { ref, uploadBytes, getDownloadURL } = await import('firebase/storage');
-        const filename = `presentation_images/ppt_${Date.now()}.pptx`;
-        const storageRef = ref(storage, filename);
-        await uploadBytes(storageRef, blob);
-        const url = await getDownloadURL(storageRef);
+        
+        const formData = new FormData();
+        formData.append('file', blob, `presentation_${Date.now()}.pptx`);
+
+        const response = await fetch('/api/upload-temp-ppt', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!response.ok) {
+           throw new Error("Failed to upload presentation to temporary host.");
+        }
+
+        const { url } = await response.json();
+        
+        // Open the temporary direct link in Google Docs viewer which automatically allows importing to Google Slides
         window.open(`https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=false`, '_blank');
       } else {
         await pptx.writeFile({ fileName: (localData.title || 'Presentation').replace(/ /g, '_') + '.pptx' });
