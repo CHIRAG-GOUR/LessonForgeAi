@@ -454,10 +454,14 @@ export default function OutputRenderer({ data }: { data: any }) {
     if (val === null || val === undefined) return null;
     if (typeof val === "string" || typeof val === "number") {
       const text = String(val)
+        .replace(/^###\s+(.*?)$/gm, "<strong class='font-bold text-slate-900 dark:text-slate-100 text-lg'>$1</strong>")
+        .replace(/^##\s+(.*?)$/gm, "<strong class='font-bold text-slate-900 dark:text-slate-100 text-xl'>$1</strong>")
+        .replace(/^#\s+(.*?)$/gm, "<strong class='font-bold text-slate-900 dark:text-slate-100 text-2xl'>$1</strong>")
+        .replace(/^[-*]\s+(.*?)$/gm, "&bull; $1")
         .replace(/\*\*(.*?)\*\*/g, "<strong class='font-semibold text-slate-900 dark:text-slate-100'>$1</strong>")
         .replace(/\*(.*?)\*/g, "<em class='text-slate-800 dark:text-slate-200'>$1</em>")
         .replace(/\n/g, "<br />");
-      return <p className="mb-3 text-slate-700 dark:text-slate-300 leading-relaxed text-[15px]" dangerouslySetInnerHTML={{ __html: text }} />;
+      return <div className="mb-3 text-slate-700 dark:text-slate-300 leading-relaxed text-[15px]" dangerouslySetInnerHTML={{ __html: text }} />;
     }
     if (Array.isArray(val)) {
       return (
