@@ -26,6 +26,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   const [refinementPrompt, setRefinementPrompt] = useState("");
   const [isRefining, setIsRefining] = useState(false);
   const [generationId, setGenerationId] = useState<string | null>(null);
+  const [showTutorial, setShowTutorial] = useState(false);
+  const [tutorialStep, setTutorialStep] = useState(1);
 
   // Load tool config
   useEffect(() => {
@@ -36,6 +38,16 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     setTool(config);
     setOutput(null);
   }, [toolId]);
+
+  // Check if user has seen tutorial before
+  useEffect(() => {
+    if (tool && typeof window !== 'undefined') {
+      const hasSeen = localStorage.getItem('hasSeenVideoTutorial');
+      if (!hasSeen) {
+        setShowTutorial(true);
+      }
+    }
+  }, [tool]);
 
   // Load from history if historyId is present
   useEffect(() => {
@@ -339,20 +351,61 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
 
           {/* Explainer Video */}
           {videoSrc && (
-            <div className="mb-6 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-800/50">
-              <details className="group">
-                <summary className="px-4 py-3 flex justify-between items-center cursor-pointer list-none select-none">
+            <div className={`mb-6 rounded-xl overflow-visible border border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-800/50 transition-all duration-300 ${showTutorial ? 'relative z-50 ring-4 ring-[#1877F2]' : ''}`}>
+              <details 
+                className="group overflow-visible" 
+                open={showTutorial && tutorialStep === 2 ? true : undefined}
+                onClick={(e) => {
+                  if (showTutorial && tutorialStep === 1) {
+                    setTutorialStep(2);
+                  }
+                }}
+              >
+                <summary className="px-4 py-3 flex justify-between items-center cursor-pointer list-none select-none relative">
                   <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest flex items-center">
                     <span className="w-2 h-2 rounded-full bg-[#1877F2] mr-2 animate-pulse"></span>
                     Short Explainer Video
                   </span>
                   <span className="text-slate-400 group-open:rotate-180 transition-transform duration-200">▼</span>
+                  
+                  {/* Step 1 Tooltip */}
+                  {showTutorial && tutorialStep === 1 && (
+                    <div className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-64 bg-[#1877F2] text-white text-sm font-medium p-3 rounded-lg shadow-xl text-center z-[60] animate-bounce">
+                      <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-[#1877F2] rotate-45" />
+                      Click here to see the explainer video!
+                    </div>
+                  )}
                 </summary>
-                <div className="aspect-video w-full bg-slate-900 relative border-t border-slate-200 dark:border-slate-800">
-                  <CustomVideoPlayer src={videoSrc} title={tool.name} />
+                
+                <div className="aspect-video w-full bg-slate-900 relative border-t border-slate-200 dark:border-slate-800 rounded-b-xl overflow-hidden">
+                  <CustomVideoPlayer 
+                    src={videoSrc} 
+                    title={tool.name} 
+                    onPlay={() => {
+                      if (showTutorial) {
+                        localStorage.setItem('hasSeenVideoTutorial', 'true');
+                        setShowTutorial(false);
+                      }
+                    }} 
+                  />
+                  
+                  {/* Step 2 Tooltip */}
+                  {showTutorial && tutorialStep === 2 && (
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-[60]">
+                      <div className="bg-[#1877F2] text-white text-sm font-medium p-4 rounded-lg shadow-2xl text-center mb-16 animate-bounce border-2 border-white/20">
+                        Now click Play to learn how to use this tool!
+                        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-[#1877F2] rotate-45 border-r-2 border-b-2 border-white/20" />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </details>
             </div>
+          )}
+
+          {/* Tutorial Backdrop */}
+          {showTutorial && (
+            <div className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 pointer-events-auto" />
           )}
 
           <DynamicForm

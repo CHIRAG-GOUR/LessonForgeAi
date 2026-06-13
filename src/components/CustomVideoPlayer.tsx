@@ -3,7 +3,7 @@
 import { useRef, useState, useEffect } from "react";
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize } from "lucide-react";
 
-export function CustomVideoPlayer({ src, title }: { src: string; title?: string }) {
+export function CustomVideoPlayer({ src, title, onPlay }: { src: string; title?: string; onPlay?: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   
@@ -28,6 +28,7 @@ export function CustomVideoPlayer({ src, title }: { src: string; title?: string 
         videoRef.current.pause();
       } else {
         videoRef.current.play();
+        if (onPlay) onPlay();
       }
       setIsPlaying(!isPlaying);
     }
