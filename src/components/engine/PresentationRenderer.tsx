@@ -416,12 +416,10 @@ export default function PresentationRenderer({ data, generationId }: { data: any
   };
 
   const predefinedThemes = {
-    'dark': { mood: 'Dark & Modern', primaryColor: '#0F172A', secondaryColor: '#1E1B4B', accentColor: '#38BDF8', backgroundColor: '#020617', surfaceColor: '#0F172A', textColor: '#F8FAFC', mutedTextColor: '#94A3B8' },
-    'light': { mood: 'Light & Clean', primaryColor: '#1A365D', secondaryColor: '#2D3748', accentColor: '#3182CE', backgroundColor: '#FFFFFF', surfaceColor: '#F7FAFC', textColor: '#1A202C', mutedTextColor: '#718096' },
-    'colorful': { mood: 'Colorful & Bold', primaryColor: '#7C3AED', secondaryColor: '#DB2777', accentColor: '#F59E0B', backgroundColor: '#FEF2F2', surfaceColor: '#FFFFFF', textColor: '#111827', mutedTextColor: '#4B5563' },
-    'minimal': { mood: 'Minimal & Elegant', primaryColor: '#171717', secondaryColor: '#404040', accentColor: '#171717', backgroundColor: '#FAFAFA', surfaceColor: '#FFFFFF', textColor: '#171717', mutedTextColor: '#737373' },
-    'nature': { mood: 'Nature / Organic', primaryColor: '#14532D', secondaryColor: '#064E3B', accentColor: '#16A34A', backgroundColor: '#F0FDF4', surfaceColor: '#FFFFFF', textColor: '#064E3B', mutedTextColor: '#15803D' },
-    'tech': { mood: 'Tech / Futuristic', primaryColor: '#000000', secondaryColor: '#111827', accentColor: '#06B6D4', backgroundColor: '#030712', surfaceColor: '#111827', textColor: '#E2E8F0', mutedTextColor: '#94A3B8' },
+    'modern-business': { mood: 'Modern Business (Teal)', primaryColor: '#0F766E', secondaryColor: '#134E4A', accentColor: '#14B8A6', backgroundColor: '#F0FDFA', surfaceColor: '#FFFFFF', textColor: '#134E4A', mutedTextColor: '#0F766E' },
+    'medical': { mood: 'Medical / Health (Cyan)', primaryColor: '#0284C7', secondaryColor: '#0C4A6E', accentColor: '#38BDF8', backgroundColor: '#F0F9FF', surfaceColor: '#FFFFFF', textColor: '#0C4A6E', mutedTextColor: '#0284C7' },
+    'corporate': { mood: 'Corporate (Red)', primaryColor: '#262626', secondaryColor: '#171717', accentColor: '#EF4444', backgroundColor: '#171717', surfaceColor: '#262626', textColor: '#F8FAFC', mutedTextColor: '#9CA3AF' },
+    'creative-agency': { mood: 'Creative Agency (Pink)', primaryColor: '#D946EF', secondaryColor: '#701A75', accentColor: '#F0ABFC', backgroundColor: '#FDF4FF', surfaceColor: '#FFFFFF', textColor: '#4A044E', mutedTextColor: '#A21CAF' },
   };
 
   const predefinedFonts = {
@@ -471,7 +469,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         }
 
         // Try adding image
-        if (slide.imageUrl && !slide.imageUrl.includes('failed')) {
+        if (slide.imageUrl && !slide.imageUrl.includes('failed') && !slide.isGeneratingImage) {
           try {
             const isBase64 = slide.imageUrl.startsWith('data:');
             const imgConfig: any = { x: 0, y: 0, w: '100%', h: '100%', sizing: { type: 'cover', w: 10, h: 5.63 } };
@@ -491,6 +489,15 @@ export default function PresentationRenderer({ data, generationId }: { data: any
               s.addImage(imgConfig);
             }
           } catch (e) { /* image failed */ }
+        } else if (slide.isGeneratingImage || !slide.imageUrl || slide.imageUrl.includes('failed')) {
+          let px = 0, py = 0, pw = 10, ph = 5.63;
+          if (['content-image', 'case-study'].includes(slide.layoutType)) {
+            px = 5; pw = 5;
+          }
+          if (['hero', 'image-focus', 'content-image', 'case-study'].includes(slide.layoutType)) {
+            s.addShape(pptx.ShapeType.rect, { x: px, y: py, w: pw, h: ph, fill: { color: 'F1F5F9' } });
+            s.addText(slide.isGeneratingImage ? 'IMAGE STILL GENERATING' : 'IMAGE PLACEHOLDER', { x: px, y: py, w: pw, h: ph, align: 'center', color: '94A3B8', fontSize: 12, bold: true });
+          }
         }
 
         // Text Color
@@ -623,7 +630,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
               onChange={(e) => updateTheme(e.target.value as keyof typeof predefinedThemes)}
               defaultValue=""
             >
-              <option value="" disabled>Change Theme...</option>
+              <option value="" disabled>Select Template...</option>
               {Object.entries(predefinedThemes).map(([key, t]) => (
                 <option key={key} value={key}>{t.mood}</option>
               ))}
@@ -646,9 +653,9 @@ export default function PresentationRenderer({ data, generationId }: { data: any
               {showDetailedMode ? 'Detailed Mode' : 'Visual Mode'}
             </button>
           </div>
-          <Button variant="outline" size="sm" className="text-xs h-8" onClick={handleExportPptx} disabled={isExporting || slides.some((s: any) => s.isGeneratingImage)}>
-            {isExporting ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : slides.some((s: any) => s.isGeneratingImage) ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
-            {isExporting ? "Exporting..." : slides.some((s: any) => s.isGeneratingImage) ? "Generating Images..." : "Download PPTX"}
+          <Button variant="outline" size="sm" className="text-xs h-8" onClick={handleExportPptx} disabled={isExporting}>
+            {isExporting ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
+            {isExporting ? "Exporting..." : "Download PPTX"}
           </Button>
         </div>
       </div>
