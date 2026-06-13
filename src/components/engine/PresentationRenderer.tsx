@@ -730,8 +730,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           s.background = { color: bg };
         }
 
-        const textColor = isHeroOrClosing ? 'FFFFFF' : theme.textColor.replace('#', '');
-        const mutedColor = isHeroOrClosing ? 'DDDDDD' : theme.mutedTextColor.replace('#', '');
+        let textColor = isHeroOrClosing ? 'FFFFFF' : theme.textColor.replace('#', '');
+        let mutedColor = isHeroOrClosing ? 'DDDDDD' : theme.mutedTextColor.replace('#', '');
         const accentColor = theme.accentColor.replace('#', '');
 
         // Default Layout Configs
@@ -794,6 +794,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                 subX = t === 'elegant-card' ? '15%' : '5%'; subW = t === 'elegant-card' ? '70%' : '90%'; subY = '80%';
                 imgX = 0; imgW = '100%'; imgSizeW = 10;
                 s.addShape(pptx.ShapeType.rect, { x: t === 'elegant-card' ? '10%' : 0, y: '60%', w: t === 'elegant-card' ? '80%' : '100%', h: '40%', fill: { color: 'FFFFFF' } });
+                textColor = theme.primaryColor.replace('#', '');
+                mutedColor = theme.textColor.replace('#', '');
             } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
                 titleX = '5%'; titleY = '5%'; titleW = '90%';
                 contentX = '5%'; contentY = '25%'; contentW = '40%';
@@ -807,6 +809,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                 subX = '5%'; subW = '90%'; subY = '25%';
                 imgX = 0; imgY = '35%'; imgW = '100%'; imgH = '65%'; imgSizeW = 10; imgSizeH = 4;
                 s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: '35%', fill: { color: 'FFFFFF' } });
+                textColor = theme.primaryColor.replace('#', '');
+                mutedColor = theme.textColor.replace('#', '');
             } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
                 titleX = '5%'; titleY = '80%'; titleW = '90%';
                 contentX = '5%'; contentY = '5%'; contentW = '40%';
@@ -847,7 +851,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         // Title
         s.addText(slide.title || '', {
           x: titleX, y: titleY, w: titleW, h: '15%', fontSize: isHeroOrClosing ? 36 : 28,
-          bold: true, color: (t === 'medical' || t === 'diagonal') && isHeroOrClosing ? theme.primaryColor.replace('#', '') : textColor, 
+          bold: true, color: textColor, 
           align: titleAlign, fontFace: theme.headingFontFamily || 'Segoe UI',
         });
 
@@ -855,7 +859,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         if (slide.subtitle) {
           s.addText(slide.subtitle, {
             x: subX, y: subY, w: subW, h: '10%', fontSize: isHeroOrClosing ? 20 : 16,
-            color: (t === 'medical' || t === 'diagonal') && isHeroOrClosing ? theme.textColor.replace('#', '') : mutedColor, 
+            color: mutedColor, 
             align: subAlign, fontFace: theme.fontFamily || 'Segoe UI',
           });
         }
@@ -1011,10 +1015,24 @@ export default function PresentationRenderer({ data, generationId }: { data: any
               {showDetailedMode ? 'Detailed Mode' : 'Visual Mode'}
             </button>
           </div>
-          <Button variant="outline" size="sm" className="text-xs h-8" onClick={handleExportPptx} disabled={isExporting}>
-            {isExporting ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
-            {isExporting ? "Exporting..." : "Download PPTX"}
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" className="text-xs h-8 border-yellow-500 text-yellow-600 hover:bg-yellow-50 dark:border-yellow-600 dark:text-yellow-500 dark:hover:bg-yellow-900/20" onClick={() => {
+              handleExportPptx().then(() => {
+                setTimeout(() => {
+                   window.open('https://slides.google.com/create', '_blank');
+                }, 1500);
+              });
+            }} disabled={isExporting}>
+              <svg className="w-3.5 h-3.5 mr-1.5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2zM15 8V3.5L18.5 7H15z" fill="#FFC107"/>
+              </svg>
+              Google Slides
+            </Button>
+            <Button variant="outline" size="sm" className="text-xs h-8" onClick={handleExportPptx} disabled={isExporting}>
+              {isExporting ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
+              {isExporting ? "Exporting..." : "Download PPTX"}
+            </Button>
+          </div>
         </div>
       </div>
 
