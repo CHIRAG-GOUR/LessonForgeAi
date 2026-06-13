@@ -99,8 +99,8 @@ export async function POST(req: NextRequest) {
     // Gemini sends JSON text in chunks. We forward those raw chunks to the client.
     // The CLIENT is responsible for collecting all chunks and parsing the final JSON.
     // This prevents Vercel's 60-second 504 timeout.
-    // Use 2.5-pro for assessment studio and presentation generator to get better context window and reasoning
-    const modelName = ['assessment-studio', 'text-proofreader', 'presentation-generator'].includes(toolId) ? 'gemini-2.5-pro' : 'gemini-2.5-flash';
+    // Use 2.5-pro for all tools to leverage the massive 2M context window and advanced reasoning
+    const modelName = 'gemini-2.5-pro';
 
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
