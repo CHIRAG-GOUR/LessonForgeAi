@@ -704,7 +704,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           s.addShape(pptx.ShapeType.ellipse, { x: 0.3, y: 0.08, w: 0.15, h: 0.15, fill: { color: 'FFBD2E' } });
           s.addShape(pptx.ShapeType.ellipse, { x: 0.5, y: 0.08, w: 0.15, h: 0.15, fill: { color: '27C93F' } });
         } else if (activeTemplate === 'diagonal') {
-          s.addShape(pptx.ShapeType.rightTriangle, { x: 5, y: 0, w: 5, h: 5.625, fill: { color: accentColor, transparency: 90 }, flipV: true });
+          s.addShape(pptx.ShapeType.rtTriangle, { x: 5, y: 0, w: 5, h: 5.625, fill: { color: accentColor, transparency: 90 }, flipV: true });
           s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.1, fill: { color: theme.secondaryColor.replace('#', '') } });
         } else if (activeTemplate === 'split-screen') {
           s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.15, h: '100%', fill: { color: accentColor } });
