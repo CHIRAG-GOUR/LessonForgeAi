@@ -8,7 +8,6 @@ import { getToolConfig } from '@/config/tools';
 import { ToolConfig } from '@/types/engine';
 import DynamicForm from '@/components/engine/DynamicForm';
 import OutputRenderer from '@/components/engine/OutputRenderer';
-import { tools } from "@/config/tools";
 import { CustomVideoPlayer } from "@/components/CustomVideoPlayer";
 import PresentationRenderer from '@/components/engine/PresentationRenderer';
 import { useAuth } from '@/lib/firebase/AuthContext';
