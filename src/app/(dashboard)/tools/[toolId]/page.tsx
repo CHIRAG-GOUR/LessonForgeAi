@@ -311,6 +311,20 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     } catch { return null; }
   }
 
+  const videoSrcMap: Record<string, string> = {
+    'assessment-studio': '/videos/Assesment Studio.mp4',
+    'lesson-plan-generator': '/videos/LessonPlan.mp4',
+    'presentation-generator': '/videos/PPT Generator.mp4',
+    'academic-content': '/videos/Academic Content.mp4',
+    'lesson-hook': '/videos/Lesson Hook.mp4',
+    'letter-of-recommendation': '/videos/Letter Of Recommendation.mp4',
+    'project-based-learning': '/videos/Project Based Learning - PBL.mp4',
+    'text-proofreader': '/videos/Proof Reader.mp4',
+    'rubric-generator': '/videos/Rubric.mp4',
+    'unit-plan-generator': '/videos/Unit Plan Generator.mp4',
+  };
+  const videoSrc = videoSrcMap[tool.id];
+
   return (
     <div className="flex flex-col md:flex-row h-full">
       {/* Left Pane - Prompt Editor */}
@@ -321,28 +335,29 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
           </Link>
 
           {/* Explainer Video */}
-          <div className="mb-6 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-800/50">
-            <details className="group">
-              <summary className="px-4 py-3 flex justify-between items-center cursor-pointer list-none select-none">
-                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest flex items-center">
-                  <span className="w-2 h-2 rounded-full bg-red-500 mr-2 animate-pulse"></span>
-                  1-Min Explainer Video
-                </span>
-                <span className="text-slate-400 group-open:rotate-180 transition-transform duration-200">▼</span>
-              </summary>
-              <div className="aspect-video w-full bg-slate-900 relative border-t border-slate-200 dark:border-slate-800">
-                <iframe
-                  width="100%"
-                  height="100%"
-                  src=""
-                  title="Explainer Video"
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen>
-                </iframe>
-              </div>
-            </details>
-          </div>
+          {videoSrc && (
+            <div className="mb-6 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-800/50">
+              <details className="group">
+                <summary className="px-4 py-3 flex justify-between items-center cursor-pointer list-none select-none">
+                  <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest flex items-center">
+                    <span className="w-2 h-2 rounded-full bg-red-500 mr-2 animate-pulse"></span>
+                    1-Min Explainer Video
+                  </span>
+                  <span className="text-slate-400 group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div className="aspect-video w-full bg-slate-900 relative border-t border-slate-200 dark:border-slate-800">
+                  <video 
+                    controls 
+                    preload="none" 
+                    className="w-full h-full object-cover"
+                    src={videoSrc}
+                  >
+                    Your browser does not support the video tag.
+                  </video>
+                </div>
+              </details>
+            </div>
+          )}
 
           <DynamicForm
             tool={tool}
