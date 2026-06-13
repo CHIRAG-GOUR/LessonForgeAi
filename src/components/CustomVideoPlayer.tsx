@@ -65,6 +65,26 @@ export function CustomVideoPlayer({ src }: { src: string }) {
     }
   };
 
+  const toggleFullscreen = async () => {
+    if (!document.fullscreenElement) {
+      if (containerRef.current?.requestFullscreen) {
+        await containerRef.current.requestFullscreen();
+      }
+    } else {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsCustomFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
   // Ensure volume matches state on load
   useEffect(() => {
     if (videoRef.current) {
@@ -75,16 +95,16 @@ export function CustomVideoPlayer({ src }: { src: string }) {
   return (
     <div 
       ref={containerRef}
-      className={`group relative bg-black flex justify-center items-center overflow-hidden transition-all duration-300 ${
+      className={`group relative bg-black flex justify-center items-center transition-all duration-300 ${
         isCustomFullscreen 
-          ? "fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm" 
-          : "w-full h-full"
+          ? "w-screen h-screen flex flex-col justify-center items-center bg-black/95" 
+          : "w-full h-full overflow-hidden"
       }`}
     >
       <video
         ref={videoRef}
         src={src}
-        className={`w-full ${isCustomFullscreen ? 'max-w-[800px] shadow-2xl rounded-xl' : 'h-full object-cover'}`}
+        className={`w-full ${isCustomFullscreen ? 'max-w-[1000px] shadow-2xl rounded-xl' : 'h-full object-cover'}`}
         onTimeUpdate={handleTimeUpdate}
         onEnded={() => setIsPlaying(false)}
         controlsList="nodownload"
@@ -95,7 +115,7 @@ export function CustomVideoPlayer({ src }: { src: string }) {
       {/* Controls Overlay */}
       <div 
         className={`absolute bottom-0 left-0 right-0 p-4 pt-16 bg-gradient-to-t from-black/80 to-transparent flex flex-col gap-2 transition-opacity duration-300 opacity-0 group-hover:opacity-100 ${
-          isCustomFullscreen ? 'max-w-[800px] mx-auto' : ''
+          isCustomFullscreen ? 'max-w-[1000px] mx-auto bottom-8' : ''
         }`}
       >
         {/* Progress Bar */}
@@ -131,7 +151,7 @@ export function CustomVideoPlayer({ src }: { src: string }) {
           </div>
 
           <button 
-            onClick={() => setIsCustomFullscreen(!isCustomFullscreen)} 
+            onClick={toggleFullscreen} 
             className="hover:text-[#1877F2] transition-colors focus:outline-none"
           >
             {isCustomFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
