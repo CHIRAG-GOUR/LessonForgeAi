@@ -249,12 +249,12 @@ function GenericSlide({ slide, theme, showDetailedMode }: { slide: any; theme: a
 
 // ─── Template Overlay System ───
 const SLIDE_TEMPLATES: Record<string, { name: string; description: string }> = {
-  'default': { name: 'Default', description: 'Clean minimal layout' },
-  'executive': { name: 'Executive', description: 'Left accent bar + bottom stripe' },
-  'academic': { name: 'Academic', description: 'Top bar + corner badge' },
-  'geometric': { name: 'Geometric', description: 'Diagonal shapes + circles' },
-  'sidebar': { name: 'Sidebar', description: 'Wide side panel layout' },
-  'ribbon': { name: 'Ribbon', description: 'Top-bottom ribbons + divider' },
+  'default': { name: 'Clean', description: 'Minimalist edge-to-edge layout' },
+  'browser': { name: 'Web Browser', description: 'Mock browser UI window' },
+  'diagonal': { name: 'Diagonal Cut', description: 'Sharp geometric background splits' },
+  'split-screen': { name: 'Split Screen', description: '50/50 vertical division' },
+  'medical': { name: 'Clinical', description: 'Pulse lines and cross motifs' },
+  'infographic': { name: 'Infographic', description: 'Curved paths and bold nodes' },
 };
 
 function TemplateOverlay({ template, theme, isHero }: { template: string; theme: any; isHero: boolean }) {
@@ -262,46 +262,74 @@ function TemplateOverlay({ template, theme, isHero }: { template: string; theme:
   const ac = theme.accentColor;
   const pc = theme.primaryColor;
   const sc = theme.secondaryColor;
-  if (template === 'executive') return (
-    <>
-      <div className="absolute left-0 top-0 bottom-0 w-2 z-20" style={{ background: ac }} />
-      <div className="absolute bottom-0 left-0 right-0 h-1.5 z-20" style={{ background: `linear-gradient(90deg, ${pc}, ${sc})` }} />
-      <div className="absolute top-4 right-4 w-10 h-10 rounded-sm z-20 opacity-15" style={{ background: ac }} />
-    </>
+
+  if (template === 'browser') return (
+    <div className="absolute inset-0 pointer-events-none z-30 border-[10px] rounded-xl overflow-hidden flex flex-col" style={{ borderColor: theme.backgroundColor }}>
+      {/* Browser Chrome Header */}
+      <div className="h-10 w-full flex items-center px-4 gap-2" style={{ background: theme.surfaceColor || '#e2e8f0', borderBottom: `2px solid ${ac}20` }}>
+          <div className="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E]" />
+          <div className="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]" />
+          <div className="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29]" />
+          {/* URL Bar */}
+          <div className="ml-4 flex-1 max-w-sm h-6 rounded bg-white/60 border border-black/5 flex items-center px-2">
+             <div className="w-3 h-3 rounded-sm opacity-30" style={{ background: ac }} />
+          </div>
+      </div>
+      <div className="flex-1 border-x-4 border-b-4" style={{ borderColor: theme.surfaceColor || '#e2e8f0' }} />
+    </div>
   );
-  if (template === 'academic') return (
-    <>
-      <div className="absolute top-0 left-0 right-0 h-2 z-20" style={{ background: pc }} />
-      <div className="absolute top-0 left-0 w-16 h-16 z-20 opacity-10" style={{ background: ac, clipPath: 'polygon(0 0, 100% 0, 0 100%)' }} />
-      <div className="absolute bottom-0 right-0 w-20 h-20 z-20 opacity-10" style={{ background: sc, clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }} />
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-12 h-0.5 z-20" style={{ background: ac }} />
-    </>
+
+  if (template === 'diagonal') return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
+      {/* Top right diagonal block */}
+      <div className="absolute top-0 right-0 w-[50%] h-[120%] opacity-10" style={{ background: ac, clipPath: 'polygon(30% 0, 100% 0, 100% 100%, 0% 100%)' }} />
+      {/* Bottom left accent */}
+      {!isHero && <div className="absolute bottom-0 left-0 w-[15%] h-[20%] opacity-80" style={{ background: pc, clipPath: 'polygon(0 0, 0 100%, 100% 100%)' }} />}
+      {/* Header stripe */}
+      <div className="absolute top-0 left-0 right-0 h-2 opacity-90" style={{ background: sc }} />
+    </div>
   );
-  if (template === 'geometric') return (
-    <>
-      <div className="absolute -top-8 -right-8 w-32 h-32 rounded-full z-20 opacity-10" style={{ background: ac }} />
-      <div className="absolute -bottom-6 -left-6 w-24 h-24 rounded-full z-20 opacity-10" style={{ background: sc }} />
-      <div className="absolute top-0 right-0 w-full h-full z-20 opacity-5" style={{ background: `repeating-linear-gradient(45deg, transparent, transparent 40px, ${ac} 40px, ${ac} 41px)` }} />
-      <div className="absolute bottom-0 left-0 right-0 h-1 z-20" style={{ background: ac }} />
-    </>
+
+  if (template === 'split-screen') return (
+    <div className="absolute inset-0 pointer-events-none z-20">
+      <div className="absolute top-0 bottom-0 left-0 w-[12px]" style={{ background: ac }} />
+      <div className="absolute top-0 bottom-0 left-[12px] w-[4px] opacity-40" style={{ background: pc }} />
+      {!isHero && <div className="absolute top-[15%] bottom-[15%] left-1/2 w-px opacity-20" style={{ background: theme.textColor }} />}
+    </div>
   );
-  if (template === 'sidebar') return (
-    <>
-      <div className="absolute right-0 top-0 bottom-0 w-3 z-20" style={{ background: `linear-gradient(180deg, ${pc}, ${ac})` }} />
-      <div className="absolute left-0 top-0 bottom-0 w-[3px] z-20" style={{ background: ac }} />
-      <div className="absolute top-4 left-4 w-8 h-1 z-20" style={{ background: ac }} />
-      <div className="absolute top-7 left-4 w-5 h-1 z-20" style={{ background: ac, opacity: 0.4 }} />
-      <div className="absolute bottom-4 right-6 text-[8px] font-bold z-20 tracking-widest uppercase" style={{ color: ac, opacity: 0.3 }}>SLIDE</div>
-    </>
+
+  if (template === 'medical') return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
+       <div className="absolute top-0 left-0 right-0 h-[10%] opacity-10" style={{ background: pc }} />
+       <div className="absolute bottom-0 left-0 right-0 h-[12%] opacity-90" style={{ background: pc }} />
+       {/* Heartbeat pulse SVG line */}
+       <div className="absolute bottom-[2%] left-10 right-10 h-10 opacity-70 flex items-center justify-center">
+         <svg width="100%" height="40" preserveAspectRatio="none" viewBox="0 0 1000 40">
+           <polyline points="0,20 300,20 310,5 325,35 340,10 350,20 1000,20" fill="none" stroke={theme.backgroundColor} strokeWidth="3" />
+         </svg>
+       </div>
+       <div className="absolute top-4 right-4 w-12 h-12 opacity-10 flex items-center justify-center">
+         <div className="absolute w-2 h-10 rounded-sm" style={{ background: ac }} />
+         <div className="absolute w-10 h-2 rounded-sm" style={{ background: ac }} />
+       </div>
+    </div>
   );
-  if (template === 'ribbon') return (
-    <>
-      <div className="absolute top-0 left-0 right-0 h-3 z-20" style={{ background: `linear-gradient(90deg, ${pc}, ${ac}, ${sc})` }} />
-      <div className="absolute bottom-0 left-0 right-0 h-3 z-20" style={{ background: `linear-gradient(90deg, ${sc}, ${ac}, ${pc})` }} />
-      {!isHero && <div className="absolute top-[50%] left-8 right-8 h-px z-20 opacity-10" style={{ background: ac }} />}
-      <div className="absolute top-3 left-0 w-12 h-0.5 z-20" style={{ background: ac, opacity: 0.5 }} />
-    </>
+
+  if (template === 'infographic') return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
+       <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full opacity-10" style={{ border: `25px solid ${ac}` }} />
+       <div className="absolute -bottom-32 -right-32 w-[400px] h-[400px] rounded-full opacity-[0.03]" style={{ background: sc }} />
+       <div className="absolute bottom-0 left-0 right-0 h-1" style={{ background: `linear-gradient(90deg, ${pc}, ${ac}, ${sc})` }} />
+       {!isHero && (
+         <>
+           <div className="absolute top-[20%] right-[8%] w-4 h-4 rounded-full" style={{ background: ac }} />
+           <div className="absolute top-[40%] right-[4%] w-3 h-3 rounded-full" style={{ background: pc }} />
+           <div className="absolute top-[30%] right-[5.5%] w-px h-[20%] opacity-20" style={{ background: theme.textColor, transform: 'rotate(25deg)' }} />
+         </>
+       )}
+    </div>
   );
+
   return null;
 }
 
@@ -670,21 +698,24 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         if (combinedNotes) s.addNotes(combinedNotes);
 
         // Template decorative shapes for PPTX
-        if (activeTemplate === 'executive') {
+        if (activeTemplate === 'browser') {
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.3, fill: { color: theme.surfaceColor.replace('#', '') } });
+          s.addShape(pptx.ShapeType.ellipse, { x: 0.1, y: 0.08, w: 0.15, h: 0.15, fill: { color: 'FF5F56' } });
+          s.addShape(pptx.ShapeType.ellipse, { x: 0.3, y: 0.08, w: 0.15, h: 0.15, fill: { color: 'FFBD2E' } });
+          s.addShape(pptx.ShapeType.ellipse, { x: 0.5, y: 0.08, w: 0.15, h: 0.15, fill: { color: '27C93F' } });
+        } else if (activeTemplate === 'diagonal') {
+          s.addShape(pptx.ShapeType.rightTriangle, { x: 5, y: 0, w: 5, h: 5.625, fill: { color: accentColor, transparency: 90 }, flipV: true });
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.1, fill: { color: theme.secondaryColor.replace('#', '') } });
+        } else if (activeTemplate === 'split-screen') {
           s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.15, h: '100%', fill: { color: accentColor } });
-          s.addShape(pptx.ShapeType.rect, { x: 0, y: 5.43, w: '100%', h: 0.2, fill: { color: accentColor } });
-        } else if (activeTemplate === 'academic') {
-          s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.15, fill: { color: theme.primaryColor.replace('#', '') } });
-        } else if (activeTemplate === 'geometric') {
-          s.addShape(pptx.ShapeType.ellipse, { x: 8.5, y: -0.5, w: 2, h: 2, fill: { color: accentColor, transparency: 90 } });
-          s.addShape(pptx.ShapeType.ellipse, { x: -0.5, y: 4.2, w: 1.5, h: 1.5, fill: { color: theme.secondaryColor.replace('#', ''), transparency: 90 } });
-          s.addShape(pptx.ShapeType.rect, { x: 0, y: 5.55, w: '100%', h: 0.08, fill: { color: accentColor } });
-        } else if (activeTemplate === 'sidebar') {
-          s.addShape(pptx.ShapeType.rect, { x: 9.75, y: 0, w: 0.25, h: '100%', fill: { color: accentColor } });
-          s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.05, h: '100%', fill: { color: accentColor } });
-        } else if (activeTemplate === 'ribbon') {
-          s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.2, fill: { color: accentColor } });
-          s.addShape(pptx.ShapeType.rect, { x: 0, y: 5.43, w: '100%', h: 0.2, fill: { color: accentColor } });
+          s.addShape(pptx.ShapeType.rect, { x: 0.15, y: 0, w: 0.05, h: '100%', fill: { color: theme.primaryColor.replace('#', ''), transparency: 60 } });
+        } else if (activeTemplate === 'medical') {
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.5, fill: { color: theme.primaryColor.replace('#', ''), transparency: 90 } });
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 5.125, w: '100%', h: 0.5, fill: { color: theme.primaryColor.replace('#', '') } });
+          s.addShape(pptx.ShapeType.cross, { x: 9, y: 0.2, w: 0.5, h: 0.5, fill: { color: accentColor, transparency: 80 } });
+        } else if (activeTemplate === 'infographic') {
+          s.addShape(pptx.ShapeType.ellipse, { x: -1, y: -1, w: 3, h: 3, fill: { color: theme.backgroundColor.replace('#','') }, line: { color: accentColor, width: 20 }, transparency: 90 });
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 5.5, w: '100%', h: 0.125, fill: { color: theme.primaryColor.replace('#', '') } });
         }
       }
 
