@@ -712,9 +712,9 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         } else if (activeTemplate === 'medical') {
           s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.5, fill: { color: theme.primaryColor.replace('#', ''), transparency: 90 } });
           s.addShape(pptx.ShapeType.rect, { x: 0, y: 5.125, w: '100%', h: 0.5, fill: { color: theme.primaryColor.replace('#', '') } });
-          s.addShape(pptx.ShapeType.cross, { x: 9, y: 0.2, w: 0.5, h: 0.5, fill: { color: accentColor, transparency: 80 } });
+          s.addShape(pptx.ShapeType.mathPlus, { x: 9, y: 0.2, w: 0.5, h: 0.5, fill: { color: accentColor, transparency: 80 } });
         } else if (activeTemplate === 'infographic') {
-          s.addShape(pptx.ShapeType.ellipse, { x: -1, y: -1, w: 3, h: 3, fill: { color: theme.backgroundColor.replace('#','') }, line: { color: accentColor, width: 20 }, transparency: 90 });
+          s.addShape(pptx.ShapeType.ellipse, { x: -1, y: -1, w: 3, h: 3, fill: { color: theme.backgroundColor.replace('#',''), transparency: 90 }, line: { color: accentColor, width: 20, transparency: 90 } });
           s.addShape(pptx.ShapeType.rect, { x: 0, y: 5.5, w: '100%', h: 0.125, fill: { color: theme.primaryColor.replace('#', '') } });
         }
       }
