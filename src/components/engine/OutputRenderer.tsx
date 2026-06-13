@@ -85,6 +85,7 @@ export default function OutputRenderer({ data }: { data: any }) {
   const [localData, setLocalData] = useState(data);
   const [pptxTemplate, setPptxTemplate] = useState('professional');
   const [customColors, setCustomColors] = useState({ bg: '', title: '', text: '' });
+  const [includeImages, setIncludeImages] = useState(true);
 
   useEffect(() => { setLocalData(data); }, [data]);
 
@@ -352,10 +353,17 @@ export default function OutputRenderer({ data }: { data: any }) {
           textX = '10%'; textW = '50%'; titleY = '10%'; bodyY = '25%';
         }
 
-        try {
-          slide.addImage({ path: imgUrl, x: imgX, y: imgY, w: imgW, h: imgH, sizing: { type: 'cover', w: imgW, h: imgH } });
-        } catch(e) {
-          console.warn("Could not add image", e);
+        if (includeImages) {
+          try {
+            slide.addImage({ path: imgUrl, x: imgX, y: imgY, w: imgW, h: imgH, sizing: { type: 'cover', w: imgW, h: imgH } });
+          } catch(e) {
+            console.warn("Could not add image", e);
+            slide.addShape(pptx.ShapeType.rect, { x: imgX, y: imgY, w: imgW, h: imgH, fill: { color: 'E2E8F0' } });
+            slide.addText('Image Placeholder', { x: imgX, y: imgY, w: imgW, h: imgH, color: '64748B', align: 'center', valign: 'middle' });
+          }
+        } else {
+          slide.addShape(pptx.ShapeType.rect, { x: imgX, y: imgY, w: imgW, h: imgH, fill: { color: 'E2E8F0' } });
+          slide.addText('Image Placeholder', { x: imgX, y: imgY, w: imgW, h: imgH, color: '64748B', align: 'center', valign: 'middle' });
         }
 
         // Title
@@ -497,6 +505,10 @@ export default function OutputRenderer({ data }: { data: any }) {
           </Button>
           {localData.slides && (
             <div className="flex items-center shadow-sm rounded-md">
+              <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 mr-3 cursor-pointer">
+                <input type="checkbox" checked={includeImages} onChange={(e) => setIncludeImages(e.target.checked)} className="rounded border-slate-300" />
+                Include AI Images
+              </label>
               <select
                 value={pptxTemplate}
                 onChange={(e) => {
@@ -739,16 +751,28 @@ export default function OutputRenderer({ data }: { data: any }) {
                       )}
 
                       {/* Image */}
-                      {pptxTemplate === 'creative' ? (
-                          <img src={imgUrl} className="absolute right-0 top-0 w-[50%] h-full object-cover" alt="Slide Art" />
-                      ) : pptxTemplate === 'modern-business' ? (
-                          <img src={imgUrl} className="absolute right-[5%] top-[10%] w-[35%] h-[65%] object-cover shadow-lg" alt="Slide Art" />
-                      ) : pptxTemplate === 'creative-agency' ? (
-                          <img src={imgUrl} className="absolute right-[20%] top-[20%] w-[35%] h-[60%] object-cover rounded-xl shadow-xl" alt="Slide Art" />
-                      ) : (pptxTemplate === 'professional' || pptxTemplate === 'dark' || pptxTemplate === 'corporate') ? (
-                          <img src={imgUrl} className="absolute right-[5%] top-[20%] w-[35%] h-[60%] object-cover rounded-2xl shadow-lg" alt="Slide Art" />
+                      {includeImages ? (
+                        pptxTemplate === 'creative' ? (
+                            <img src={imgUrl} className="absolute right-0 top-0 w-[50%] h-full object-cover" alt="Slide Art" />
+                        ) : pptxTemplate === 'modern-business' ? (
+                            <img src={imgUrl} className="absolute right-[5%] top-[10%] w-[35%] h-[65%] object-cover shadow-lg" alt="Slide Art" />
+                        ) : pptxTemplate === 'creative-agency' ? (
+                            <img src={imgUrl} className="absolute right-[20%] top-[20%] w-[35%] h-[60%] object-cover rounded-xl shadow-xl" alt="Slide Art" />
+                        ) : (pptxTemplate === 'professional' || pptxTemplate === 'dark' || pptxTemplate === 'corporate') ? (
+                            <img src={imgUrl} className="absolute right-[5%] top-[20%] w-[35%] h-[60%] object-cover rounded-2xl shadow-lg" alt="Slide Art" />
+                        ) : (
+                            <img src={imgUrl} className="absolute right-[5%] top-[20%] w-[30%] h-[40%] object-cover shadow-md" alt="Slide Art" />
+                        )
                       ) : (
-                          <img src={imgUrl} className="absolute right-[5%] top-[20%] w-[30%] h-[40%] object-cover shadow-md" alt="Slide Art" />
+                        <div className={`absolute border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 flex items-center justify-center ${
+                             pptxTemplate === 'creative' ? 'right-0 top-0 w-[50%] h-full' :
+                             pptxTemplate === 'modern-business' ? 'right-[5%] top-[10%] w-[35%] h-[65%] shadow-lg' :
+                             pptxTemplate === 'creative-agency' ? 'right-[20%] top-[20%] w-[35%] h-[60%] rounded-xl shadow-xl' :
+                             (pptxTemplate === 'professional' || pptxTemplate === 'dark' || pptxTemplate === 'corporate') ? 'right-[5%] top-[20%] w-[35%] h-[60%] rounded-2xl shadow-lg' :
+                             'right-[5%] top-[20%] w-[30%] h-[40%] shadow-md'
+                         }`}>
+                           <span className="text-slate-400 font-medium text-sm">Image Placeholder</span>
+                         </div>
                       )}
 
                       {/* Text Overlays */}
