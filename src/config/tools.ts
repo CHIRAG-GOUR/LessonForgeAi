@@ -568,13 +568,13 @@ export const toolsConfig: ToolConfig[] = [
         label: 'Presentation Style: *',
         type: 'select',
         options: [
-          { label: '🎯 Executive / Corporate', value: 'executive' },
-          { label: '📚 Educational / Academic', value: 'educational' },
-          { label: '🎨 Creative / Visual-Heavy', value: 'creative' },
-          { label: '📊 Data-Driven / Analytical', value: 'data-driven' },
-          { label: '🧒 Kids / Fun & Playful', value: 'kids' },
-          { label: '📖 Storytelling / Narrative', value: 'storytelling' },
-          { label: '⚡ Pitch Deck / Startup', value: 'pitch' }
+          { label: 'Executive / Corporate', value: 'executive' },
+          { label: 'Educational / Academic', value: 'educational' },
+          { label: 'Creative / Visual-Heavy', value: 'creative' },
+          { label: 'Data-Driven / Analytical', value: 'data-driven' },
+          { label: 'Kids / Fun & Playful', value: 'kids' },
+          { label: 'Storytelling / Narrative', value: 'storytelling' },
+          { label: 'Pitch Deck / Startup', value: 'pitch' }
         ],
         required: true
       },
@@ -583,13 +583,13 @@ export const toolsConfig: ToolConfig[] = [
         label: 'Design Mood:',
         type: 'select',
         options: [
-          { label: '🌙 Dark & Modern', value: 'dark' },
-          { label: '☀️ Light & Clean', value: 'light' },
-          { label: '🌈 Colorful & Bold', value: 'colorful' },
-          { label: '🏛️ Minimal & Elegant', value: 'minimal' },
-          { label: '🌿 Nature / Organic', value: 'nature' },
-          { label: '🚀 Tech / Futuristic', value: 'tech' },
-          { label: '🎲 Let AI Decide', value: 'auto' }
+          { label: 'Dark & Modern', value: 'dark' },
+          { label: 'Light & Clean', value: 'light' },
+          { label: 'Colorful & Bold', value: 'colorful' },
+          { label: 'Minimal & Elegant', value: 'minimal' },
+          { label: 'Nature / Organic', value: 'nature' },
+          { label: 'Tech / Futuristic', value: 'tech' },
+          { label: 'Let AI Decide', value: 'auto' }
         ],
         required: false
       },
