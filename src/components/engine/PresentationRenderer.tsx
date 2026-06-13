@@ -7,39 +7,62 @@ import { Button } from "@/components/ui/button";
 // ─── Slide Layout Components ───
 
 function HeroSlide({ slide, theme, template }: { slide: any; theme: any; template?: string }) {
-  if (template === 'browser' || template === 'split-screen') {
-    const isSplit = template === 'split-screen';
+  const t = template || 'default';
+  
+  if (['browser', 'split-screen', 'sidebar-left', 'creative-split', 'app-mockup', 'dashboard', 'photo-split'].includes(t)) {
+    const isSplit = ['split-screen', 'creative-split', 'photo-split'].includes(t);
     return (
       <div className="absolute inset-0 flex bg-white">
-        <div className={`${isSplit ? 'w-1/2' : 'w-[40%]'} h-full flex flex-col justify-center p-12 z-10 relative`} style={{ background: theme.primaryColor }}>
+        <div className={`${isSplit ? 'w-1/2' : 'w-[40%]'} h-full flex flex-col justify-center p-12 z-10 relative`} style={{ background: t === 'creative-split' ? theme.secondaryColor : theme.primaryColor }}>
           <h1 className={`${isSplit ? 'text-5xl md:text-6xl' : 'text-4xl md:text-5xl'} font-black text-white mb-4 leading-tight drop-shadow-md`} style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
           {slide.subtitle && <p className="text-xl text-white/80 font-light" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
         </div>
         <div className={`${isSplit ? 'w-1/2' : 'w-[60%]'} h-full relative`}>
-          {slide.isGeneratingImage ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div>
-          ) : slide.imageUrl ? (
-            <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
-          ) : <div className="absolute inset-0 bg-slate-100" />}
+          {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <div className="absolute inset-0 bg-slate-100" />}
+        </div>
+      </div>
+    );
+  }
+
+  if (['sidebar-right', 'corporate-right', 'bold-center', 'clean-split'].includes(t)) {
+    const isSplit = t === 'clean-split';
+    return (
+      <div className="absolute inset-0 flex bg-white">
+        <div className={`${isSplit ? 'w-1/2' : 'w-[60%]'} h-full relative`}>
+          {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <div className="absolute inset-0 bg-slate-100" />}
+        </div>
+        <div className={`${isSplit ? 'w-1/2' : 'w-[40%]'} h-full flex flex-col justify-center p-12 z-10 relative`} style={{ background: theme.primaryColor }}>
+          <h1 className={`${isSplit ? 'text-5xl md:text-6xl' : 'text-4xl md:text-5xl'} font-black text-white mb-4 leading-tight drop-shadow-md text-right`} style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+          {slide.subtitle && <p className="text-xl text-white/80 font-light text-right" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
         </div>
       </div>
     );
   }
   
-  if (template === 'diagonal' || template === 'medical') {
-    const isMedical = template === 'medical';
+  if (['diagonal', 'medical', 'bottom-bar', 'elegant-card', 'magazine-card', 'floating-box', 'organic-flow'].includes(t)) {
+    const isCard = ['elegant-card', 'magazine-card', 'floating-box'].includes(t);
     return (
       <div className="absolute inset-0 flex flex-col justify-end bg-slate-900">
         <div className="absolute inset-0">
-          {slide.isGeneratingImage ? (
-             <div className="w-full h-full flex items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div>
-          ) : slide.imageUrl ? (
-             <img src={slide.imageUrl} alt="" className="w-full h-full object-cover opacity-80" />
-          ) : <div className="w-full h-full" style={{background: theme.secondaryColor}} />}
+          {slide.isGeneratingImage ? <div className="w-full h-full flex items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover opacity-80" /> : <div className="w-full h-full" style={{background: theme.secondaryColor}} />}
         </div>
-        <div className={`relative z-10 w-full ${isMedical ? 'bg-white p-12 shadow-[0_-10px_40px_rgba(0,0,0,0.15)] h-[40%] flex flex-col justify-center' : 'bg-white/95 backdrop-blur-md p-12 m-8 rounded-2xl shadow-2xl max-w-4xl self-center text-center'}`}>
-          <h1 className={`${isMedical ? 'text-4xl md:text-5xl text-left' : 'text-5xl md:text-6xl text-center'} font-black mb-4 leading-tight`} style={{ color: theme.primaryColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-          {slide.subtitle && <p className={`text-xl font-light ${isMedical ? 'text-left' : 'text-center'}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
+        <div className={`relative z-10 w-full ${isCard ? 'bg-white/95 backdrop-blur-md p-12 m-8 rounded-2xl shadow-2xl max-w-4xl self-center text-center' : 'bg-white p-10 shadow-[0_-10px_40px_rgba(0,0,0,0.15)] h-[40%] flex flex-col justify-center'}`}>
+          <h1 className={`${isCard ? 'text-5xl md:text-6xl text-center' : 'text-4xl md:text-5xl text-left'} font-black mb-4 leading-tight`} style={{ color: theme.primaryColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+          {slide.subtitle && <p className={`text-xl font-light ${isCard ? 'text-center' : 'text-left'}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
+        </div>
+      </div>
+    );
+  }
+
+  if (['top-bar', 'tech-hud', 'gallery', 'luxe-minimal'].includes(t)) {
+    return (
+      <div className="absolute inset-0 flex flex-col bg-slate-900">
+        <div className="absolute inset-0 top-[30%]">
+          {slide.isGeneratingImage ? <div className="w-full h-full flex items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover opacity-80" /> : <div className="w-full h-full" style={{background: theme.secondaryColor}} />}
+        </div>
+        <div className="relative z-10 w-full bg-white p-8 h-[30%] flex flex-col justify-center shadow-lg border-b-8" style={{ borderColor: theme.accentColor }}>
+          <h1 className="text-4xl md:text-5xl font-black mb-2 leading-tight text-right" style={{ color: theme.primaryColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+          {slide.subtitle && <p className="text-xl font-light text-right" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
         </div>
       </div>
     );
@@ -48,10 +71,7 @@ function HeroSlide({ slide, theme, template }: { slide: any; theme: any; templat
   return (
     <div className="absolute inset-0 flex flex-col justify-center items-center text-center p-12" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}>
       {slide.isGeneratingImage ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm z-0">
-          <Loader2 className="w-12 h-12 text-white animate-spin mb-4" />
-          <p className="text-white font-bold tracking-widest uppercase text-sm">Generating Image...</p>
-        </div>
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm z-0"><Loader2 className="w-12 h-12 text-white animate-spin mb-4" /></div>
       ) : slide.imageUrl ? (
         <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />
       ) : null}
@@ -78,11 +98,17 @@ function SectionSlide({ slide, theme, template }: { slide: any; theme: any; temp
 function ContentImageSlide({ slide, theme, showDetailedMode, template }: { slide: any; theme: any; showDetailedMode?: boolean; template?: string }) {
   const isRight = slide.imagePosition !== 'left';
   const mainContent = showDetailedMode ? slide.detailedContent : (slide.summaryContent || slide.body);
+  const t = template || 'default';
   
-  if (template === 'browser' || template === 'split-screen') {
+  if (['browser', 'split-screen', 'sidebar-left', 'sidebar-right', 'creative-split', 'corporate-right', 'bold-center', 'clean-split', 'app-mockup', 'dashboard'].includes(t)) {
+    const isSidebarRight = ['sidebar-right', 'corporate-right'].includes(t);
+    const forceRight = isSidebarRight ? true : isRight;
+    const forceLeft = ['sidebar-left', 'browser', 'app-mockup'].includes(t) ? false : forceRight;
+    const isSplit = ['split-screen', 'creative-split', 'clean-split'].includes(t);
+    
     return (
       <div className="absolute inset-0 flex bg-white" style={{ background: theme.backgroundColor }}>
-        <div className={`${template === 'browser' ? 'w-[35%]' : 'w-1/2'} p-10 flex flex-col justify-center ${isRight ? 'order-1' : 'order-2'} relative z-10`}>
+        <div className={`${isSplit ? 'w-1/2' : 'w-[35%]'} p-10 flex flex-col justify-center ${forceLeft ? 'order-1' : 'order-2'} relative z-10`}>
           <h2 className="text-3xl font-bold mb-6 leading-tight" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
           {mainContent && <p className="text-base mb-6 overflow-y-auto max-h-[60%] leading-relaxed" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: mainContent }} />}
           {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
@@ -92,25 +118,22 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template }: { slide
             </div>
           ))}
         </div>
-        <div className={`${template === 'browser' ? 'w-[65%]' : 'w-1/2'} ${isRight ? 'order-2' : 'order-1'} bg-slate-100 flex items-center justify-center relative shadow-inner`}>
-          {slide.isGeneratingImage ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200/80 z-10"><Loader2 className="w-10 h-10 text-slate-500 animate-spin mb-3" /></div>
-          ) : slide.imageUrl ? (
-            <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
-          ) : <div className="w-full h-full opacity-10" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}></div>}
+        <div className={`${isSplit ? 'w-1/2' : 'w-[65%]'} ${forceLeft ? 'order-2' : 'order-1'} bg-slate-100 flex items-center justify-center relative shadow-inner`}>
+          {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200/80 z-10"><Loader2 className="w-10 h-10 text-slate-500 animate-spin mb-3" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-10" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}></div>}
         </div>
       </div>
     );
   }
   
-  if (template === 'diagonal' || template === 'medical') {
+  if (['diagonal', 'medical', 'bottom-bar', 'elegant-card', 'tech-hud', 'top-bar', 'magazine-card', 'floating-box', 'organic-flow', 'gallery', 'luxe-minimal'].includes(t)) {
+     const isTop = ['tech-hud', 'top-bar', 'gallery'].includes(t);
      return (
-       <div className="absolute inset-0 p-12 flex flex-col" style={{ background: theme.backgroundColor }}>
-          <div className="w-full mb-8 relative z-10">
+       <div className={`absolute inset-0 p-12 flex flex-col ${isTop ? 'justify-end' : 'justify-start'}`} style={{ background: theme.backgroundColor }}>
+          <div className={`w-full mb-8 relative z-10 ${isTop ? 'order-2 mt-8 mb-0' : 'order-1'}`}>
             <h2 className="text-4xl font-bold border-l-8 pl-5 py-1" style={{ color: theme.textColor, borderColor: theme.accentColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
           </div>
-          <div className="flex-1 flex gap-10 relative z-10">
-             <div className="w-1/2 flex flex-col justify-start">
+          <div className={`flex-1 flex gap-10 relative z-10 ${isTop ? 'order-1' : 'order-2'}`}>
+             <div className="w-1/2 flex flex-col justify-center">
                 {mainContent && <p className="text-base mb-6 leading-relaxed" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: mainContent }} />}
                 {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
                   <div key={i} className="flex items-start gap-3 mb-3 bg-white p-4 shadow-sm rounded-xl border border-slate-100 transition-all hover:shadow-md">
@@ -120,11 +143,30 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template }: { slide
                 ))}
              </div>
              <div className="w-1/2 relative rounded-2xl overflow-hidden shadow-2xl border-[6px] border-white bg-slate-100">
-                {slide.isGeneratingImage ? (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center"><Loader2 className="w-10 h-10 text-slate-500 animate-spin" /></div>
-                ) : slide.imageUrl ? (
-                  <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
-                ) : <div className="w-full h-full opacity-50" style={{ background: theme.primaryColor }}></div>}
+                {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center"><Loader2 className="w-10 h-10 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-50" style={{ background: theme.primaryColor }}></div>}
+             </div>
+          </div>
+       </div>
+     );
+  }
+
+  if (['circle-mask', 'magazine', 'playful-blocks', 'chalkboard', 'dark-mode', 'neon-glow'].includes(t)) {
+     const isCircle = ['circle-mask', 'magazine'].includes(t);
+     return (
+       <div className="absolute inset-0 flex flex-col p-12" style={{ background: theme.backgroundColor }}>
+          <h2 className="text-4xl font-black mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+          <div className="flex flex-1 items-center gap-12">
+             <div className={`${isCircle ? 'w-1/2 aspect-square rounded-full' : 'w-[40%] h-full rounded-3xl'} overflow-hidden shadow-2xl relative`}>
+                {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200"><Loader2 className="w-10 h-10 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-50" style={{ background: theme.primaryColor }}></div>}
+             </div>
+             <div className="flex-1 flex flex-col justify-center">
+                {mainContent && <p className="text-lg mb-6 leading-relaxed" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: mainContent }} />}
+                {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
+                  <div key={i} className="flex items-center gap-4 mb-4">
+                    <div className="w-4 h-4 rounded-full shrink-0" style={{ background: theme.primaryColor }} />
+                    <span style={{ color: theme.textColor }} className="text-base font-semibold" dangerouslySetInnerHTML={{ __html: b }} />
+                  </div>
+                ))}
              </div>
           </div>
        </div>
@@ -144,16 +186,7 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template }: { slide
         ))}
       </div>
       <div className={`w-1/2 ${isRight ? 'order-2' : 'order-1'} bg-slate-100 flex items-center justify-center relative`}>
-        {slide.isGeneratingImage ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200/80 z-10">
-            <Loader2 className="w-10 h-10 text-slate-500 animate-spin mb-3" />
-            <p className="text-slate-600 font-bold tracking-wide uppercase text-xs">Generating Image...</p>
-          </div>
-        ) : slide.imageUrl ? (
-          <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full opacity-10" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}></div>
-        )}
+        {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200/80 z-10"><Loader2 className="w-10 h-10 text-slate-500 animate-spin mb-3" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-10" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}></div>}
       </div>
     </div>
   );
@@ -340,12 +373,57 @@ function GenericSlide({ slide, theme, showDetailedMode, template }: { slide: any
 
 // ─── Template Overlay System ───
 const SLIDE_TEMPLATES: Record<string, { name: string; description: string }> = {
-  'default': { name: 'Clean', description: 'Minimalist edge-to-edge layout' },
-  'browser': { name: 'Web Browser', description: 'Mock browser UI window' },
-  'diagonal': { name: 'Diagonal Cut', description: 'Sharp geometric background splits' },
+  // Minimalist / Clean
+  'default': { name: 'Clean Minimal', description: 'Classic center alignment' },
+  'clean-split': { name: 'Clean Split', description: 'Edge-to-edge balanced split' },
+  'bold-center': { name: 'Bold Center', description: 'Thick borders, centered focus' },
+  
+  // Sidebars
+  'sidebar-left': { name: 'Sidebar Left', description: 'Thick color block on left' },
+  'sidebar-right': { name: 'Sidebar Right', description: 'Thick color block on right' },
+  'corporate-right': { name: 'Corporate Right', description: 'Professional right aligned text' },
+  
+  // Split Screens
   'split-screen': { name: 'Split Screen', description: '50/50 vertical division' },
-  'medical': { name: 'Clinical', description: 'Pulse lines and cross motifs' },
-  'infographic': { name: 'Infographic', description: 'Curved paths and bold nodes' },
+  'creative-split': { name: 'Creative Split', description: 'Contrast 50/50 colors' },
+  'photo-split': { name: 'Photo Split', description: 'Maximized photography' },
+
+  // Top / Bottom Bars
+  'bottom-bar': { name: 'Bottom Bar', description: 'Solid block at the bottom' },
+  'top-bar': { name: 'Top Bar', description: 'Solid block at the top' },
+  'medical': { name: 'Clinical Bottom', description: 'White clean bottom panel' },
+  
+  // Floating / Cards
+  'elegant-card': { name: 'Elegant Card', description: 'Luxury floating text box' },
+  'floating-box': { name: 'Floating Box', description: 'Soft shadowed center card' },
+  'magazine-card': { name: 'Magazine Card', description: 'Editorial floating text' },
+
+  // Geometric / Shapes
+  'diagonal': { name: 'Diagonal Cut', description: 'Sharp background splits' },
+  'circle-mask': { name: 'Circle Focus', description: 'Circular image masking' },
+  'magazine': { name: 'Editorial Circle', description: 'Creative circle layouts' },
+  'tech-hud': { name: 'Tech HUD', description: 'Sci-fi floating panels' },
+  
+  // Web / UI
+  'browser': { name: 'Web Browser', description: 'Mock browser UI window' },
+  'app-mockup': { name: 'App Mockup', description: 'Mobile style padding' },
+  'dashboard': { name: 'Dashboard View', description: 'UI inspired panels' },
+  
+  // Nature / Soft
+  'organic-flow': { name: 'Organic Flow', description: 'Soft curved borders' },
+  'nature-soft': { name: 'Nature Soft', description: 'Gentle opacity masks' },
+  
+  // Dark / High Contrast
+  'dark-mode': { name: 'Dark Mode', description: 'Deep backgrounds, bright text' },
+  'neon-glow': { name: 'Neon Glow', description: 'Dark with bright accents' },
+  
+  // Education / Fun
+  'chalkboard': { name: 'Chalkboard', description: 'Academic dark styling' },
+  'playful-blocks': { name: 'Playful Blocks', description: 'Offset colorful boxes' },
+  
+  // Minimal Luxury
+  'luxe-minimal': { name: 'Luxe Minimal', description: 'Extreme whitespace' },
+  'gallery': { name: 'Gallery Display', description: 'Museum style presentation' },
 };
 
 function TemplateOverlay({ template, theme, isHero }: { template: string; theme: any; isHero: boolean }) {
@@ -679,41 +757,71 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         }
 
         // Apply Template Overrides
-        const t = localData.template;
-        if (t === 'browser' || t === 'split-screen') {
-            const isSplit = t === 'split-screen';
+        const t = localData.template || 'default';
+        const isSplit = ['split-screen', 'creative-split', 'photo-split', 'clean-split'].includes(t);
+        const isSidebarLeft = ['sidebar-left', 'browser', 'app-mockup', 'dashboard'].includes(t) || isSplit;
+        const isSidebarRight = ['sidebar-right', 'corporate-right', 'bold-center'].includes(t);
+        const isBottomBar = ['bottom-bar', 'medical', 'diagonal', 'floating-box', 'elegant-card', 'magazine-card', 'organic-flow'].includes(t);
+        const isTopBar = ['top-bar', 'tech-hud', 'gallery', 'luxe-minimal'].includes(t);
+        const isCircle = ['circle-mask', 'magazine', 'playful-blocks', 'chalkboard', 'dark-mode', 'neon-glow'].includes(t);
+
+        if (isSidebarLeft) {
             if (isHeroOrClosing) {
                 titleAlign = 'left'; subAlign = 'left';
                 titleX = '5%'; titleY = '35%'; titleW = isSplit ? '40%' : '30%';
                 subX = '5%'; subY = '50%'; subW = isSplit ? '40%' : '30%';
-                imgX = isSplit ? '50%' : '40%'; imgW = isSplit ? '50%' : '60%';
-                imgSizeW = isSplit ? 5 : 6;
+                imgX = isSplit ? '50%' : '40%'; imgW = isSplit ? '50%' : '60%'; imgSizeW = isSplit ? 5 : 6;
             } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
                 titleX = '5%'; contentX = '5%'; bulletX = '5%';
                 titleW = isSplit ? '40%' : '30%'; contentW = isSplit ? '40%' : '30%'; bulletW = isSplit ? '40%' : '30%';
-                imgX = isSplit ? '50%' : '35%'; imgW = isSplit ? '50%' : '65%';
-                imgSizeW = isSplit ? 5 : 6.5;
+                imgX = isSplit ? '50%' : '35%'; imgW = isSplit ? '50%' : '65%'; imgSizeW = isSplit ? 5 : 6.5;
             }
-        } else if (t === 'medical' || t === 'diagonal') {
-            const isMedical = t === 'medical';
+        } else if (isSidebarRight) {
             if (isHeroOrClosing) {
-                titleAlign = isMedical ? 'left' : 'center'; subAlign = isMedical ? 'left' : 'center';
-                titleX = isMedical ? '5%' : '15%'; titleW = isMedical ? '90%' : '70%'; titleY = isMedical ? '65%' : '40%';
-                subX = isMedical ? '5%' : '15%'; subW = isMedical ? '90%' : '70%'; subY = isMedical ? '80%' : '55%';
+                titleAlign = 'right'; subAlign = 'right';
+                titleX = '55%'; titleY = '35%'; titleW = '40%';
+                subX = '55%'; subY = '50%'; subW = '40%';
+                imgX = 0; imgW = '50%'; imgSizeW = 5;
+            } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
+                titleX = '55%'; contentX = '55%'; bulletX = '55%';
+                titleW = '40%'; contentW = '40%'; bulletW = '40%';
+                imgX = 0; imgW = '50%'; imgSizeW = 5;
+            }
+        } else if (isBottomBar) {
+            if (isHeroOrClosing) {
+                titleAlign = t === 'elegant-card' ? 'center' : 'left'; subAlign = t === 'elegant-card' ? 'center' : 'left';
+                titleX = t === 'elegant-card' ? '15%' : '5%'; titleW = t === 'elegant-card' ? '70%' : '90%'; titleY = '65%';
+                subX = t === 'elegant-card' ? '15%' : '5%'; subW = t === 'elegant-card' ? '70%' : '90%'; subY = '80%';
                 imgX = 0; imgW = '100%'; imgSizeW = 10;
-                
-                s.addShape(pptx.ShapeType.rect, { 
-                  x: isMedical ? 0 : '10%', y: isMedical ? '60%' : '30%', 
-                  w: isMedical ? '100%' : '80%', h: '40%', 
-                  fill: { color: 'FFFFFF' } 
-                });
+                s.addShape(pptx.ShapeType.rect, { x: t === 'elegant-card' ? '10%' : 0, y: '60%', w: t === 'elegant-card' ? '80%' : '100%', h: '40%', fill: { color: 'FFFFFF' } });
             } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
                 titleX = '5%'; titleY = '5%'; titleW = '90%';
                 contentX = '5%'; contentY = '25%'; contentW = '40%';
                 bulletX = '5%'; bulletY = '40%'; bulletW = '40%';
-                imgX = '50%'; imgY = '25%'; imgW = '45%'; imgH = '65%';
-                imgSizeW = 4.5; imgSizeH = 3.6;
-                s.addShape(pptx.ShapeType.rect, { x: '2%', y: '5%', w: '1%', h: '10%', fill: { color: accentColor } });
+                imgX = '50%'; imgY = '25%'; imgW = '45%'; imgH = '65%'; imgSizeW = 4.5; imgSizeH = 3.6;
+            }
+        } else if (isTopBar) {
+            if (isHeroOrClosing) {
+                titleAlign = 'right'; subAlign = 'right';
+                titleX = '5%'; titleW = '90%'; titleY = '10%';
+                subX = '5%'; subW = '90%'; subY = '25%';
+                imgX = 0; imgY = '35%'; imgW = '100%'; imgH = '65%'; imgSizeW = 10; imgSizeH = 4;
+                s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: '35%', fill: { color: 'FFFFFF' } });
+            } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
+                titleX = '5%'; titleY = '80%'; titleW = '90%';
+                contentX = '5%'; contentY = '5%'; contentW = '40%';
+                bulletX = '5%'; bulletY = '20%'; bulletW = '40%';
+                imgX = '50%'; imgY = '5%'; imgW = '45%'; imgH = '65%'; imgSizeW = 4.5; imgSizeH = 3.6;
+            }
+        } else if (isCircle) {
+            if (isHeroOrClosing) {
+                titleAlign = 'center'; subAlign = 'center';
+                titleX = '10%'; titleY = '30%'; titleW = '80%';
+            } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
+                titleAlign = 'center'; titleX = '10%'; titleY = '5%'; titleW = '80%';
+                contentX = '55%'; contentY = '25%'; contentW = '40%';
+                bulletX = '55%'; bulletY = '45%'; bulletW = '40%';
+                imgX = '5%'; imgY = '20%'; imgW = '40%'; imgH = '70%'; imgSizeW = 4; imgSizeH = 4;
             }
         }
 
