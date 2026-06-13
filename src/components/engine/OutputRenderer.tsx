@@ -252,6 +252,10 @@ export default function OutputRenderer({ data }: { data: any }) {
       case 'dark': bgColor = '#0F172A'; titleColor = '#F8FAFC'; textColor = '#CBD5E1'; break;
       case 'minimalist': bgColor = '#FFFFFF'; titleColor = '#000000'; textColor = '#555555'; break;
       case 'creative': bgColor = '#EEF2FF'; titleColor = '#4338CA'; textColor = '#3730A3'; break;
+      case 'modern-business': bgColor = '#F0FDFA'; titleColor = '#0F766E'; textColor = '#115E59'; break;
+      case 'medical': bgColor = '#ECFEFF'; titleColor = '#0369A1'; textColor = '#0C4A6E'; break;
+      case 'corporate': bgColor = '#1A1A1A'; titleColor = '#FCA5A5'; textColor = '#F3F4F6'; break;
+      case 'creative-agency': bgColor = '#FDF4FF'; titleColor = '#C026D3'; textColor = '#701A75'; break;
     }
     return { bgColor, titleColor, textColor };
   };
@@ -301,6 +305,18 @@ export default function OutputRenderer({ data }: { data: any }) {
           slide.addShape(pptx.ShapeType.rect, { x: '5%', y: '90%', w: '90%', h: 0.05, fill: { color: '38BDF8' } });
         } else if (pptxTemplate === 'creative') {
           slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '50%', h: '100%', fill: { color: 'E0E7FF' } });
+        } else if (pptxTemplate === 'modern-business') {
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '25%', h: '100%', fill: { color: '0F766E' } });
+          slide.addShape(pptx.ShapeType.rect, { x: '25%', y: '80%', w: '75%', h: '20%', fill: { color: '14B8A6' } });
+        } else if (pptxTemplate === 'medical') {
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: '10%', w: '100%', h: '15%', fill: { color: '0284C7' } });
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: '85%', w: '100%', h: '15%', fill: { color: '38BDF8' } });
+        } else if (pptxTemplate === 'corporate') {
+          slide.addShape(pptx.ShapeType.rect, { x: '5%', y: '5%', w: '90%', h: '90%', fill: { color: '262626' } });
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: '95%', w: '100%', h: '5%', fill: { color: 'EF4444' } });
+        } else if (pptxTemplate === 'creative-agency') {
+          slide.addShape(pptx.ShapeType.ellipse, { x: '-10%', y: '-10%', w: '40%', h: '60%', fill: { color: 'F0ABFC' } });
+          slide.addShape(pptx.ShapeType.rect, { x: '85%', y: 0, w: '15%', h: '100%', fill: { color: 'D946EF' } });
         }
 
         // Add Dynamic AI Image for every slide
@@ -316,6 +332,18 @@ export default function OutputRenderer({ data }: { data: any }) {
         if (pptxTemplate === 'creative') {
           imgX = '55%'; imgY = '10%'; imgW = '40%'; imgH = '80%';
           textX = '5%'; textW = '45%'; titleY = '15%'; bodyY = '30%';
+        } else if (pptxTemplate === 'modern-business') {
+          imgX = '65%'; imgY = '10%'; imgW = '30%'; imgH = '60%';
+          textX = '30%'; textW = '30%'; titleY = '15%'; bodyY = '30%';
+        } else if (pptxTemplate === 'medical') {
+          imgX = '65%'; imgY = '30%'; imgW = '30%'; imgH = '50%';
+          textX = '10%'; textW = '50%'; titleY = '30%'; bodyY = '45%';
+        } else if (pptxTemplate === 'corporate') {
+          imgX = '60%'; imgY = '20%'; imgW = '30%'; imgH = '60%';
+          textX = '10%'; textW = '45%'; titleY = '20%'; bodyY = '35%';
+        } else if (pptxTemplate === 'creative-agency') {
+          imgX = '50%'; imgY = '20%'; imgW = '30%'; imgH = '60%';
+          textX = '10%'; textW = '35%'; titleY = '15%'; bodyY = '30%';
         } else if (pptxTemplate === 'professional' || pptxTemplate === 'dark') {
           imgX = '65%'; imgY = '20%'; imgW = '30%'; imgH = '60%';
           textX = '10%'; textW = '50%'; titleY = '20%'; bodyY = '35%';
@@ -485,6 +513,10 @@ export default function OutputRenderer({ data }: { data: any }) {
                 <option value="dark">Dark Mode</option>
                 <option value="minimalist">Minimalist</option>
                 <option value="creative">Creative</option>
+                <option value="modern-business">Modern Business (Teal)</option>
+                <option value="medical">Medical / Health (Cyan)</option>
+                <option value="corporate">Corporate (Dark/Red)</option>
+                <option value="creative-agency">Creative Agency (Pink)</option>
               </select>
               <Button 
                 variant="outline" 
@@ -681,18 +713,51 @@ export default function OutputRenderer({ data }: { data: any }) {
                       {pptxTemplate === 'kids' && <div className="absolute left-0 bottom-0 w-full h-[15%] bg-[#FCD34D]" />}
                       {pptxTemplate === 'dark' && <div className="absolute left-[5%] bottom-[5%] w-[90%] h-[2%] bg-[#38BDF8]" />}
                       {pptxTemplate === 'creative' && <div className="absolute left-0 top-0 bottom-0 w-[50%] bg-[#E0E7FF]" />}
+                      {pptxTemplate === 'modern-business' && (
+                        <>
+                          <div className="absolute left-0 top-0 bottom-0 w-[25%] bg-[#0F766E]" />
+                          <div className="absolute left-[25%] bottom-0 w-[75%] h-[20%] bg-[#14B8A6]" />
+                        </>
+                      )}
+                      {pptxTemplate === 'medical' && (
+                        <>
+                          <div className="absolute left-0 top-[10%] w-full h-[15%] bg-[#0284C7]" />
+                          <div className="absolute left-0 bottom-[0%] w-full h-[15%] bg-[#38BDF8]" />
+                        </>
+                      )}
+                      {pptxTemplate === 'corporate' && (
+                        <>
+                          <div className="absolute left-[5%] top-[5%] w-[90%] h-[90%] bg-[#262626]" />
+                          <div className="absolute left-0 bottom-0 w-full h-[5%] bg-[#EF4444]" />
+                        </>
+                      )}
+                      {pptxTemplate === 'creative-agency' && (
+                        <>
+                          <div className="absolute -left-[10%] -top-[10%] w-[40%] h-[60%] rounded-full bg-[#F0ABFC] opacity-70" />
+                          <div className="absolute right-0 top-0 w-[15%] h-full bg-[#D946EF]" />
+                        </>
+                      )}
 
                       {/* Image */}
                       {pptxTemplate === 'creative' ? (
                           <img src={imgUrl} className="absolute right-0 top-0 w-[50%] h-full object-cover" alt="Slide Art" />
-                      ) : (pptxTemplate === 'professional' || pptxTemplate === 'dark') ? (
+                      ) : pptxTemplate === 'modern-business' ? (
+                          <img src={imgUrl} className="absolute right-[5%] top-[10%] w-[35%] h-[65%] object-cover shadow-lg" alt="Slide Art" />
+                      ) : pptxTemplate === 'creative-agency' ? (
+                          <img src={imgUrl} className="absolute right-[20%] top-[20%] w-[35%] h-[60%] object-cover rounded-xl shadow-xl" alt="Slide Art" />
+                      ) : (pptxTemplate === 'professional' || pptxTemplate === 'dark' || pptxTemplate === 'corporate') ? (
                           <img src={imgUrl} className="absolute right-[5%] top-[20%] w-[35%] h-[60%] object-cover rounded-2xl shadow-lg" alt="Slide Art" />
                       ) : (
                           <img src={imgUrl} className="absolute right-[5%] top-[20%] w-[30%] h-[40%] object-cover shadow-md" alt="Slide Art" />
                       )}
 
                       {/* Text Overlays */}
-                      <div className="absolute inset-0 p-8 md:p-12 flex flex-col z-10" style={{ left: pptxTemplate === 'professional' ? '5%' : '0', width: pptxTemplate === 'creative' ? '50%' : '60%' }}>
+                      <div className="absolute inset-0 p-8 md:p-12 flex flex-col z-10" 
+                           style={{ 
+                             left: (pptxTemplate === 'professional' || pptxTemplate === 'corporate') ? '5%' : pptxTemplate === 'modern-business' ? '25%' : '0', 
+                             top: pptxTemplate === 'medical' ? '20%' : '0',
+                             width: pptxTemplate === 'creative' ? '50%' : pptxTemplate === 'modern-business' ? '40%' : pptxTemplate === 'creative-agency' ? '65%' : '60%' 
+                           }}>
                           <input 
                             value={slide.slideTitle || ''} 
                             onChange={(e) => handleUpdateSlide('slideTitle', e.target.value)}
