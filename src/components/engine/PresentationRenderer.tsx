@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Download, Plus, Trash2, Loader2, RefreshCw, Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Download, Plus, Trash2, Loader2, RefreshCw, Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight, Maximize2, Minimize2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 // ─── Slide Layout Components ───
@@ -528,6 +528,26 @@ export default function PresentationRenderer({ data, generationId }: { data: any
   const [isExporting, setIsExporting] = useState(false);
   const [showDetailedMode, setShowDetailedMode] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState<string>('default');
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenSlide, setFullscreenSlide] = useState(0);
+
+  // Fullscreen keyboard navigation
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setIsFullscreen(false); return; }
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        setFullscreenSlide(prev => Math.min(prev + 1, (localData?.slides?.length || 1) - 1));
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setFullscreenSlide(prev => Math.max(prev - 1, 0));
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isFullscreen, localData?.slides?.length]);
 
   useEffect(() => {
     setLocalData(data);
@@ -1100,6 +1120,15 @@ export default function PresentationRenderer({ data, generationId }: { data: any
             </button>
           </div>
           <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-xs h-8 border-purple-500 text-purple-600 hover:bg-purple-50 dark:border-purple-600 dark:text-purple-500 dark:hover:bg-purple-900/20"
+              onClick={() => { setFullscreenSlide(selectedSlide); setIsFullscreen(true); }}
+            >
+              <Maximize2 className="w-3.5 h-3.5 mr-1.5" />
+              Fullscreen
+            </Button>
             <Button variant="outline" size="sm" className="text-xs h-8 border-yellow-500 text-yellow-600 hover:bg-yellow-50 dark:border-yellow-600 dark:text-yellow-500 dark:hover:bg-yellow-900/20" onClick={() => handleExportPptx('google-slides')} disabled={isExporting}>
               <svg className="w-3.5 h-3.5 mr-1.5" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2zM15 8V3.5L18.5 7H15z" fill="#FFC107" />
@@ -1246,6 +1275,74 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           </div>
         </div>
       </div>
+      {/* Fullscreen Presentation Mode */}
+      {isFullscreen && localData?.slides && (
+        <div className="fixed inset-0 z-[9999] bg-black flex flex-col items-center justify-center" onClick={(e) => {
+          // Click left half = prev, right half = next
+          const rect = e.currentTarget.getBoundingClientRect();
+          const clickX = e.clientX - rect.left;
+          if (clickX < rect.width / 3) setFullscreenSlide(prev => Math.max(prev - 1, 0));
+          else if (clickX > rect.width * 2 / 3) setFullscreenSlide(prev => Math.min(prev + 1, localData.slides.length - 1));
+        }}>
+          {/* Close button */}
+          <button
+            onClick={(e) => { e.stopPropagation(); setIsFullscreen(false); }}
+            className="absolute top-4 right-4 z-10 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+            title="Exit Fullscreen (Esc)"
+          >
+            <X className="w-6 h-6" />
+          </button>
+
+          {/* Slide counter */}
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-sm text-white/80 text-sm font-medium">
+            {fullscreenSlide + 1} / {localData.slides.length}
+          </div>
+
+          {/* Navigation arrows */}
+          {fullscreenSlide > 0 && (
+            <button
+              onClick={(e) => { e.stopPropagation(); setFullscreenSlide(prev => Math.max(prev - 1, 0)); }}
+              className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all hover:scale-110"
+            >
+              <ChevronLeft className="w-8 h-8" />
+            </button>
+          )}
+          {fullscreenSlide < localData.slides.length - 1 && (
+            <button
+              onClick={(e) => { e.stopPropagation(); setFullscreenSlide(prev => Math.min(prev + 1, localData.slides.length - 1)); }}
+              className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all hover:scale-110"
+            >
+              <ChevronRight className="w-8 h-8" />
+            </button>
+          )}
+
+          {/* Fullscreen slide */}
+          <div className="w-[95vw] max-w-[1600px] aspect-[16/9] relative rounded-lg overflow-hidden shadow-2xl">
+            <SlideContent
+              slide={localData.slides[fullscreenSlide]}
+              theme={theme}
+              template={activeTemplate}
+            />
+          </div>
+
+          {/* Slide filmstrip at bottom */}
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 px-4 py-2 rounded-xl bg-black/50 backdrop-blur-sm max-w-[80vw] overflow-x-auto">
+            {localData.slides.map((_: any, idx: number) => (
+              <button
+                key={idx}
+                onClick={(e) => { e.stopPropagation(); setFullscreenSlide(idx); }}
+                className={`w-12 h-7 rounded text-[9px] font-bold transition-all shrink-0 ${
+                  idx === fullscreenSlide
+                    ? 'bg-white text-black scale-110 shadow-lg'
+                    : 'bg-white/20 text-white/70 hover:bg-white/30'
+                }`}
+              >
+                {idx + 1}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
