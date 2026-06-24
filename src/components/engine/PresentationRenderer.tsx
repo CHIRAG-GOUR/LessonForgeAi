@@ -1075,71 +1075,91 @@ export default function PresentationRenderer({ data, generationId }: { data: any
   return (
     <div className="h-full flex flex-col bg-slate-100 dark:bg-slate-950">
       {/* Top Bar */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0">
-        <div>
-          <h3 className="font-bold text-sm" style={{ color: theme.textColor }}>{localData.title}</h3>
-          <p className="text-xs text-slate-500">{slides.length} slides · {theme.mood}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 border-r border-slate-200 dark:border-slate-700 pr-3 mr-1">
-            <select
-              className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 outline-none font-semibold"
-              value={activeTemplate}
-              onChange={(e) => setActiveTemplate(e.target.value)}
-            >
-              {Object.entries(SLIDE_TEMPLATES).map(([key, t]) => (
-                <option key={key} value={key}>{t.name} — {t.description}</option>
-              ))}
-            </select>
-            <select
-              className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 outline-none"
-              onChange={(e) => updateTheme(e.target.value as keyof typeof predefinedThemes)}
-              defaultValue=""
-            >
-              <option value="" disabled>Color Scheme...</option>
-              {Object.entries(predefinedThemes).map(([key, t]) => (
-                <option key={key} value={key}>{t.mood}</option>
-              ))}
-            </select>
-            <select
-              className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 outline-none"
-              onChange={(e) => updateFonts(e.target.value as keyof typeof predefinedFonts)}
-              defaultValue=""
-            >
-              <option value="" disabled>Change Font...</option>
-              <option value="modern">Modern (Inter)</option>
-              <option value="elegant">Elegant (Lora/Playfair)</option>
-              <option value="geometric">Geometric (Nunito/Montserrat)</option>
-              <option value="classic">Classic (Georgia)</option>
-            </select>
-            <button
-              onClick={() => setShowDetailedMode(!showDetailedMode)}
-              className={`text-[10px] font-bold px-2.5 py-1 rounded transition-colors ${showDetailedMode ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-400' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 hover:bg-slate-200'}`}
-            >
-              {showDetailedMode ? 'Detailed Mode' : 'Visual Mode'}
-            </button>
+      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0">
+        {/* Row 1: Title + Action Buttons */}
+        <div className="flex items-center justify-between px-4 py-2 gap-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="font-bold text-sm truncate" style={{ color: theme.textColor }}>{localData.title}</h3>
+            <p className="text-[10px] text-slate-500">{slides.length} slides · {theme.mood}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Button
               variant="outline"
               size="sm"
-              className="text-xs h-8 border-purple-500 text-purple-600 hover:bg-purple-50 dark:border-purple-600 dark:text-purple-500 dark:hover:bg-purple-900/20"
+              className="text-xs h-7 px-2 border-purple-500 text-purple-600 hover:bg-purple-50 dark:border-purple-600 dark:text-purple-500"
               onClick={() => { setFullscreenSlide(selectedSlide); setIsFullscreen(true); }}
+              title="Fullscreen"
             >
-              <Maximize2 className="w-3.5 h-3.5 mr-1.5" />
-              Fullscreen
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline ml-1.5">Fullscreen</span>
             </Button>
-            <Button variant="outline" size="sm" className="text-xs h-8 border-yellow-500 text-yellow-600 hover:bg-yellow-50 dark:border-yellow-600 dark:text-yellow-500 dark:hover:bg-yellow-900/20" onClick={() => handleExportPptx('google-slides')} disabled={isExporting}>
-              <svg className="w-3.5 h-3.5 mr-1.5" viewBox="0 0 24 24" fill="currentColor">
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-xs h-7 px-2 border-yellow-500 text-yellow-600 hover:bg-yellow-50 dark:border-yellow-600 dark:text-yellow-500"
+              onClick={() => handleExportPptx('google-slides')}
+              disabled={isExporting}
+              title="Export to Google Slides"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2zM15 8V3.5L18.5 7H15z" fill="#FFC107" />
               </svg>
-              Google Slides
+              <span className="hidden lg:inline ml-1.5">Google Slides</span>
             </Button>
-            <Button variant="outline" size="sm" className="text-xs h-8" onClick={() => handleExportPptx('download')} disabled={isExporting}>
-              {isExporting ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
-              {isExporting ? "Exporting..." : "Download PPTX"}
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-xs h-7 px-2"
+              onClick={() => handleExportPptx('download')}
+              disabled={isExporting}
+              title="Download PPTX"
+            >
+              {isExporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+              <span className="hidden lg:inline ml-1.5">{isExporting ? "Exporting..." : "Download"}</span>
             </Button>
+            <button onClick={addSlide} className="h-7 w-7 flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500" title="Add Slide">
+              <Plus className="w-3.5 h-3.5" />
+            </button>
           </div>
+        </div>
+        {/* Row 2: Design Controls */}
+        <div className="flex items-center gap-2 px-4 py-1.5 border-t border-slate-100 dark:border-slate-800/50 overflow-x-auto">
+          <select
+            className="text-[10px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-1 outline-none font-semibold shrink-0"
+            value={activeTemplate}
+            onChange={(e) => setActiveTemplate(e.target.value)}
+          >
+            {Object.entries(SLIDE_TEMPLATES).map(([key, t]) => (
+              <option key={key} value={key}>{t.name} — {t.description}</option>
+            ))}
+          </select>
+          <select
+            className="text-[10px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-1 outline-none shrink-0"
+            onChange={(e) => updateTheme(e.target.value as keyof typeof predefinedThemes)}
+            defaultValue=""
+          >
+            <option value="" disabled>Color...</option>
+            {Object.entries(predefinedThemes).map(([key, t]) => (
+              <option key={key} value={key}>{t.mood}</option>
+            ))}
+          </select>
+          <select
+            className="text-[10px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-1 outline-none shrink-0"
+            onChange={(e) => updateFonts(e.target.value as keyof typeof predefinedFonts)}
+            defaultValue=""
+          >
+            <option value="" disabled>Font...</option>
+            <option value="modern">Modern (Inter)</option>
+            <option value="elegant">Elegant (Lora)</option>
+            <option value="geometric">Geometric (Nunito)</option>
+            <option value="classic">Classic (Georgia)</option>
+          </select>
+          <button
+            onClick={() => setShowDetailedMode(!showDetailedMode)}
+            className={`text-[10px] font-bold px-2 py-1 rounded transition-colors shrink-0 ${showDetailedMode ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-400' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 hover:bg-slate-200'}`}
+          >
+            {showDetailedMode ? 'Detailed' : 'Visual'}
+          </button>
         </div>
       </div>
 

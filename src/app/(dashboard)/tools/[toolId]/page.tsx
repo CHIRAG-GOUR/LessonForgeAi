@@ -3,7 +3,7 @@
 import { useEffect, useState, use } from 'react';
 import { useSearchParams, notFound } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronLeft, Send } from 'lucide-react';
+import { ChevronLeft, Send, PanelLeftOpen, PanelLeftClose } from 'lucide-react';
 import { getToolConfig } from '@/config/tools';
 import { ToolConfig } from '@/types/engine';
 import DynamicForm from '@/components/engine/DynamicForm';
@@ -28,6 +28,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   const [generationId, setGenerationId] = useState<string | null>(null);
   const [showTutorial, setShowTutorial] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(1);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   // Load tool config
   useEffect(() => {
@@ -150,6 +151,11 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       }
 
       setOutput(parsedOutput);
+
+      // Auto-collapse sidebar when presentation is generated
+      if (isPresentationTool) {
+        setSidebarCollapsed(true);
+      }
 
       // Save to Firestore if user is authenticated and not mock admin
       if (user && user.uid !== 'hardcoded-admin') {
@@ -341,13 +347,37 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   const videoSrc = videoSrcMap[tool.id];
 
   return (
-    <div className="flex flex-col md:flex-row h-full">
-      {/* Left Pane - Prompt Editor */}
-      <div className="w-full md:w-[340px] lg:w-[380px] border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0">
-        <div className="p-5 overflow-y-auto flex-1">
-          <Link href="/dashboard" className="inline-flex items-center text-xs font-semibold text-slate-400 hover:text-[#1877F2] transition-colors mb-4">
-            <ChevronLeft className="w-3.5 h-3.5 mr-0.5" /> Back
-          </Link>
+    <div className="flex flex-col md:flex-row h-full relative">
+      {/* Sidebar Toggle Button — always visible when collapsed */}
+      {sidebarCollapsed && (
+        <button
+          onClick={() => setSidebarCollapsed(false)}
+          className="absolute top-3 left-3 z-50 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg hover:shadow-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-all group"
+          title="Show sidebar"
+        >
+          <PanelLeftOpen className="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:text-[#1877F2] transition-colors" />
+        </button>
+      )}
+
+      {/* Left Pane - Prompt Editor (collapsible) */}
+      <div className={`border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0 transition-all duration-300 ease-in-out overflow-hidden ${
+        sidebarCollapsed ? 'w-0 min-w-0 border-r-0' : 'w-full md:w-[340px] lg:w-[380px]'
+      }`}>
+        <div className="p-5 overflow-y-auto flex-1 min-w-[340px]">
+          <div className="flex items-center justify-between mb-4">
+            <Link href="/dashboard" className="inline-flex items-center text-xs font-semibold text-slate-400 hover:text-[#1877F2] transition-colors">
+              <ChevronLeft className="w-3.5 h-3.5 mr-0.5" /> Back
+            </Link>
+            {output && (
+              <button
+                onClick={() => setSidebarCollapsed(true)}
+                className="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 transition-colors"
+                title="Collapse sidebar"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            )}
+          </div>
 
           {/* Explainer Video */}
           {videoSrc && (
