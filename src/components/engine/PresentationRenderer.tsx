@@ -503,7 +503,7 @@ function TemplateOverlay({ template, theme, isHero }: { template: string; theme:
 }
 
 // ─── Layout Dispatcher ───
-function SlideContent({ slide, theme; showDetailedMode?: boolean; template?: string , onEdit }: { slide: any; theme: any$3; onEdit?: (f: string, v: any) => void }) {
+function SlideContent({ slide, theme, showDetailedMode, template, onEdit }: { slide: any; theme: any; showDetailedMode?: boolean; template?: string; onEdit?: (f: string, v: any) => void }) {
   const layouts: Record<string, any> = {
     'hero': HeroSlide, 'section': SectionSlide, 'content-image': ContentImageSlide,
     'stats': StatsSlide, 'timeline': TimelineSlide, 'comparison': ComparisonSlide,
