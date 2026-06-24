@@ -278,6 +278,12 @@ export default function OutputRenderer({ data }: { data: any }) {
       return;
     }
     setIsExportingPptx(true);
+    
+    const stripHtml = (html: any) => {
+      if (typeof html !== 'string') return '';
+      return html.replace(/<[^>]*>?/gm, '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/&nbsp;/g, ' ').trim();
+    };
+
     try {
       const PptxGenJS = (await import("pptxgenjs")).default;
       const pptx = new PptxGenJS();
@@ -368,7 +374,7 @@ export default function OutputRenderer({ data }: { data: any }) {
 
         // Title
         if (slideData.slideTitle) {
-          slide.addText(slideData.slideTitle, {
+          slide.addText(stripHtml(slideData.slideTitle), {
             x: textX, y: titleY, w: textW, h: '15%', 
             fontSize: titleFontSize, bold: true, color: titleColor, align: 'left', fontFace: 'Segoe UI',
             valign: 'middle', breakLine: true
@@ -377,8 +383,7 @@ export default function OutputRenderer({ data }: { data: any }) {
         
         // Bullet points
         if (slideData.bulletPoints && Array.isArray(slideData.bulletPoints)) {
-          const bulletOptions = slideData.bulletPoints.map((bp: string) => ({ text: bp }));
-          slide.addText(bulletOptions, {
+          slide.addText(slideData.bulletPoints.map(stripHtml).join('\n'), {
             x: textX, y: bodyY, w: textW, h: '60%',
             fontSize: 16, color: textColor, bullet: { code: '2022' }, align: 'left', valign: 'top', fontFace: 'Segoe UI',
             breakLine: true, lineSpacing: 24
@@ -387,7 +392,7 @@ export default function OutputRenderer({ data }: { data: any }) {
         
         // Speaker notes
         if (slideData.speakerNotes) {
-          slide.addNotes(slideData.speakerNotes);
+          slide.addNotes(stripHtml(slideData.speakerNotes));
         }
       }
       

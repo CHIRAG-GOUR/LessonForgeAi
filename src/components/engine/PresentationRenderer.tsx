@@ -714,6 +714,12 @@ export default function PresentationRenderer({ data, generationId }: { data: any
 
   const handleExportPptx = async (mode: 'download' | 'google-slides' = 'download') => {
     setIsExporting(true);
+    
+    const stripHtml = (html: any) => {
+      if (typeof html !== 'string') return '';
+      return html.replace(/<[^>]*>?/gm, '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/&nbsp;/g, ' ').trim();
+    };
+
     try {
       const PptxGenJS = (await import("pptxgenjs")).default;
       const pptx = new PptxGenJS();
@@ -744,10 +750,10 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         let subW: any = isHeroOrClosing ? '80%' : '90%';
         let subAlign: any = isHeroOrClosing ? 'center' : 'left';
         let contentX: any = '5%';
-        let contentY: any = slide.subtitle ? '32%' : '26%';
+        let contentY: any = slide.subtitle ? '22%' : '18%';
         let contentW: any = slide.layoutType === 'content-image' ? '40%' : '90%';
         let bulletX: any = '5%';
-        let bulletY: any = slide.summaryContent ? '48%' : '30%';
+        let bulletY: any = slide.summaryContent ? '50%' : '25%';
         let bulletW: any = slide.layoutType === 'content-image' ? '40%' : '90%';
 
         let imgX: any = 0, imgY: any = 0, imgW: any = '100%', imgH: any = '100%', imgSizeW: any = 10, imgSizeH: any = 5.63;
@@ -849,7 +855,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         }
 
         // Title
-        s.addText(slide.title || '', {
+        s.addText(stripHtml(slide.title || ''), {
           x: titleX, y: titleY, w: titleW, h: '15%', fontSize: isHeroOrClosing ? 36 : 28,
           bold: true, color: textColor,
           align: titleAlign, fontFace: theme.headingFontFamily || 'Segoe UI',
@@ -857,7 +863,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
 
         // Subtitle
         if (slide.subtitle) {
-          s.addText(slide.subtitle, {
+          s.addText(stripHtml(slide.subtitle), {
             x: subX, y: subY, w: subW, h: '10%', fontSize: isHeroOrClosing ? 20 : 16,
             color: mutedColor,
             align: subAlign, fontFace: theme.fontFamily || 'Segoe UI',
@@ -866,14 +872,14 @@ export default function PresentationRenderer({ data, generationId }: { data: any
 
         // Summary Content
         if (slide.summaryContent) {
-          s.addText(slide.summaryContent, {
+          s.addText(stripHtml(slide.summaryContent), {
             x: contentX, y: contentY, w: contentW, fontSize: 14, color: textColor, fontFace: theme.fontFamily || 'Segoe UI'
           });
         }
 
         // Bullets
         if (slide.bullets?.length) {
-          s.addText(slide.bullets.map((b: string) => ({ text: b })), {
+          s.addText(slide.bullets.map(stripHtml).join('\n'), {
             x: bulletX, y: bulletY, w: bulletW, h: '45%', fontSize: 14, color: textColor,
             bullet: { code: '2022' }, fontFace: theme.fontFamily || 'Segoe UI', lineSpacing: 22,
           });
@@ -883,8 +889,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         if (slide.stats?.length) {
           slide.stats.forEach((st: any, i: number) => {
             const xPos = 0.5 + i * 2.5;
-            s.addText(st.value, { x: xPos, y: 2.5, w: 2, h: 0.8, fontSize: 32, bold: true, color: accentColor, align: 'center', fontFace: theme.headingFontFamily || 'Segoe UI' });
-            s.addText(st.label, { x: xPos, y: 3.3, w: 2, h: 0.5, fontSize: 11, color: mutedColor, align: 'center', fontFace: theme.fontFamily || 'Segoe UI' });
+            s.addText(stripHtml(st.value), { x: xPos, y: 2.5, w: 2, h: 0.8, fontSize: 32, bold: true, color: accentColor, align: 'center', fontFace: theme.headingFontFamily || 'Segoe UI' });
+            s.addText(stripHtml(st.label), { x: xPos, y: 3.3, w: 2, h: 0.5, fontSize: 11, color: mutedColor, align: 'center', fontFace: theme.fontFamily || 'Segoe UI' });
           });
         }
 
@@ -894,8 +900,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           slide.timelineItems.forEach((item: any, i: number) => {
             const x = 1.5 + (i * (7 / slide.timelineItems.length));
             s.addShape(pptx.ShapeType.ellipse, { x: x - 0.1, y: 3.4, w: 0.2, h: 0.2, fill: { color: accentColor } });
-            s.addText(item.year, { x: x - 0.5, y: 3.7, w: 1, align: 'center', color: accentColor, bold: true, fontSize: 12 });
-            s.addText(item.event, { x: x - 0.8, y: 4.0, w: 1.6, align: 'center', color: mutedColor, fontSize: 11 });
+            s.addText(stripHtml(item.year), { x: x - 0.5, y: 3.7, w: 1, align: 'center', color: accentColor, bold: true, fontSize: 12 });
+            s.addText(stripHtml(item.event), { x: x - 0.8, y: 4.0, w: 1.6, align: 'center', color: mutedColor, fontSize: 11 });
           });
         }
 
@@ -904,9 +910,9 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           slide.processSteps.forEach((step: any, i: number) => {
             const x = 1 + (i * (8 / slide.processSteps.length));
             s.addShape(pptx.ShapeType.ellipse, { x: x, y: 2.5, w: 0.8, h: 0.8, fill: { color: accentColor } });
-            s.addText(step.step || String(i + 1), { x: x, y: 2.5, w: 0.8, h: 0.8, align: 'center', color: 'FFFFFF', bold: true });
-            s.addText(step.title, { x: x - 0.5, y: 3.5, w: 1.8, align: 'center', color: textColor, bold: true, fontSize: 14 });
-            s.addText(step.description, { x: x - 0.8, y: 4.0, w: 2.4, align: 'center', color: mutedColor, fontSize: 11 });
+            s.addText(stripHtml(step.step || String(i + 1)), { x: x, y: 2.5, w: 0.8, h: 0.8, align: 'center', color: 'FFFFFF', bold: true });
+            s.addText(stripHtml(step.title), { x: x - 0.5, y: 3.5, w: 1.8, align: 'center', color: textColor, bold: true, fontSize: 14 });
+            s.addText(stripHtml(step.description), { x: x - 0.8, y: 4.0, w: 2.4, align: 'center', color: mutedColor, fontSize: 11 });
           });
         }
 
@@ -917,9 +923,9 @@ export default function PresentationRenderer({ data, generationId }: { data: any
             const x = i === 0 ? 1 : 5.5;
             const color = i === 0 ? theme.primaryColor.replace('#', '') : theme.secondaryColor.replace('#', '');
             s.addShape(pptx.ShapeType.rect, { x: x, y: 2.0, w: 3.5, h: 3.0, fill: { color: theme.surfaceColor.replace('#', '') }, line: { color, width: 2 } });
-            s.addText(item.heading, { x: x, y: 2.2, w: 3.5, align: 'center', color: color, bold: true, fontSize: 18 });
+            s.addText(stripHtml(item.heading), { x: x, y: 2.2, w: 3.5, align: 'center', color: color, bold: true, fontSize: 18 });
             if (item.points) {
-              s.addText(item.points.map((p: string) => ({ text: p })), { x: x + 0.2, y: 2.8, w: 3.1, h: 2.0, bullet: true, color: textColor, fontSize: 12 });
+              s.addText(item.points.map(stripHtml).join('\n'), { x: x + 0.2, y: 2.8, w: 3.1, h: 2.0, bullet: true, color: textColor, fontSize: 12 });
             }
           });
         }
@@ -927,14 +933,14 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         // Quote
         if (slide.quoteText) {
           s.addText('"', { x: 0.5, y: 1.5, w: 9, align: 'center', color: accentColor, fontSize: 60 });
-          s.addText(slide.quoteText, { x: 1, y: 2.5, w: 8, align: 'center', color: textColor, italic: true, fontSize: 24 });
+          s.addText(stripHtml(slide.quoteText), { x: 1, y: 2.5, w: 8, align: 'center', color: textColor, italic: true, fontSize: 24 });
           if (slide.quoteAttribution) {
-            s.addText(`— ${slide.quoteAttribution}`, { x: 1, y: 4.5, w: 8, align: 'center', color: accentColor, bold: true, fontSize: 16 });
+            s.addText(stripHtml(`— ${slide.quoteAttribution}`), { x: 1, y: 4.5, w: 8, align: 'center', color: accentColor, bold: true, fontSize: 16 });
           }
         }
 
         // Speaker Notes & Detailed Content
-        const combinedNotes = [slide.speakerNotes, slide.detailedContent ? `DETAILED SLIDE CONTENT:\n${slide.detailedContent}` : null].filter(Boolean).join('\n\n----------\n\n');
+        const combinedNotes = [stripHtml(slide.speakerNotes), slide.detailedContent ? `DETAILED SLIDE CONTENT:\n${stripHtml(slide.detailedContent)}` : null].filter(Boolean).join('\n\n----------\n\n');
         if (combinedNotes) s.addNotes(combinedNotes);
 
         // Template decorative shapes for PPTX
