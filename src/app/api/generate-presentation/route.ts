@@ -36,7 +36,7 @@ hero, section, content-image, stats, timeline, comparison, process, quote, case-
 
 You MUST output valid JSON matching the schema exactly.`;
 
-export const runtime = 'edge';
+export const maxDuration = 120; // Serverless function timeout (seconds)
 
 export async function POST(req: NextRequest) {
   try {
@@ -190,18 +190,23 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
       required: ["title", "subtitle", "theme", "slides", "qualityScore"]
     };
 
-    // ─── STREAMING ARCHITECTURE ───
-    // Use generateContentStream to keep the HTTP connection alive and prevent Vercel 504 timeouts.
-    // Send raw JSON chunks to the client which will collect and parse them.
+    // ─── NON-STREAMING ARCHITECTURE ───
+    // Generate the full response, validate/repair JSON server-side, then send.
+    // Use keepalive whitespace to prevent Vercel's 25s initial response timeout.
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
         // Enqueue whitespace immediately to prevent Vercel's 25s initial response timeout.
         controller.enqueue(encoder.encode("  \n"));
 
+        // Keep sending whitespace every 10s to prevent Vercel 504
+        const keepAlive = setInterval(() => {
+          try { controller.enqueue(encoder.encode(" ")); } catch { /* stream closed */ }
+        }, 10000);
+
         try {
-          const stream = await gemini.models.generateContentStream({
-            model: 'gemini-2.5-pro',
+          const response = await gemini.models.generateContent({
+            model: 'gemini-2.5-flash',
             contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
             config: {
               systemInstruction: PRESENTATION_SYSTEM_PROMPT,
@@ -209,59 +214,33 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
               responseSchema: outputSchema,
               temperature: 0.7,
               topP: 0.9,
-              maxOutputTokens: 8192,
+              maxOutputTokens: 65536,
             }
           });
 
-          let fullJson = '';
-          for await (const chunk of stream) {
-            if (chunk.text) {
-              fullJson += chunk.text;
-              controller.enqueue(encoder.encode(chunk.text));
-            }
-          }
+          clearInterval(keepAlive);
 
-          // Safety: if JSON is incomplete, try to close it server-side
+          let jsonText = response.text || '';
+
+          // Validate JSON — if invalid, attempt server-side repair
+          let validJson: string;
           try {
-            JSON.parse(fullJson.trim());
+            JSON.parse(jsonText);
+            validJson = jsonText;
           } catch {
-            // Attempt bracket closure before sending final bytes
-            let repaired = fullJson.trim();
-            // Close open strings
-            let inStr = false;
-            for (let i = 0; i < repaired.length; i++) {
-              if (repaired[i] === '\\' && inStr) { i++; continue; }
-              if (repaired[i] === '"') inStr = !inStr;
-            }
-            if (inStr) repaired += '"';
-            // Remove trailing incomplete fields
-            repaired = repaired.replace(/,\s*"[^"]*"\s*:\s*"[^"]*$/, '');
-            repaired = repaired.replace(/,\s*"[^"]*"\s*:\s*$/, '');
-            repaired = repaired.replace(/,\s*"[^"]*$/, '');
-            repaired = repaired.replace(/,\s*$/, '');
-            // Close brackets/braces
-            let braces = 0, brackets = 0, inS = false;
-            for (let i = 0; i < repaired.length; i++) {
-              if (repaired[i] === '\\' && inS) { i++; continue; }
-              if (repaired[i] === '"') { inS = !inS; continue; }
-              if (inS) continue;
-              if (repaired[i] === '{') braces++;
-              if (repaired[i] === '}') braces--;
-              if (repaired[i] === '[') brackets++;
-              if (repaired[i] === ']') brackets--;
-            }
-            let suffix = '';
-            for (let i = 0; i < brackets; i++) suffix += ']';
-            for (let i = 0; i < braces; i++) suffix += '}';
-            if (suffix) {
-              controller.enqueue(encoder.encode(suffix));
-            }
+            console.warn('Gemini returned invalid JSON, attempting server-side repair...');
+            validJson = repairJson(jsonText);
           }
 
+          controller.enqueue(encoder.encode(validJson));
           controller.close();
         } catch (error) {
-          console.error("Presentation streaming error:", error);
-          controller.error(error);
+          clearInterval(keepAlive);
+          console.error("Presentation generation error:", error);
+          // Send error as JSON so the client can display it
+          const errMsg = (error as any)?.message || 'Generation failed';
+          controller.enqueue(encoder.encode(JSON.stringify({ error: errMsg })));
+          controller.close();
         }
       }
     });
@@ -282,5 +261,93 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
       return new Response(JSON.stringify({ error: 'API credits depleted. Please check your Gemini API key billing.' }), { status: 429, headers: { 'Content-Type': 'application/json' } });
     }
     return new Response(JSON.stringify({ error: errorMessage || 'Failed to generate presentation' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+  }
+}
+
+// ─── Server-side JSON repair utility ───
+function repairJson(raw: string): string {
+  let text = raw.trim();
+
+  // Step 1: Close any open string literal
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\\' && inString) { i++; continue; }
+    if (ch === '"') inString = !inString;
+  }
+  if (inString) text += '"';
+
+  // Step 2: Remove trailing incomplete key-value pairs (multiple passes)
+  for (let pass = 0; pass < 3; pass++) {
+    // Truncated mid-value: ,"key":"partial value
+    text = text.replace(/,\s*"[^"]*"\s*:\s*"[^"]*$/, '');
+    // Truncated mid-boolean/number: ,"key": tru  or  ,"key": 12
+    text = text.replace(/,\s*"[^"]*"\s*:\s*[^,\]\}]*$/, '');
+    // Truncated mid-key: ,"partial_key
+    text = text.replace(/,\s*"[^"]*$/, '');
+    // Trailing comma
+    text = text.replace(/,\s*$/, '');
+  }
+
+  // Step 3: Close open brackets and braces
+  let braces = 0, brackets = 0, inStr = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\\' && inStr) { i++; continue; }
+    if (ch === '"') { inStr = !inStr; continue; }
+    if (inStr) continue;
+    if (ch === '{') braces++;
+    if (ch === '}') braces--;
+    if (ch === '[') brackets++;
+    if (ch === ']') brackets--;
+  }
+  for (let i = 0; i < brackets; i++) text += ']';
+  for (let i = 0; i < braces; i++) text += '}';
+
+  // Step 4: Validate — if still broken, try aggressive truncation
+  try {
+    JSON.parse(text);
+    return text;
+  } catch {
+    // Last resort: find the last complete slide object and close from there
+    const lastCompleteSlide = text.lastIndexOf('"needsImage"');
+    if (lastCompleteSlide > 0) {
+      // Find the closing brace of this slide object
+      let depth = 0;
+      let cutPoint = -1;
+      // Go backwards from lastCompleteSlide to find the opening brace of this slide
+      for (let i = lastCompleteSlide; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '{') depth++;
+        if (ch === '}') {
+          depth--;
+          if (depth <= 0) { cutPoint = i + 1; break; }
+        }
+      }
+      if (cutPoint > 0) {
+        text = text.substring(0, cutPoint) + '],"qualityScore":85}';
+        try {
+          JSON.parse(text);
+          return text;
+        } catch { /* fall through */ }
+      }
+    }
+
+    // Absolute last resort: return a minimal valid structure
+    console.error('JSON repair failed completely, returning minimal structure');
+    return JSON.stringify({
+      title: "Presentation",
+      subtitle: "Generated presentation",
+      theme: {
+        mood: "professional", primaryColor: "#1A365D", secondaryColor: "#2D3748",
+        accentColor: "#3182CE", backgroundColor: "#FFFFFF", surfaceColor: "#F7FAFC",
+        textColor: "#1A202C", mutedTextColor: "#718096", fontFamily: "Inter", headingFontFamily: "Inter"
+      },
+      slides: [
+        { layoutType: "hero", title: "Presentation", subtitle: "Please try generating again", needsImage: false },
+        { layoutType: "closing", title: "Thank You", needsImage: false }
+      ],
+      qualityScore: 50
+    });
   }
 }
