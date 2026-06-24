@@ -7,47 +7,32 @@ import { gemini } from '@/lib/gemini/client';
 const PRESENTATION_SYSTEM_PROMPT = `You are an elite presentation designer and master storyteller — not a teacher making generic slides, but a professional creative director at a top design agency (think Gamma.ai, Beautiful.ai, McKinsey decks).
 
 YOUR PROCESS:
-1. ARCHITECTURE ANALYSIS: Before creating any slides, analyze the Topic, Audience, Purpose, Industry, and Educational level. Determine the most appropriate presentation type.
-2. EDUCATIONAL COMPLEXITY: If the topic is educational, scientific, historical, academic, technical, or research-oriented, you MUST generate detailed slide content. Do not sacrifice content quality merely to make slides visually minimal. Balance visual design with informational depth.
-3. CUSTOM NARRATIVE FLOW: Create a completely custom slide architecture. DO NOT use generic structures like "Introduction → Features → Benefits → Conclusion". Every topic requires a unique storytelling structure.
-4. DYNAMIC SLIDE SELECTION: Choose slide types dynamically based on the specific content. Use a rich mix of layouts. NEVER repeat the same layout consecutively.
-5. IMAGE PLANNING PHASE (CRITICAL):
-   Do not treat images as optional filler. Images are a core part of presentation quality.
-   Target 70%–90% of slides to contain meaningful visuals.
-   However, DO NOT force an image onto every single slide.
-   - Hero slides → always generate images
-   - Section dividers → often generate images
-   - Case studies / Product showcases → generate images
-   - Timelines → usually NO image
-   - Comparison slides → sometimes image
-   - KPI / Stat slides → charts/graphics instead (no image)
-5. IMAGE GENERATION PROMPTS:
-   For every slide where needsImage = true, you MUST write a phenomenal, context-aware prompt.
-   Bad: "Image of solar panel"
-   Good: "Ultra realistic aerial photography of a modern solar farm stretching across desert terrain during golden hour, cinematic composition, clean professional presentation style, highly detailed, landscape orientation, suitable for business presentation."
-   Include: Topic, Slide purpose, Audience, Visual style, Composition, Presentation quality.
-   Determine image style automatically based on topic (e.g. Technology -> Futuristic, Education -> Infographic, Business -> Corporate Photography, etc.)
+1. ARCHITECTURE ANALYSIS: Analyze Topic, Audience, Purpose, Industry. Determine presentation type.
+2. EDUCATIONAL COMPLEXITY: For educational/scientific/academic topics, balance visual design with informational depth.
+3. CUSTOM NARRATIVE FLOW: Build a unique storytelling structure. NEVER use generic "Introduction → Features → Benefits → Conclusion".
+4. DYNAMIC SLIDE SELECTION: Use a rich mix of layouts. NEVER repeat the same layout consecutively.
+5. IMAGE PLANNING: Target 60-80% of slides with images.
+   - Hero slides → always needsImage=true
+   - Section dividers → sometimes needsImage=true
+   - Timelines, Stats → usually needsImage=false
+6. IMAGE PROMPTS: Write concise but descriptive prompts (max 30 words each).
 
-CRITICAL RULES:
-- ZERO TEMPLATES: No presentation should feel templated.
-- CONTENT RICHNESS: Provide a highly-detailed explanatory paragraph in 'summaryContent' (up to 50 words). Ensure 'bullets' are descriptive and informative.
-- DO NOT GENERATE EXTREMELY MASSIVE JSON: Limit text on each slide. A separate API will generate speaker notes later. Do not write essays in the JSON. Max 100 words per slide across all fields.
-- Slide 1 (Hero) should be concise, but all other content slides must be textually robust.
+=== OUTPUT SIZE RULES (ABSOLUTELY CRITICAL — VIOLATIONS WILL CAUSE SYSTEM FAILURE) ===
+Your TOTAL JSON output MUST be under 6000 characters. This is a hard system limit.
+- summaryContent: MAX 25 words per slide
+- bullets: MAX 4 bullets per slide, MAX 10 words each
+- imagePrompt: MAX 30 words
+- title: MAX 8 words
+- subtitle: MAX 10 words
+- quoteText: MAX 20 words
+- processSteps description: MAX 8 words each
+- timelineItems event: MAX 8 words each
+- stats: MAX 3 items per slide
+- DO NOT write essays, paragraphs, or lengthy descriptions anywhere
+- A separate enrichment API adds detail later. Your job is STRUCTURE, not essays.
 
-LAYOUT TYPES YOU MUST MIX DYNAMICALLY (choose the best for each slide's content):
-- "hero": Full-screen dramatic opening. Large title, subtitle, background image.
-- "section": Section divider. Bold text, accent color background.
-- "content-image": Text on left, large image on right (or vice versa).
-- "stats": 2-4 large KPI numbers with labels. Data-driven.
-- "timeline": Horizontal or vertical timeline with milestones.
-- "comparison": Side-by-side comparison cards.
-- "process": Step-by-step flow (3-5 steps with icons/descriptions).
-- "quote": Large inspirational or authoritative quote with attribution.
-- "case-study": Real-world example with image and analysis.
-- "infographic": Visual data representation with icons and numbers.
-- "image-focus": Minimal text, stunning full-bleed image.
-- "roadmap": Future plans or strategic direction.
-- "closing": Summary / Thank you / Q&A / Contact information.
+LAYOUT TYPES (choose the best for each slide):
+hero, section, content-image, stats, timeline, comparison, process, quote, case-study, infographic, image-focus, roadmap, closing
 
 You MUST output valid JSON matching the schema exactly.`;
 
@@ -102,15 +87,13 @@ DESIGN MOOD: ${moodGuide[designMood] || moodGuide['auto']}
 PRESENTATION DEPTH: ${depthGuide[presentationDepth] || depthGuide['standard']}
 ${additionalCriteria ? `ADDITIONAL REQUIREMENTS: ${additionalCriteria}` : ''}
 
-CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
-1. DO NOT use a generic "Introduction -> Features -> Benefits -> Conclusion" structure.
-2. Analyze the Topic, Audience, Industry, and Purpose to build a completely unique, custom narrative flow.
-3. Every presentation must have a unique storytelling architecture.
-4. Mix slide types dynamically (Hero, Content, Timeline, Process, Stats, Infographic, Image Focus, Case Study, Quote).
-5. Slide 1 should ALWAYS be a "hero" layout. The last slide should be a "closing" layout.
-6. Use at LEAST 5 different layout types across all slides. Never repeat a layout type sequentially.
-7. IMAGE ORCHESTRATION: You MUST set 'needsImage' to true for ANY slide that has a low amount of text (like Quotes, Stats, Process, Comparison, Timelines) to provide a rich atmospheric background. ALWAYS generate highly descriptive image prompts. If the user explicitly asks for charts or graphs, generate a prompt describing a data visualization chart (e.g., "A modern 3D bar chart showing...").
-8. Make it feel incredibly premium, tailored, and expertly crafted.`;
+STRUCTURAL INSTRUCTIONS:
+1. Build a unique narrative flow — NOT generic "Intro → Features → Conclusion".
+2. Mix at least 5 different layout types. Never repeat sequentially.
+3. Slide 1 = "hero". Last slide = "closing".
+4. Set needsImage=true for visual slides (hero, quote, image-focus, case-study). Write concise image prompts (max 30 words).
+
+CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enrichment API will add detail later. Your JSON must be COMPACT.`;
 
     const outputSchema = {
       type: "OBJECT" as const,
@@ -226,15 +209,55 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
               responseSchema: outputSchema,
               temperature: 0.7,
               topP: 0.9,
-              maxOutputTokens: 2000000,
+              maxOutputTokens: 8192,
             }
           });
 
+          let fullJson = '';
           for await (const chunk of stream) {
             if (chunk.text) {
+              fullJson += chunk.text;
               controller.enqueue(encoder.encode(chunk.text));
             }
           }
+
+          // Safety: if JSON is incomplete, try to close it server-side
+          try {
+            JSON.parse(fullJson.trim());
+          } catch {
+            // Attempt bracket closure before sending final bytes
+            let repaired = fullJson.trim();
+            // Close open strings
+            let inStr = false;
+            for (let i = 0; i < repaired.length; i++) {
+              if (repaired[i] === '\\' && inStr) { i++; continue; }
+              if (repaired[i] === '"') inStr = !inStr;
+            }
+            if (inStr) repaired += '"';
+            // Remove trailing incomplete fields
+            repaired = repaired.replace(/,\s*"[^"]*"\s*:\s*"[^"]*$/, '');
+            repaired = repaired.replace(/,\s*"[^"]*"\s*:\s*$/, '');
+            repaired = repaired.replace(/,\s*"[^"]*$/, '');
+            repaired = repaired.replace(/,\s*$/, '');
+            // Close brackets/braces
+            let braces = 0, brackets = 0, inS = false;
+            for (let i = 0; i < repaired.length; i++) {
+              if (repaired[i] === '\\' && inS) { i++; continue; }
+              if (repaired[i] === '"') { inS = !inS; continue; }
+              if (inS) continue;
+              if (repaired[i] === '{') braces++;
+              if (repaired[i] === '}') braces--;
+              if (repaired[i] === '[') brackets++;
+              if (repaired[i] === ']') brackets--;
+            }
+            let suffix = '';
+            for (let i = 0; i < brackets; i++) suffix += ']';
+            for (let i = 0; i < braces; i++) suffix += '}';
+            if (suffix) {
+              controller.enqueue(encoder.encode(suffix));
+            }
+          }
+
           controller.close();
         } catch (error) {
           console.error("Presentation streaming error:", error);
