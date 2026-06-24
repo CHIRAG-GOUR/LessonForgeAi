@@ -607,6 +607,21 @@ export const toolsConfig: ToolConfig[] = [
         required: false
       },
       {
+        id: 'artStyle',
+        label: 'Image Art Style:',
+        type: 'select',
+        options: [
+          { label: 'Auto (Let AI Decide)', value: '' },
+          { label: '3D Isometric', value: '3d isometric' },
+          { label: 'Minimalist Flat Vector', value: 'minimalist flat vector' },
+          { label: 'Cinematic Photography', value: 'cinematic photography' },
+          { label: 'Watercolor Illustration', value: 'watercolor illustration' },
+          { label: 'Cyberpunk/Neon', value: 'cyberpunk neon' },
+          { label: 'Corporate / Office', value: 'corporate office photography' }
+        ],
+        required: false
+      },
+      {
         id: 'additionalCriteria',
         label: 'Additional Criteria:',
         type: 'textarea',

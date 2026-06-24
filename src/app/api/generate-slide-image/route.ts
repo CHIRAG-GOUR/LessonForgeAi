@@ -5,15 +5,18 @@ export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
-    const { prompt } = await req.json();
+    const { prompt, artStyle } = await req.json();
 
     if (!prompt) {
       return NextResponse.json({ error: 'Missing prompt' }, { status: 400 });
     }
 
+    const stylePrefix = artStyle ? `[Art Style: ${artStyle}] ` : '';
+    const finalPrompt = `${stylePrefix}${prompt}, extremely high quality, presentation slide ready, highly detailed`;
+
     const response = await gemini.models.generateContent({
       model: 'gemini-3.1-flash-image',
-      contents: prompt,
+      contents: finalPrompt,
       config: {
         responseModalities: ["IMAGE"]
       }

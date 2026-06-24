@@ -42,25 +42,70 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
     setOpenMenuId(null);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [isExtracting, setIsExtracting] = useState(false);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !activeInputForFile) return;
 
-    if (file.name.endsWith('.txt') || file.name.endsWith('.md') || file.name.endsWith('.csv')) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const content = event.target?.result as string;
+    setIsExtracting(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const res = await fetch('/api/extract-text', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      const data = await res.json();
+      if (data.text) {
         const currentValue = getValues(activeInputForFile) || '';
-        setValue(activeInputForFile, currentValue + `\n\n--- Extracted from ${file.name} ---\n${content}`);
-      };
-      reader.readAsText(file);
-    } else {
-      const currentValue = getValues(activeInputForFile) || '';
-      setValue(activeInputForFile, currentValue + `\n\n[Attached Document: ${file.name}]`);
+        setValue(activeInputForFile, currentValue + `\n\n--- Extracted from ${file.name} ---\n${data.text}`);
+      } else {
+        alert(data.error || 'Failed to extract text from file.');
+      }
+    } catch (error) {
+      console.error(error);
+      alert('Error extracting file content.');
+    } finally {
+      setIsExtracting(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      setOpenMenuId(null);
     }
+  };
+
+  const handleUrlAttach = async (type: 'Website' | 'Google Drive' | 'OneDrive', inputId: string) => {
+    const url = prompt(`Enter ${type} URL to attach/analyze:`);
+    if (!url) return;
     
-    if (fileInputRef.current) fileInputRef.current.value = '';
-    setOpenMenuId(null);
+    setIsExtracting(true);
+    try {
+      const formData = new FormData();
+      formData.append('url', url);
+      
+      const res = await fetch('/api/extract-text', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      const data = await res.json();
+      if (data.text) {
+        const currentValue = getValues(inputId) || '';
+        setValue(inputId, currentValue + `\n\n--- Extracted from ${type} (${url}) ---\n${data.text}`);
+      } else {
+        alert(data.error || `Failed to extract text from ${type}. Note: Private Google Drive / OneDrive links might not be fully accessible without permissions.`);
+        // Fallback
+        const currentValue = getValues(inputId) || '';
+        setValue(inputId, currentValue + `\n\n[Attached ${type}: ${url}]`);
+      }
+    } catch (error) {
+      console.error(error);
+      alert(`Error extracting content from ${type}.`);
+    } finally {
+      setIsExtracting(false);
+      setOpenMenuId(null);
+    }
   };
 
   return (
@@ -137,36 +182,19 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
                           <button type="button" onClick={() => triggerFileUpload(input.id)} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
                             <Upload className="w-4 h-4 text-slate-500 dark:text-slate-400" /> Upload File (.pdf, .xlsx, .docx)
                           </button>
-                          <button type="button" onClick={() => {
-                            const url = prompt('Enter Google Drive URL to attach:');
-                            if (url) {
-                              setValue(input.id, (getValues(input.id) || '') + `\n\n[Google Drive Attachment: ${url}]`);
-                              setOpenMenuId(null);
-                            }
-                          }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+                          <button type="button" onClick={() => handleUrlAttach('Google Drive', input.id)} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
                             <Cloud className="w-4 h-4 text-blue-500" /> Attach Google Drive
                           </button>
-                          <button type="button" onClick={() => {
-                            const url = prompt('Enter OneDrive URL to attach:');
-                            if (url) {
-                              setValue(input.id, (getValues(input.id) || '') + `\n\n[OneDrive Attachment: ${url}]`);
-                              setOpenMenuId(null);
-                            }
-                          }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+                          <button type="button" onClick={() => handleUrlAttach('OneDrive', input.id)} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
                             <Cloud className="w-4 h-4 text-indigo-500" /> Attach OneDrive
                           </button>
-                          <button type="button" onClick={() => {
-                            const url = prompt('Enter Website URL to analyze:');
-                            if (url) {
-                              setValue(input.id, (getValues(input.id) || '') + `\n\n[Website Reference: ${url}]`);
-                              setOpenMenuId(null);
-                            }
-                          }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+                          <button type="button" onClick={() => handleUrlAttach('Website', input.id)} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
                             <LinkIcon className="w-4 h-4 text-green-500" /> Attach Website URL
                           </button>
                         </div>
                       )}
                     </div>
+                    {isExtracting && <span className="text-xs text-blue-600 font-medium animate-pulse">Extracting text...</span>}
                     <span className="text-[10px] text-slate-500 font-medium pr-2 uppercase tracking-wide">Context Limit: {String(watch(input.id) || '').length.toLocaleString()}/75,000</span>
                   </div>
                 </div>

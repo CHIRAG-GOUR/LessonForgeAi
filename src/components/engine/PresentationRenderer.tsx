@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 // ─── Slide Layout Components ───
 
-function HeroSlide({ slide, theme, template }: { slide: any; theme: any; template?: string }) {
+function HeroSlide({ slide, theme, template , onEdit }: { slide: any; theme: any; template?: string ; onEdit?: (f: string, v: any) => void }) {
   const t = template || 'default';
 
   if (['browser', 'split-screen', 'sidebar-left', 'creative-split', 'app-mockup', 'dashboard', 'photo-split'].includes(t)) {
@@ -14,8 +14,8 @@ function HeroSlide({ slide, theme, template }: { slide: any; theme: any; templat
     return (
       <div className="absolute inset-0 flex bg-white">
         <div className={`${isSplit ? 'w-1/2' : 'w-[40%]'} h-full flex flex-col justify-center p-12 z-10 relative`} style={{ background: t === 'creative-split' ? theme.secondaryColor : theme.primaryColor }}>
-          <h1 className={`${isSplit ? 'text-5xl md:text-6xl' : 'text-4xl md:text-5xl'} font-black text-white mb-4 leading-tight drop-shadow-md`} style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-          {slide.subtitle && <p className="text-xl text-white/80 font-light" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
+          <h1 className={`${isSplit ? 'text-5xl md:text-6xl' : 'text-4xl md:text-5xl'} font-black text-white mb-4 leading-tight drop-shadow-md`} style={{ fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+          {slide.subtitle && <p className="text-xl text-white/80 font-light" contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('subtitle', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.subtitle || '' }} />}
         </div>
         <div className={`${isSplit ? 'w-1/2' : 'w-[60%]'} h-full relative`}>
           {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <div className="absolute inset-0 bg-slate-100" />}
@@ -32,8 +32,8 @@ function HeroSlide({ slide, theme, template }: { slide: any; theme: any; templat
           {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <div className="absolute inset-0 bg-slate-100" />}
         </div>
         <div className={`${isSplit ? 'w-1/2' : 'w-[40%]'} h-full flex flex-col justify-center p-12 z-10 relative`} style={{ background: theme.primaryColor }}>
-          <h1 className={`${isSplit ? 'text-5xl md:text-6xl' : 'text-4xl md:text-5xl'} font-black text-white mb-4 leading-tight drop-shadow-md text-right`} style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-          {slide.subtitle && <p className="text-xl text-white/80 font-light text-right" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
+          <h1 className={`${isSplit ? 'text-5xl md:text-6xl' : 'text-4xl md:text-5xl'} font-black text-white mb-4 leading-tight drop-shadow-md text-right`} style={{ fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+          {slide.subtitle && <p className="text-xl text-white/80 font-light text-right" contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('subtitle', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.subtitle || '' }} />}
         </div>
       </div>
     );
@@ -47,8 +47,8 @@ function HeroSlide({ slide, theme, template }: { slide: any; theme: any; templat
           {slide.isGeneratingImage ? <div className="w-full h-full flex items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover opacity-80" /> : <div className="w-full h-full" style={{ background: theme.secondaryColor }} />}
         </div>
         <div className={`relative z-10 w-full ${isCard ? 'bg-white/95 backdrop-blur-md p-12 m-8 rounded-2xl shadow-2xl max-w-4xl self-center text-center' : 'bg-white p-10 shadow-[0_-10px_40px_rgba(0,0,0,0.15)] h-[40%] flex flex-col justify-center'}`}>
-          <h1 className={`${isCard ? 'text-5xl md:text-6xl text-center' : 'text-4xl md:text-5xl text-left'} font-black mb-4 leading-tight`} style={{ color: theme.primaryColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-          {slide.subtitle && <p className={`text-xl font-light ${isCard ? 'text-center' : 'text-left'}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
+          <h1 className={`${isCard ? 'text-5xl md:text-6xl text-center' : 'text-4xl md:text-5xl text-left'} font-black mb-4 leading-tight`} style={{ color: theme.primaryColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+          {slide.subtitle && <p className={`text-xl font-light ${isCard ? 'text-center' : 'text-left'}`} style={{ color: theme.textColor }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('subtitle', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.subtitle || '' }} />}
         </div>
       </div>
     );
@@ -61,8 +61,8 @@ function HeroSlide({ slide, theme, template }: { slide: any; theme: any; templat
           {slide.isGeneratingImage ? <div className="w-full h-full flex items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover opacity-80" /> : <div className="w-full h-full" style={{ background: theme.secondaryColor }} />}
         </div>
         <div className="relative z-10 w-full bg-white p-8 h-[30%] flex flex-col justify-center shadow-lg border-b-8" style={{ borderColor: theme.accentColor }}>
-          <h1 className="text-4xl md:text-5xl font-black mb-2 leading-tight text-right" style={{ color: theme.primaryColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-          {slide.subtitle && <p className="text-xl font-light text-right" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
+          <h1 className="text-4xl md:text-5xl font-black mb-2 leading-tight text-right" style={{ color: theme.primaryColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+          {slide.subtitle && <p className="text-xl font-light text-right" style={{ color: theme.textColor }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('subtitle', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.subtitle || '' }} />}
         </div>
       </div>
     );
@@ -76,26 +76,26 @@ function HeroSlide({ slide, theme, template }: { slide: any; theme: any; templat
         <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />
       ) : null}
       <div className="relative z-10">
-        <h1 className="text-5xl md:text-6xl font-black text-white mb-4 drop-shadow-lg leading-tight" style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-        {slide.subtitle && <p className="text-xl md:text-2xl text-white/80 font-light" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
+        <h1 className="text-5xl md:text-6xl font-black text-white mb-4 drop-shadow-lg leading-tight" style={{ fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        {slide.subtitle && <p className="text-xl md:text-2xl text-white/80 font-light" contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('subtitle', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.subtitle || '' }} />}
       </div>
     </div>
   );
 }
 
-function SectionSlide({ slide, theme, template }: { slide: any; theme: any; template?: string }) {
+function SectionSlide({ slide, theme, template , onEdit }: { slide: any; theme: any; template?: string ; onEdit?: (f: string, v: any) => void }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center p-12" style={{ background: template === 'split-screen' || template === 'browser' ? theme.secondaryColor : theme.primaryColor }}>
       <div className="text-center z-10 relative">
         <div className="w-16 h-1 mx-auto mb-6" style={{ background: theme.accentColor }} />
-        <h2 className="text-4xl md:text-5xl font-bold text-white drop-shadow-md" style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-        {slide.subtitle && <p className="text-lg text-white/70 mt-4" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
+        <h2 className="text-4xl md:text-5xl font-bold text-white drop-shadow-md" style={{ fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        {slide.subtitle && <p className="text-lg text-white/70 mt-4" contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('subtitle', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.subtitle || '' }} />}
       </div>
     </div>
   );
 }
 
-function ContentImageSlide({ slide, theme, showDetailedMode, template }: { slide: any; theme: any; showDetailedMode?: boolean; template?: string }) {
+function ContentImageSlide({ slide, theme, showDetailedMode, template , onEdit }: { slide: any; theme: any; showDetailedMode?: boolean; template?: string ; onEdit?: (f: string, v: any) => void }) {
   const isRight = slide.imagePosition !== 'left';
   const mainContent = showDetailedMode ? slide.detailedContent : (slide.summaryContent || slide.body);
   const t = template || 'default';
@@ -109,12 +109,12 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template }: { slide
     return (
       <div className="absolute inset-0 flex bg-white" style={{ background: theme.backgroundColor }}>
         <div className={`${isSplit ? 'w-1/2' : 'w-[35%]'} p-10 flex flex-col justify-center ${forceLeft ? 'order-1' : 'order-2'} relative z-10`}>
-          <h2 className="text-3xl font-bold mb-6 leading-tight" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-          {mainContent && <p className="text-base mb-6 overflow-y-auto max-h-[60%] leading-relaxed" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: mainContent }} />}
+          <h2 className="text-3xl font-bold mb-6 leading-tight" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+          {mainContent && <p className="text-base mb-6 overflow-y-auto max-h-[60%] leading-relaxed" style={{ color: theme.mutedTextColor }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit(showDetailedMode ? 'detailedContent' : (slide.summaryContent ? 'summaryContent' : 'body'), e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: mainContent || '' }} />}
           {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
             <div key={i} className="flex items-start gap-3 mb-3">
               <div className="w-2 h-2 rounded-full mt-2 shrink-0" style={{ background: theme.accentColor }} />
-              <span style={{ color: theme.textColor }} className="text-sm font-medium" dangerouslySetInnerHTML={{ __html: b }} />
+              <span style={{ color: theme.textColor }} className="text-sm font-medium" contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newBullets = [...slide.bullets]; newBullets[i] = e.currentTarget.innerHTML; onEdit('bullets', newBullets); } }} dangerouslySetInnerHTML={{ __html: b }} />
             </div>
           ))}
         </div>
@@ -130,15 +130,15 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template }: { slide
     return (
       <div className={`absolute inset-0 p-12 flex flex-col ${isTop ? 'justify-end' : 'justify-start'}`} style={{ background: theme.backgroundColor }}>
         <div className={`w-full mb-8 relative z-10 ${isTop ? 'order-2 mt-8 mb-0' : 'order-1'}`}>
-          <h2 className="text-4xl font-bold border-l-8 pl-5 py-1" style={{ color: theme.textColor, borderColor: theme.accentColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+          <h2 className="text-4xl font-bold border-l-8 pl-5 py-1" style={{ color: theme.textColor, borderColor: theme.accentColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         </div>
         <div className={`flex-1 flex gap-10 relative z-10 ${isTop ? 'order-1' : 'order-2'}`}>
           <div className="w-1/2 flex flex-col justify-center">
-            {mainContent && <p className="text-base mb-6 leading-relaxed" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: mainContent }} />}
+            {mainContent && <p className="text-base mb-6 leading-relaxed" style={{ color: theme.mutedTextColor }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit(showDetailedMode ? 'detailedContent' : (slide.summaryContent ? 'summaryContent' : 'body'), e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: mainContent || '' }} />}
             {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
               <div key={i} className="flex items-start gap-3 mb-3 bg-white p-4 shadow-sm rounded-xl border border-slate-100 transition-all hover:shadow-md">
                 <div className="w-3 h-3 rounded-sm mt-1 shrink-0" style={{ background: theme.primaryColor }} />
-                <span style={{ color: theme.textColor }} className="text-sm font-medium" dangerouslySetInnerHTML={{ __html: b }} />
+                <span style={{ color: theme.textColor }} className="text-sm font-medium" contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newBullets = [...slide.bullets]; newBullets[i] = e.currentTarget.innerHTML; onEdit('bullets', newBullets); } }} dangerouslySetInnerHTML={{ __html: b }} />
               </div>
             ))}
           </div>
@@ -154,17 +154,17 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template }: { slide
     const isCircle = ['circle-mask', 'magazine'].includes(t);
     return (
       <div className="absolute inset-0 flex flex-col p-12" style={{ background: theme.backgroundColor }}>
-        <h2 className="text-4xl font-black mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        <h2 className="text-4xl font-black mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         <div className="flex flex-1 items-center gap-12">
           <div className={`${isCircle ? 'w-1/2 aspect-square rounded-full' : 'w-[40%] h-full rounded-3xl'} overflow-hidden shadow-2xl relative`}>
             {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200"><Loader2 className="w-10 h-10 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-50" style={{ background: theme.primaryColor }}></div>}
           </div>
           <div className="flex-1 flex flex-col justify-center">
-            {mainContent && <p className="text-lg mb-6 leading-relaxed" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: mainContent }} />}
+            {mainContent && <p className="text-lg mb-6 leading-relaxed" style={{ color: theme.mutedTextColor }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit(showDetailedMode ? 'detailedContent' : (slide.summaryContent ? 'summaryContent' : 'body'), e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: mainContent || '' }} />}
             {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
               <div key={i} className="flex items-center gap-4 mb-4">
                 <div className="w-4 h-4 rounded-full shrink-0" style={{ background: theme.primaryColor }} />
-                <span style={{ color: theme.textColor }} className="text-base font-semibold" dangerouslySetInnerHTML={{ __html: b }} />
+                <span style={{ color: theme.textColor }} className="text-base font-semibold" contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newBullets = [...slide.bullets]; newBullets[i] = e.currentTarget.innerHTML; onEdit('bullets', newBullets); } }} dangerouslySetInnerHTML={{ __html: b }} />
               </div>
             ))}
           </div>
@@ -176,12 +176,12 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template }: { slide
   return (
     <div className="absolute inset-0 flex bg-white" style={{ background: theme.backgroundColor }}>
       <div className={`w-1/2 p-10 flex flex-col justify-center ${isRight ? 'order-1' : 'order-2'}`}>
-        <h2 className="text-3xl font-bold mb-4" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-        {mainContent && <p className="text-base mb-4 overflow-y-auto max-h-[60%]" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: mainContent }} />}
+        <h2 className="text-3xl font-bold mb-4" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        {mainContent && <p className="text-base mb-4 overflow-y-auto max-h-[60%]" style={{ color: theme.mutedTextColor }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit(showDetailedMode ? 'detailedContent' : (slide.summaryContent ? 'summaryContent' : 'body'), e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: mainContent || '' }} />}
         {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
           <div key={i} className="flex items-start gap-3 mb-2">
             <div className="w-2 h-2 rounded-full mt-2 shrink-0" style={{ background: theme.accentColor }} />
-            <span style={{ color: theme.textColor }} className="text-sm" dangerouslySetInnerHTML={{ __html: b }} />
+            <span style={{ color: theme.textColor }} className="text-sm" contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newBullets = [...slide.bullets]; newBullets[i] = e.currentTarget.innerHTML; onEdit('bullets', newBullets); } }} dangerouslySetInnerHTML={{ __html: b }} />
           </div>
         ))}
       </div>
@@ -192,7 +192,7 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template }: { slide
   );
 }
 
-function StatsSlide({ slide, theme }: { slide: any; theme: any }) {
+function StatsSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit?: (f: string, v: any) => void }) {
   const stats = slide.stats || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
@@ -206,13 +206,13 @@ function StatsSlide({ slide, theme }: { slide: any; theme: any }) {
         </div>
       ) : null}
       <div className="relative z-10 w-full h-full flex flex-col justify-center">
-        <h2 className="text-3xl font-bold mb-2 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-        {slide.subtitle && <p className="text-center mb-8" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
+        <h2 className="text-3xl font-bold mb-2 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        {slide.subtitle && <p className="text-center mb-8" style={{ color: theme.mutedTextColor }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('subtitle', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.subtitle || '' }} />}
         <div className="flex justify-center gap-8">
           {stats.map((s: any, i: number) => (
             <div key={i} className="text-center p-6 rounded-xl" style={{ background: theme.surfaceColor, minWidth: 150 }}>
-              <div className="text-4xl font-black mb-2" style={{ color: theme.accentColor }} dangerouslySetInnerHTML={{ __html: s.value || '' }} />
-              <div className="text-sm font-medium" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: s.label || '' }} />
+              <div className="text-4xl font-black mb-2" style={{ color: theme.accentColor }} contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newStats = [...stats]; newStats[i].value = e.currentTarget.innerHTML; onEdit('stats', newStats); } }} dangerouslySetInnerHTML={{ __html: s.value || '' }} />
+              <div className="text-sm font-medium" style={{ color: theme.mutedTextColor }} contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newStats = [...stats]; newStats[i].label = e.currentTarget.innerHTML; onEdit('stats', newStats); } }} dangerouslySetInnerHTML={{ __html: s.label || '' }} />
             </div>
           ))}
         </div>
@@ -221,7 +221,7 @@ function StatsSlide({ slide, theme }: { slide: any; theme: any }) {
   );
 }
 
-function TimelineSlide({ slide, theme }: { slide: any; theme: any }) {
+function TimelineSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit?: (f: string, v: any) => void }) {
   const items = slide.timelineItems || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
@@ -235,14 +235,14 @@ function TimelineSlide({ slide, theme }: { slide: any; theme: any }) {
         </div>
       ) : null}
       <div className="relative z-10 w-full h-full flex flex-col justify-center">
-        <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         <div className="flex items-center justify-center gap-0 relative">
           <div className="absolute top-1/2 left-[10%] right-[10%] h-0.5" style={{ background: theme.secondaryColor + '40' }} />
           {items.map((item: any, i: number) => (
             <div key={i} className="flex flex-col items-center relative z-10 px-4" style={{ flex: 1 }}>
               <div className="w-4 h-4 rounded-full mb-3 border-4" style={{ borderColor: theme.accentColor, background: theme.backgroundColor }} />
-              <div className="font-bold text-sm" style={{ color: theme.accentColor }} dangerouslySetInnerHTML={{ __html: item.year || '' }} />
-              <div className="text-xs text-center mt-1 max-w-[120px]" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: item.event || '' }} />
+              <div className="font-bold text-sm" style={{ color: theme.accentColor }} contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newItems = [...items]; newItems[i].year = e.currentTarget.innerHTML; onEdit('timelineItems', newItems); } }} dangerouslySetInnerHTML={{ __html: item.year || '' }} />
+              <div className="text-xs text-center mt-1 max-w-[120px]" style={{ color: theme.mutedTextColor }} contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newItems = [...items]; newItems[i].event = e.currentTarget.innerHTML; onEdit('timelineItems', newItems); } }} dangerouslySetInnerHTML={{ __html: item.event || '' }} />
             </div>
           ))}
         </div>
@@ -251,7 +251,7 @@ function TimelineSlide({ slide, theme }: { slide: any; theme: any }) {
   );
 }
 
-function ComparisonSlide({ slide, theme }: { slide: any; theme: any }) {
+function ComparisonSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit?: (f: string, v: any) => void }) {
   const items = slide.comparisonItems || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
@@ -265,7 +265,7 @@ function ComparisonSlide({ slide, theme }: { slide: any; theme: any }) {
         </div>
       ) : null}
       <div className="relative z-10 w-full h-full flex flex-col justify-center">
-        <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         <div className="flex gap-6 justify-center">
           {items.map((item: any, i: number) => (
             <div key={i} className="flex-1 max-w-[280px] p-6 rounded-xl border" style={{ background: theme.surfaceColor, borderColor: i === 0 ? theme.primaryColor : theme.secondaryColor }}>
@@ -284,7 +284,7 @@ function ComparisonSlide({ slide, theme }: { slide: any; theme: any }) {
   );
 }
 
-function ProcessSlide({ slide, theme }: { slide: any; theme: any }) {
+function ProcessSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit?: (f: string, v: any) => void }) {
   const steps = slide.processSteps || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
@@ -298,7 +298,7 @@ function ProcessSlide({ slide, theme }: { slide: any; theme: any }) {
         </div>
       ) : null}
       <div className="relative z-10 w-full h-full flex flex-col justify-center">
-        <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         <div className="flex justify-center gap-4">
           {steps.map((s: any, i: number) => (
             <div key={i} className="flex flex-col items-center text-center flex-1 max-w-[180px]">
@@ -314,7 +314,7 @@ function ProcessSlide({ slide, theme }: { slide: any; theme: any }) {
   );
 }
 
-function QuoteSlide({ slide, theme }: { slide: any; theme: any }) {
+function QuoteSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit?: (f: string, v: any) => void }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center p-16" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}15, ${theme.secondaryColor}15)`, backgroundColor: theme.backgroundColor }}>
       {slide.isGeneratingImage ? (
@@ -335,7 +335,7 @@ function QuoteSlide({ slide, theme }: { slide: any; theme: any }) {
   );
 }
 
-function ImageFocusSlide({ slide, theme }: { slide: any; theme: any }) {
+function ImageFocusSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit?: (f: string, v: any) => void }) {
   return (
     <div className="absolute inset-0" style={{ background: theme.primaryColor }}>
       {slide.isGeneratingImage ? (
@@ -349,25 +349,25 @@ function ImageFocusSlide({ slide, theme }: { slide: any; theme: any }) {
         <div className="absolute inset-0 opacity-50" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}></div>
       )}
       <div className="absolute bottom-0 left-0 right-0 p-8" style={{ background: 'linear-gradient(transparent, rgba(0,0,0,0.7))' }}>
-        <h2 className="text-3xl font-bold text-white" style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-        {slide.subtitle && <p className="text-white/70 mt-2" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
+        <h2 className="text-3xl font-bold text-white" style={{ fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        {slide.subtitle && <p className="text-white/70 mt-2" contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('subtitle', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.subtitle || '' }} />}
       </div>
     </div>
   );
 }
 
-function ClosingSlide({ slide, theme, showDetailedMode }: { slide: any; theme: any; showDetailedMode?: boolean }) {
+function ClosingSlide({ slide, theme, showDetailedMode , onEdit }: { slide: any; theme: any; showDetailedMode?: boolean ; onEdit?: (f: string, v: any) => void }) {
   const mainContent = showDetailedMode ? slide.detailedContent : (slide.summaryContent || slide.body);
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-12" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}>
-      <h2 className="text-5xl font-black text-white mb-4" style={{ fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-      {slide.subtitle && <p className="text-xl text-white/70" dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
-      {mainContent && <p className="text-base text-white/60 mt-4 max-w-lg" dangerouslySetInnerHTML={{ __html: mainContent }} />}
+      <h2 className="text-5xl font-black text-white mb-4" style={{ fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+      {slide.subtitle && <p className="text-xl text-white/70" contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('subtitle', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.subtitle || '' }} />}
+      {mainContent && <p className="text-base text-white/60 mt-4 max-w-lg" contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit(showDetailedMode ? 'detailedContent' : (slide.summaryContent ? 'summaryContent' : 'body'), e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: mainContent || '' }} />}
     </div>
   );
 }
 
-function GenericSlide({ slide, theme, showDetailedMode, template }: { slide: any; theme: any; showDetailedMode?: boolean; template?: string }) {
+function GenericSlide({ slide, theme, showDetailedMode, template , onEdit }: { slide: any; theme: any; showDetailedMode?: boolean; template?: string ; onEdit?: (f: string, v: any) => void }) {
   return <ContentImageSlide slide={slide} theme={theme} showDetailedMode={showDetailedMode} template={template} />;
 }
 
@@ -503,7 +503,7 @@ function TemplateOverlay({ template, theme, isHero }: { template: string; theme:
 }
 
 // ─── Layout Dispatcher ───
-function SlideContent({ slide, theme, showDetailedMode, template }: { slide: any; theme: any; showDetailedMode?: boolean; template?: string }) {
+function SlideContent({ slide, theme; showDetailedMode?: boolean; template?: string , onEdit }: { slide: any; theme: any$3; onEdit?: (f: string, v: any) => void }) {
   const layouts: Record<string, any> = {
     'hero': HeroSlide, 'section': SectionSlide, 'content-image': ContentImageSlide,
     'stats': StatsSlide, 'timeline': TimelineSlide, 'comparison': ComparisonSlide,
@@ -515,7 +515,7 @@ function SlideContent({ slide, theme, showDetailedMode, template }: { slide: any
   const isHero = ['hero', 'section', 'closing'].includes(slide.layoutType);
   return (
     <>
-      <Layout slide={slide} theme={theme} showDetailedMode={showDetailedMode} template={template || 'default'} />
+      <Layout slide={slide} theme={theme} showDetailedMode={showDetailedMode} template={template || 'default'} onEdit={onEdit} />
       <TemplateOverlay template={template || 'default'} theme={theme} isHero={isHero} />
     </>
   );
@@ -596,7 +596,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
               const response = await fetch('/api/generate-slide-image', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ prompt: promptText })
+                body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle })
               });
 
               if (response.ok) {
@@ -705,11 +705,68 @@ export default function PresentationRenderer({ data, generationId }: { data: any
     setSelectedSlide(slides.length);
   };
 
-  const regenerateImage = (idx: number) => {
+  const regenerateImage = async (idx: number) => {
     const s = slides[idx];
-    const prompt = encodeURIComponent((s.imagePrompt || s.title).substring(0, 200));
-    const newUrl = `https://image.pollinations.ai/prompt/${prompt}?width=1200&height=675&nologo=true&seed=${Date.now()}`;
-    updateSlide(idx, 'imageUrl', newUrl);
+    updateSlide(idx, 'isGeneratingImage', true);
+    try {
+      const fallbackPrompt = `High quality presentation slide image about ${data.title || 'education'}`;
+      const promptText = s.imagePrompt || s.title || fallbackPrompt;
+      const response = await fetch('/api/generate-slide-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle })
+      });
+      if (response.ok) {
+        const result = await response.json();
+        updateSlide(idx, 'imageUrl', result.imageUrl);
+      } else {
+        alert('Failed to regenerate image.');
+      }
+    } catch (error) {
+      console.error(error);
+      alert('Error regenerating image.');
+    } finally {
+      updateSlide(idx, 'isGeneratingImage', false);
+    }
+  };
+
+  const regenerateSlideContent = async (idx: number) => {
+    const s = slides[idx];
+    updateSlide(idx, 'isGeneratingImage', true); // Borrowing the loader flag for convenience
+    try {
+      const response = await fetch('/api/generate-slide-enrichment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic: data.title,
+          slideTitle: s.title,
+          summaryContent: s.summaryContent || s.body || ''
+        })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        setLocalData((prev: any) => {
+          const newSlides = [...prev.slides];
+          newSlides[idx] = {
+            ...newSlides[idx],
+            summaryContent: result.output.expandedSummary || s.summaryContent,
+            bullets: result.output.expandedBullets || s.bullets,
+            detailedContent: result.output.detailedContent,
+            speakerNotes: result.output.speakerNotes,
+            isGeneratingImage: false
+          };
+          return { ...prev, slides: newSlides };
+        });
+      } else {
+        alert('Failed to regenerate slide content.');
+        updateSlide(idx, 'isGeneratingImage', false);
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error regenerating slide content.');
+      updateSlide(idx, 'isGeneratingImage', false);
+    }
   };
 
   const handleExportPptx = async (mode: 'download' | 'google-slides' = 'download') => {
@@ -1080,7 +1137,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           {/* Slide Preview */}
           <div className="flex-1 flex items-center justify-center p-6 overflow-auto">
             <div className="w-full max-w-4xl aspect-[16/9] relative rounded-xl overflow-hidden shadow-2xl ring-1 ring-black/10">
-              <SlideContent slide={currentSlide} theme={theme} template={activeTemplate} />
+              <SlideContent slide={currentSlide} theme={theme} template={activeTemplate} onEdit={(field, val) => updateSlide(selectedSlide, field, val)} />
             </div>
           </div>
 
@@ -1145,7 +1202,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                   placeholder="Image prompt..."
                   className="text-[10px] w-48 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500"
                 />
-                <button onClick={() => regenerateImage(selectedSlide)} className="text-xs flex items-center gap-1 text-blue-600 hover:text-blue-800"><RefreshCw className="w-3 h-3" /> Regen Image</button>
+                <button onClick={() => regenerateImage(selectedSlide)} className="text-xs flex items-center gap-1 text-blue-600 hover:text-blue-800"><RefreshCw className={`w-3 h-3 ${currentSlide.isGeneratingImage ? 'animate-spin' : ''}`} /> Regen Image</button>
+                <button onClick={() => regenerateSlideContent(selectedSlide)} className="text-xs flex items-center gap-1 text-green-600 hover:text-green-800"><RefreshCw className={`w-3 h-3 ${currentSlide.isGeneratingImage ? 'animate-spin' : ''}`} /> Regen Slide Content</button>
                 <button onClick={() => deleteSlide(selectedSlide)} className="text-xs flex items-center gap-1 text-red-500 hover:text-red-700"><Trash2 className="w-3 h-3" /> Delete</button>
               </div>
             </div>
