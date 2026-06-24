@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     }
 
     const response = await gemini.models.generateContent({
-      model: 'gemini-2.5-flash-image',
+      model: 'gemini-3.1-flash-image',
       contents: prompt,
       config: {
         responseModalities: ["IMAGE"]
@@ -25,7 +25,9 @@ export async function POST(req: NextRequest) {
 
     const base64Image = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
     if (!base64Image) {
-      throw new Error('Image bytes are missing');
+      console.error('Gemini Image Response:', JSON.stringify(response, null, 2));
+      const textFallback = response.candidates?.[0]?.content?.parts?.[0]?.text;
+      throw new Error(`Image bytes are missing. Model returned: ${textFallback || 'Unknown structure'}`);
     }
     
     const imageUrl = `data:image/jpeg;base64,${base64Image}`;

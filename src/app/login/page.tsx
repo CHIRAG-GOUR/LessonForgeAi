@@ -134,7 +134,7 @@ export default function LoginPage() {
       {/* Left Side: Illustration */}
       <div className="hidden lg:flex w-1/2 bg-slate-50 dark:bg-slate-900 relative items-center justify-center overflow-hidden border-r border-slate-200 dark:border-slate-800">
         {/* Decorative Grid Background */}
-        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay"></div>
+        <div className="absolute inset-0 bg-[url('/noise.svg')] opacity-20 mix-blend-overlay"></div>
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
 
         {/* Animated Avatar SVG */}

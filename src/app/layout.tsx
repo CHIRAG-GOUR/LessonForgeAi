@@ -25,6 +25,7 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${inter.variable} h-full antialiased font-sans`}
+      data-scroll-behavior="smooth"
     >
       <body className="min-h-full flex flex-col skeu-bg text-slate-800">
         <AuthProvider>{children}</AuthProvider>

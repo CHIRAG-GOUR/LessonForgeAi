@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 function HeroSlide({ slide, theme, template }: { slide: any; theme: any; template?: string }) {
   const t = template || 'default';
-  
+
   if (['browser', 'split-screen', 'sidebar-left', 'creative-split', 'app-mockup', 'dashboard', 'photo-split'].includes(t)) {
     const isSplit = ['split-screen', 'creative-split', 'photo-split'].includes(t);
     return (
@@ -38,13 +38,13 @@ function HeroSlide({ slide, theme, template }: { slide: any; theme: any; templat
       </div>
     );
   }
-  
+
   if (['diagonal', 'medical', 'bottom-bar', 'elegant-card', 'magazine-card', 'floating-box', 'organic-flow'].includes(t)) {
     const isCard = ['elegant-card', 'magazine-card', 'floating-box'].includes(t);
     return (
       <div className="absolute inset-0 flex flex-col justify-end bg-slate-900">
         <div className="absolute inset-0">
-          {slide.isGeneratingImage ? <div className="w-full h-full flex items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover opacity-80" /> : <div className="w-full h-full" style={{background: theme.secondaryColor}} />}
+          {slide.isGeneratingImage ? <div className="w-full h-full flex items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover opacity-80" /> : <div className="w-full h-full" style={{ background: theme.secondaryColor }} />}
         </div>
         <div className={`relative z-10 w-full ${isCard ? 'bg-white/95 backdrop-blur-md p-12 m-8 rounded-2xl shadow-2xl max-w-4xl self-center text-center' : 'bg-white p-10 shadow-[0_-10px_40px_rgba(0,0,0,0.15)] h-[40%] flex flex-col justify-center'}`}>
           <h1 className={`${isCard ? 'text-5xl md:text-6xl text-center' : 'text-4xl md:text-5xl text-left'} font-black mb-4 leading-tight`} style={{ color: theme.primaryColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
@@ -58,7 +58,7 @@ function HeroSlide({ slide, theme, template }: { slide: any; theme: any; templat
     return (
       <div className="absolute inset-0 flex flex-col bg-slate-900">
         <div className="absolute inset-0 top-[30%]">
-          {slide.isGeneratingImage ? <div className="w-full h-full flex items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover opacity-80" /> : <div className="w-full h-full" style={{background: theme.secondaryColor}} />}
+          {slide.isGeneratingImage ? <div className="w-full h-full flex items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover opacity-80" /> : <div className="w-full h-full" style={{ background: theme.secondaryColor }} />}
         </div>
         <div className="relative z-10 w-full bg-white p-8 h-[30%] flex flex-col justify-center shadow-lg border-b-8" style={{ borderColor: theme.accentColor }}>
           <h1 className="text-4xl md:text-5xl font-black mb-2 leading-tight text-right" style={{ color: theme.primaryColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
@@ -99,13 +99,13 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template }: { slide
   const isRight = slide.imagePosition !== 'left';
   const mainContent = showDetailedMode ? slide.detailedContent : (slide.summaryContent || slide.body);
   const t = template || 'default';
-  
+
   if (['browser', 'split-screen', 'sidebar-left', 'sidebar-right', 'creative-split', 'corporate-right', 'bold-center', 'clean-split', 'app-mockup', 'dashboard'].includes(t)) {
     const isSidebarRight = ['sidebar-right', 'corporate-right'].includes(t);
     const forceRight = isSidebarRight ? true : isRight;
     const forceLeft = ['sidebar-left', 'browser', 'app-mockup'].includes(t) ? false : forceRight;
     const isSplit = ['split-screen', 'creative-split', 'clean-split'].includes(t);
-    
+
     return (
       <div className="absolute inset-0 flex bg-white" style={{ background: theme.backgroundColor }}>
         <div className={`${isSplit ? 'w-1/2' : 'w-[35%]'} p-10 flex flex-col justify-center ${forceLeft ? 'order-1' : 'order-2'} relative z-10`}>
@@ -124,53 +124,53 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template }: { slide
       </div>
     );
   }
-  
+
   if (['diagonal', 'medical', 'bottom-bar', 'elegant-card', 'tech-hud', 'top-bar', 'magazine-card', 'floating-box', 'organic-flow', 'gallery', 'luxe-minimal'].includes(t)) {
-     const isTop = ['tech-hud', 'top-bar', 'gallery'].includes(t);
-     return (
-       <div className={`absolute inset-0 p-12 flex flex-col ${isTop ? 'justify-end' : 'justify-start'}`} style={{ background: theme.backgroundColor }}>
-          <div className={`w-full mb-8 relative z-10 ${isTop ? 'order-2 mt-8 mb-0' : 'order-1'}`}>
-            <h2 className="text-4xl font-bold border-l-8 pl-5 py-1" style={{ color: theme.textColor, borderColor: theme.accentColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+    const isTop = ['tech-hud', 'top-bar', 'gallery'].includes(t);
+    return (
+      <div className={`absolute inset-0 p-12 flex flex-col ${isTop ? 'justify-end' : 'justify-start'}`} style={{ background: theme.backgroundColor }}>
+        <div className={`w-full mb-8 relative z-10 ${isTop ? 'order-2 mt-8 mb-0' : 'order-1'}`}>
+          <h2 className="text-4xl font-bold border-l-8 pl-5 py-1" style={{ color: theme.textColor, borderColor: theme.accentColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        </div>
+        <div className={`flex-1 flex gap-10 relative z-10 ${isTop ? 'order-1' : 'order-2'}`}>
+          <div className="w-1/2 flex flex-col justify-center">
+            {mainContent && <p className="text-base mb-6 leading-relaxed" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: mainContent }} />}
+            {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
+              <div key={i} className="flex items-start gap-3 mb-3 bg-white p-4 shadow-sm rounded-xl border border-slate-100 transition-all hover:shadow-md">
+                <div className="w-3 h-3 rounded-sm mt-1 shrink-0" style={{ background: theme.primaryColor }} />
+                <span style={{ color: theme.textColor }} className="text-sm font-medium" dangerouslySetInnerHTML={{ __html: b }} />
+              </div>
+            ))}
           </div>
-          <div className={`flex-1 flex gap-10 relative z-10 ${isTop ? 'order-1' : 'order-2'}`}>
-             <div className="w-1/2 flex flex-col justify-center">
-                {mainContent && <p className="text-base mb-6 leading-relaxed" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: mainContent }} />}
-                {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
-                  <div key={i} className="flex items-start gap-3 mb-3 bg-white p-4 shadow-sm rounded-xl border border-slate-100 transition-all hover:shadow-md">
-                    <div className="w-3 h-3 rounded-sm mt-1 shrink-0" style={{ background: theme.primaryColor }} />
-                    <span style={{ color: theme.textColor }} className="text-sm font-medium" dangerouslySetInnerHTML={{ __html: b }} />
-                  </div>
-                ))}
-             </div>
-             <div className="w-1/2 relative rounded-2xl overflow-hidden shadow-2xl border-[6px] border-white bg-slate-100">
-                {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center"><Loader2 className="w-10 h-10 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-50" style={{ background: theme.primaryColor }}></div>}
-             </div>
+          <div className="w-1/2 relative rounded-2xl overflow-hidden shadow-2xl border-[6px] border-white bg-slate-100">
+            {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center"><Loader2 className="w-10 h-10 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-50" style={{ background: theme.primaryColor }}></div>}
           </div>
-       </div>
-     );
+        </div>
+      </div>
+    );
   }
 
   if (['circle-mask', 'magazine', 'playful-blocks', 'chalkboard', 'dark-mode', 'neon-glow'].includes(t)) {
-     const isCircle = ['circle-mask', 'magazine'].includes(t);
-     return (
-       <div className="absolute inset-0 flex flex-col p-12" style={{ background: theme.backgroundColor }}>
-          <h2 className="text-4xl font-black mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-          <div className="flex flex-1 items-center gap-12">
-             <div className={`${isCircle ? 'w-1/2 aspect-square rounded-full' : 'w-[40%] h-full rounded-3xl'} overflow-hidden shadow-2xl relative`}>
-                {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200"><Loader2 className="w-10 h-10 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-50" style={{ background: theme.primaryColor }}></div>}
-             </div>
-             <div className="flex-1 flex flex-col justify-center">
-                {mainContent && <p className="text-lg mb-6 leading-relaxed" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: mainContent }} />}
-                {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
-                  <div key={i} className="flex items-center gap-4 mb-4">
-                    <div className="w-4 h-4 rounded-full shrink-0" style={{ background: theme.primaryColor }} />
-                    <span style={{ color: theme.textColor }} className="text-base font-semibold" dangerouslySetInnerHTML={{ __html: b }} />
-                  </div>
-                ))}
-             </div>
+    const isCircle = ['circle-mask', 'magazine'].includes(t);
+    return (
+      <div className="absolute inset-0 flex flex-col p-12" style={{ background: theme.backgroundColor }}>
+        <h2 className="text-4xl font-black mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        <div className="flex flex-1 items-center gap-12">
+          <div className={`${isCircle ? 'w-1/2 aspect-square rounded-full' : 'w-[40%] h-full rounded-3xl'} overflow-hidden shadow-2xl relative`}>
+            {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200"><Loader2 className="w-10 h-10 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-50" style={{ background: theme.primaryColor }}></div>}
           </div>
-       </div>
-     );
+          <div className="flex-1 flex flex-col justify-center">
+            {mainContent && <p className="text-lg mb-6 leading-relaxed" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: mainContent }} />}
+            {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
+              <div key={i} className="flex items-center gap-4 mb-4">
+                <div className="w-4 h-4 rounded-full shrink-0" style={{ background: theme.primaryColor }} />
+                <span style={{ color: theme.textColor }} className="text-base font-semibold" dangerouslySetInnerHTML={{ __html: b }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -206,16 +206,16 @@ function StatsSlide({ slide, theme }: { slide: any; theme: any }) {
         </div>
       ) : null}
       <div className="relative z-10 w-full h-full flex flex-col justify-center">
-      <h2 className="text-3xl font-bold mb-2 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-      {slide.subtitle && <p className="text-center mb-8" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
-      <div className="flex justify-center gap-8">
-        {stats.map((s: any, i: number) => (
-          <div key={i} className="text-center p-6 rounded-xl" style={{ background: theme.surfaceColor, minWidth: 150 }}>
-            <div className="text-4xl font-black mb-2" style={{ color: theme.accentColor }} dangerouslySetInnerHTML={{ __html: s.value || '' }} />
-            <div className="text-sm font-medium" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: s.label || '' }} />
-          </div>
-        ))}
-      </div>
+        <h2 className="text-3xl font-bold mb-2 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        {slide.subtitle && <p className="text-center mb-8" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: slide.subtitle }} />}
+        <div className="flex justify-center gap-8">
+          {stats.map((s: any, i: number) => (
+            <div key={i} className="text-center p-6 rounded-xl" style={{ background: theme.surfaceColor, minWidth: 150 }}>
+              <div className="text-4xl font-black mb-2" style={{ color: theme.accentColor }} dangerouslySetInnerHTML={{ __html: s.value || '' }} />
+              <div className="text-sm font-medium" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: s.label || '' }} />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -235,17 +235,17 @@ function TimelineSlide({ slide, theme }: { slide: any; theme: any }) {
         </div>
       ) : null}
       <div className="relative z-10 w-full h-full flex flex-col justify-center">
-      <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-      <div className="flex items-center justify-center gap-0 relative">
-        <div className="absolute top-1/2 left-[10%] right-[10%] h-0.5" style={{ background: theme.secondaryColor + '40' }} />
-        {items.map((item: any, i: number) => (
-          <div key={i} className="flex flex-col items-center relative z-10 px-4" style={{ flex: 1 }}>
-            <div className="w-4 h-4 rounded-full mb-3 border-4" style={{ borderColor: theme.accentColor, background: theme.backgroundColor }} />
-            <div className="font-bold text-sm" style={{ color: theme.accentColor }} dangerouslySetInnerHTML={{ __html: item.year || '' }} />
-            <div className="text-xs text-center mt-1 max-w-[120px]" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: item.event || '' }} />
-          </div>
-        ))}
-      </div>
+        <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        <div className="flex items-center justify-center gap-0 relative">
+          <div className="absolute top-1/2 left-[10%] right-[10%] h-0.5" style={{ background: theme.secondaryColor + '40' }} />
+          {items.map((item: any, i: number) => (
+            <div key={i} className="flex flex-col items-center relative z-10 px-4" style={{ flex: 1 }}>
+              <div className="w-4 h-4 rounded-full mb-3 border-4" style={{ borderColor: theme.accentColor, background: theme.backgroundColor }} />
+              <div className="font-bold text-sm" style={{ color: theme.accentColor }} dangerouslySetInnerHTML={{ __html: item.year || '' }} />
+              <div className="text-xs text-center mt-1 max-w-[120px]" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: item.event || '' }} />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -265,20 +265,20 @@ function ComparisonSlide({ slide, theme }: { slide: any; theme: any }) {
         </div>
       ) : null}
       <div className="relative z-10 w-full h-full flex flex-col justify-center">
-      <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-      <div className="flex gap-6 justify-center">
-        {items.map((item: any, i: number) => (
-          <div key={i} className="flex-1 max-w-[280px] p-6 rounded-xl border" style={{ background: theme.surfaceColor, borderColor: i === 0 ? theme.primaryColor : theme.secondaryColor }}>
-            <h3 className="text-lg font-bold mb-4 pb-3 border-b" style={{ color: i === 0 ? theme.primaryColor : theme.secondaryColor, borderColor: theme.surfaceColor }} dangerouslySetInnerHTML={{ __html: item.heading || '' }} />
-            {item.points?.map((p: string, j: number) => (
-              <div key={j} className="flex items-start gap-2 mb-2">
-                <span style={{ color: theme.accentColor }}>•</span>
-                <span className="text-sm" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: p }} />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
+        <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        <div className="flex gap-6 justify-center">
+          {items.map((item: any, i: number) => (
+            <div key={i} className="flex-1 max-w-[280px] p-6 rounded-xl border" style={{ background: theme.surfaceColor, borderColor: i === 0 ? theme.primaryColor : theme.secondaryColor }}>
+              <h3 className="text-lg font-bold mb-4 pb-3 border-b" style={{ color: i === 0 ? theme.primaryColor : theme.secondaryColor, borderColor: theme.surfaceColor }} dangerouslySetInnerHTML={{ __html: item.heading || '' }} />
+              {item.points?.map((p: string, j: number) => (
+                <div key={j} className="flex items-start gap-2 mb-2">
+                  <span style={{ color: theme.accentColor }}>•</span>
+                  <span className="text-sm" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: p }} />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -298,17 +298,17 @@ function ProcessSlide({ slide, theme }: { slide: any; theme: any }) {
         </div>
       ) : null}
       <div className="relative z-10 w-full h-full flex flex-col justify-center">
-      <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
-      <div className="flex justify-center gap-4">
-        {steps.map((s: any, i: number) => (
-          <div key={i} className="flex flex-col items-center text-center flex-1 max-w-[180px]">
-            <div className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg mb-3" style={{ background: theme.accentColor }}>{s.step}</div>
-            <div className="font-semibold text-sm mb-1" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: s.title || '' }} />
-            <div className="text-xs" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: s.description || '' }} />
-            {i < steps.length - 1 && <div className="hidden md:block absolute" />}
-          </div>
-        ))}
-      </div>
+        <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
+        <div className="flex justify-center gap-4">
+          {steps.map((s: any, i: number) => (
+            <div key={i} className="flex flex-col items-center text-center flex-1 max-w-[180px]">
+              <div className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg mb-3" style={{ background: theme.accentColor }}>{s.step}</div>
+              <div className="font-semibold text-sm mb-1" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: s.title || '' }} />
+              <div className="text-xs" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: s.description || '' }} />
+              {i < steps.length - 1 && <div className="hidden md:block absolute" />}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -377,12 +377,12 @@ const SLIDE_TEMPLATES: Record<string, { name: string; description: string }> = {
   'default': { name: 'Clean Minimal', description: 'Classic center alignment' },
   'clean-split': { name: 'Clean Split', description: 'Edge-to-edge balanced split' },
   'bold-center': { name: 'Bold Center', description: 'Thick borders, centered focus' },
-  
+
   // Sidebars
   'sidebar-left': { name: 'Sidebar Left', description: 'Thick color block on left' },
   'sidebar-right': { name: 'Sidebar Right', description: 'Thick color block on right' },
   'corporate-right': { name: 'Corporate Right', description: 'Professional right aligned text' },
-  
+
   // Split Screens
   'split-screen': { name: 'Split Screen', description: '50/50 vertical division' },
   'creative-split': { name: 'Creative Split', description: 'Contrast 50/50 colors' },
@@ -392,7 +392,7 @@ const SLIDE_TEMPLATES: Record<string, { name: string; description: string }> = {
   'bottom-bar': { name: 'Bottom Bar', description: 'Solid block at the bottom' },
   'top-bar': { name: 'Top Bar', description: 'Solid block at the top' },
   'medical': { name: 'Clinical Bottom', description: 'White clean bottom panel' },
-  
+
   // Floating / Cards
   'elegant-card': { name: 'Elegant Card', description: 'Luxury floating text box' },
   'floating-box': { name: 'Floating Box', description: 'Soft shadowed center card' },
@@ -403,24 +403,24 @@ const SLIDE_TEMPLATES: Record<string, { name: string; description: string }> = {
   'circle-mask': { name: 'Circle Focus', description: 'Circular image masking' },
   'magazine': { name: 'Editorial Circle', description: 'Creative circle layouts' },
   'tech-hud': { name: 'Tech HUD', description: 'Sci-fi floating panels' },
-  
+
   // Web / UI
   'browser': { name: 'Web Browser', description: 'Mock browser UI window' },
   'app-mockup': { name: 'App Mockup', description: 'Mobile style padding' },
   'dashboard': { name: 'Dashboard View', description: 'UI inspired panels' },
-  
+
   // Nature / Soft
   'organic-flow': { name: 'Organic Flow', description: 'Soft curved borders' },
   'nature-soft': { name: 'Nature Soft', description: 'Gentle opacity masks' },
-  
+
   // Dark / High Contrast
   'dark-mode': { name: 'Dark Mode', description: 'Deep backgrounds, bright text' },
   'neon-glow': { name: 'Neon Glow', description: 'Dark with bright accents' },
-  
+
   // Education / Fun
   'chalkboard': { name: 'Chalkboard', description: 'Academic dark styling' },
   'playful-blocks': { name: 'Playful Blocks', description: 'Offset colorful boxes' },
-  
+
   // Minimal Luxury
   'luxe-minimal': { name: 'Luxe Minimal', description: 'Extreme whitespace' },
   'gallery': { name: 'Gallery Display', description: 'Museum style presentation' },
@@ -436,13 +436,13 @@ function TemplateOverlay({ template, theme, isHero }: { template: string; theme:
     <div className="absolute inset-0 pointer-events-none z-30 border-[10px] rounded-xl overflow-hidden flex flex-col" style={{ borderColor: theme.backgroundColor }}>
       {/* Browser Chrome Header */}
       <div className="h-10 w-full flex items-center px-4 gap-2" style={{ background: theme.surfaceColor || '#e2e8f0', borderBottom: `2px solid ${ac}20` }}>
-          <div className="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E]" />
-          <div className="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]" />
-          <div className="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29]" />
-          {/* URL Bar */}
-          <div className="ml-4 flex-1 max-w-sm h-6 rounded bg-white/60 border border-black/5 flex items-center px-2">
-             <div className="w-3 h-3 rounded-sm opacity-30" style={{ background: ac }} />
-          </div>
+        <div className="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E]" />
+        <div className="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]" />
+        <div className="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29]" />
+        {/* URL Bar */}
+        <div className="ml-4 flex-1 max-w-sm h-6 rounded bg-white/60 border border-black/5 flex items-center px-2">
+          <div className="w-3 h-3 rounded-sm opacity-30" style={{ background: ac }} />
+        </div>
       </div>
       <div className="flex-1 border-x-4 border-b-4" style={{ borderColor: theme.surfaceColor || '#e2e8f0' }} />
     </div>
@@ -469,33 +469,33 @@ function TemplateOverlay({ template, theme, isHero }: { template: string; theme:
 
   if (template === 'medical') return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
-       <div className="absolute top-0 left-0 right-0 h-[10%] opacity-10" style={{ background: pc }} />
-       <div className="absolute bottom-0 left-0 right-0 h-[12%] opacity-90" style={{ background: pc }} />
-       {/* Heartbeat pulse SVG line */}
-       <div className="absolute bottom-[2%] left-10 right-10 h-10 opacity-70 flex items-center justify-center">
-         <svg width="100%" height="40" preserveAspectRatio="none" viewBox="0 0 1000 40">
-           <polyline points="0,20 300,20 310,5 325,35 340,10 350,20 1000,20" fill="none" stroke={theme.backgroundColor} strokeWidth="3" />
-         </svg>
-       </div>
-       <div className="absolute top-4 right-4 w-12 h-12 opacity-10 flex items-center justify-center">
-         <div className="absolute w-2 h-10 rounded-sm" style={{ background: ac }} />
-         <div className="absolute w-10 h-2 rounded-sm" style={{ background: ac }} />
-       </div>
+      <div className="absolute top-0 left-0 right-0 h-[10%] opacity-10" style={{ background: pc }} />
+      <div className="absolute bottom-0 left-0 right-0 h-[12%] opacity-90" style={{ background: pc }} />
+      {/* Heartbeat pulse SVG line */}
+      <div className="absolute bottom-[2%] left-10 right-10 h-10 opacity-70 flex items-center justify-center">
+        <svg width="100%" height="40" preserveAspectRatio="none" viewBox="0 0 1000 40">
+          <polyline points="0,20 300,20 310,5 325,35 340,10 350,20 1000,20" fill="none" stroke={theme.backgroundColor} strokeWidth="3" />
+        </svg>
+      </div>
+      <div className="absolute top-4 right-4 w-12 h-12 opacity-10 flex items-center justify-center">
+        <div className="absolute w-2 h-10 rounded-sm" style={{ background: ac }} />
+        <div className="absolute w-10 h-2 rounded-sm" style={{ background: ac }} />
+      </div>
     </div>
   );
 
   if (template === 'infographic') return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
-       <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full opacity-10" style={{ border: `25px solid ${ac}` }} />
-       <div className="absolute -bottom-32 -right-32 w-[400px] h-[400px] rounded-full opacity-[0.03]" style={{ background: sc }} />
-       <div className="absolute bottom-0 left-0 right-0 h-1" style={{ background: `linear-gradient(90deg, ${pc}, ${ac}, ${sc})` }} />
-       {!isHero && (
-         <>
-           <div className="absolute top-[20%] right-[8%] w-4 h-4 rounded-full" style={{ background: ac }} />
-           <div className="absolute top-[40%] right-[4%] w-3 h-3 rounded-full" style={{ background: pc }} />
-           <div className="absolute top-[30%] right-[5.5%] w-px h-[20%] opacity-20" style={{ background: theme.textColor, transform: 'rotate(25deg)' }} />
-         </>
-       )}
+      <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full opacity-10" style={{ border: `25px solid ${ac}` }} />
+      <div className="absolute -bottom-32 -right-32 w-[400px] h-[400px] rounded-full opacity-[0.03]" style={{ background: sc }} />
+      <div className="absolute bottom-0 left-0 right-0 h-1" style={{ background: `linear-gradient(90deg, ${pc}, ${ac}, ${sc})` }} />
+      {!isHero && (
+        <>
+          <div className="absolute top-[20%] right-[8%] w-4 h-4 rounded-full" style={{ background: ac }} />
+          <div className="absolute top-[40%] right-[4%] w-3 h-3 rounded-full" style={{ background: pc }} />
+          <div className="absolute top-[30%] right-[5.5%] w-px h-[20%] opacity-20" style={{ background: theme.textColor, transform: 'rotate(25deg)' }} />
+        </>
+      )}
     </div>
   );
 
@@ -529,14 +529,14 @@ export default function PresentationRenderer({ data, generationId }: { data: any
   const [showDetailedMode, setShowDetailedMode] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState<string>('default');
 
-  useEffect(() => { 
-    setLocalData(data); 
+  useEffect(() => {
+    setLocalData(data);
     // Set local data from props
     if (data?.slides) {
       // Background task: Generate detailed content and speaker notes
       const enrichSlides = async () => {
         let updatedSlides = [...data.slides];
-        
+
         for (let i = 0; i < updatedSlides.length; i++) {
           const slide = updatedSlides[i];
           if (!slide.detailedContent || !slide.speakerNotes) {
@@ -550,17 +550,17 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                   summaryContent: slide.summaryContent || slide.body || ''
                 })
               });
-              
+
               if (response.ok) {
                 const result = await response.json();
-                updatedSlides[i] = { 
-                  ...slide, 
+                updatedSlides[i] = {
+                  ...slide,
                   summaryContent: result.output.expandedSummary || slide.summaryContent,
                   bullets: result.output.expandedBullets || slide.bullets,
                   detailedContent: result.output.detailedContent,
                   speakerNotes: result.output.speakerNotes
                 };
-                
+
                 // Update state incrementally so UI shows progress
                 setLocalData((prev: any) => {
                   const newSlides = [...prev.slides];
@@ -574,11 +574,11 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           }
         }
       };
-      
+
       // Background task: Generate images for slides that need them
       const generateImages = async () => {
         let updatedSlides = [...data.slides];
-        
+
         for (let i = 0; i < updatedSlides.length; i++) {
           const slide = updatedSlides[i];
           if (slide.needsImage && !slide.imageUrl && !slide.isGeneratingImage) {
@@ -598,15 +598,15 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ prompt: promptText })
               });
-              
+
               if (response.ok) {
                 const result = await response.json();
-                updatedSlides[i] = { 
-                  ...slide, 
+                updatedSlides[i] = {
+                  ...slide,
                   imageUrl: result.imageUrl,
                   isGeneratingImage: false
                 };
-                
+
                 setLocalData((prev: any) => {
                   const newSlides = [...prev.slides];
                   newSlides[i] = updatedSlides[i];
@@ -633,19 +633,19 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           }
         }
         try {
-           const cached = localStorage.getItem(`latest_gen_presentation-generator`);
-           if (cached) {
-              const parsed = JSON.parse(cached);
-              parsed.output = finalData;
-              localStorage.setItem(`latest_gen_presentation-generator`, JSON.stringify(parsed));
-           }
-        } catch(e) {}
+          const cached = localStorage.getItem(`latest_gen_presentation-generator`);
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            parsed.output = finalData;
+            localStorage.setItem(`latest_gen_presentation-generator`, JSON.stringify(parsed));
+          }
+        } catch (e) { }
       };
 
       const runTasks = async () => {
         await enrichSlides();
         setLocalData((prev: any) => { syncOutput(prev); return prev; });
-        
+
         await generateImages();
         setLocalData((prev: any) => { syncOutput(prev); return prev; });
       };
@@ -751,7 +751,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         let bulletW: any = slide.layoutType === 'content-image' ? '40%' : '90%';
 
         let imgX: any = 0, imgY: any = 0, imgW: any = '100%', imgH: any = '100%', imgSizeW: any = 10, imgSizeH: any = 5.63;
-        
+
         if (['content-image', 'case-study'].includes(slide.layoutType)) {
           imgX = '50%'; imgW = '50%'; imgSizeW = 5;
         }
@@ -766,67 +766,67 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         const isCircle = ['circle-mask', 'magazine', 'playful-blocks', 'chalkboard', 'dark-mode', 'neon-glow'].includes(t);
 
         if (isSidebarLeft) {
-            if (isHeroOrClosing) {
-                titleAlign = 'left'; subAlign = 'left';
-                titleX = '5%'; titleY = '35%'; titleW = isSplit ? '40%' : '30%';
-                subX = '5%'; subY = '50%'; subW = isSplit ? '40%' : '30%';
-                imgX = isSplit ? '50%' : '40%'; imgW = isSplit ? '50%' : '60%'; imgSizeW = isSplit ? 5 : 6;
-            } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
-                titleX = '5%'; contentX = '5%'; bulletX = '5%';
-                titleW = isSplit ? '40%' : '30%'; contentW = isSplit ? '40%' : '30%'; bulletW = isSplit ? '40%' : '30%';
-                imgX = isSplit ? '50%' : '35%'; imgW = isSplit ? '50%' : '65%'; imgSizeW = isSplit ? 5 : 6.5;
-            }
+          if (isHeroOrClosing) {
+            titleAlign = 'left'; subAlign = 'left';
+            titleX = '5%'; titleY = '35%'; titleW = isSplit ? '40%' : '30%';
+            subX = '5%'; subY = '50%'; subW = isSplit ? '40%' : '30%';
+            imgX = isSplit ? '50%' : '40%'; imgW = isSplit ? '50%' : '60%'; imgSizeW = isSplit ? 5 : 6;
+          } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
+            titleX = '5%'; contentX = '5%'; bulletX = '5%';
+            titleW = isSplit ? '40%' : '30%'; contentW = isSplit ? '40%' : '30%'; bulletW = isSplit ? '40%' : '30%';
+            imgX = isSplit ? '50%' : '35%'; imgW = isSplit ? '50%' : '65%'; imgSizeW = isSplit ? 5 : 6.5;
+          }
         } else if (isSidebarRight) {
-            if (isHeroOrClosing) {
-                titleAlign = 'right'; subAlign = 'right';
-                titleX = '55%'; titleY = '35%'; titleW = '40%';
-                subX = '55%'; subY = '50%'; subW = '40%';
-                imgX = 0; imgW = '50%'; imgSizeW = 5;
-            } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
-                titleX = '55%'; contentX = '55%'; bulletX = '55%';
-                titleW = '40%'; contentW = '40%'; bulletW = '40%';
-                imgX = 0; imgW = '50%'; imgSizeW = 5;
-            }
+          if (isHeroOrClosing) {
+            titleAlign = 'right'; subAlign = 'right';
+            titleX = '55%'; titleY = '35%'; titleW = '40%';
+            subX = '55%'; subY = '50%'; subW = '40%';
+            imgX = 0; imgW = '50%'; imgSizeW = 5;
+          } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
+            titleX = '55%'; contentX = '55%'; bulletX = '55%';
+            titleW = '40%'; contentW = '40%'; bulletW = '40%';
+            imgX = 0; imgW = '50%'; imgSizeW = 5;
+          }
         } else if (isBottomBar) {
-            if (isHeroOrClosing) {
-                titleAlign = t === 'elegant-card' ? 'center' : 'left'; subAlign = t === 'elegant-card' ? 'center' : 'left';
-                titleX = t === 'elegant-card' ? '15%' : '5%'; titleW = t === 'elegant-card' ? '70%' : '90%'; titleY = '65%';
-                subX = t === 'elegant-card' ? '15%' : '5%'; subW = t === 'elegant-card' ? '70%' : '90%'; subY = '80%';
-                imgX = 0; imgW = '100%'; imgSizeW = 10;
-                s.addShape(pptx.ShapeType.rect, { x: t === 'elegant-card' ? '10%' : 0, y: '60%', w: t === 'elegant-card' ? '80%' : '100%', h: '40%', fill: { color: 'FFFFFF' } });
-                textColor = theme.primaryColor.replace('#', '');
-                mutedColor = theme.textColor.replace('#', '');
-            } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
-                titleX = '5%'; titleY = '5%'; titleW = '90%';
-                contentX = '5%'; contentY = '25%'; contentW = '40%';
-                bulletX = '5%'; bulletY = '40%'; bulletW = '40%';
-                imgX = '50%'; imgY = '25%'; imgW = '45%'; imgH = '65%'; imgSizeW = 4.5; imgSizeH = 3.6;
-            }
+          if (isHeroOrClosing) {
+            titleAlign = t === 'elegant-card' ? 'center' : 'left'; subAlign = t === 'elegant-card' ? 'center' : 'left';
+            titleX = t === 'elegant-card' ? '15%' : '5%'; titleW = t === 'elegant-card' ? '70%' : '90%'; titleY = '65%';
+            subX = t === 'elegant-card' ? '15%' : '5%'; subW = t === 'elegant-card' ? '70%' : '90%'; subY = '80%';
+            imgX = 0; imgW = '100%'; imgSizeW = 10;
+            s.addShape(pptx.ShapeType.rect, { x: t === 'elegant-card' ? '10%' : 0, y: '60%', w: t === 'elegant-card' ? '80%' : '100%', h: '40%', fill: { color: 'FFFFFF' } });
+            textColor = theme.primaryColor.replace('#', '');
+            mutedColor = theme.textColor.replace('#', '');
+          } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
+            titleX = '5%'; titleY = '5%'; titleW = '90%';
+            contentX = '5%'; contentY = '25%'; contentW = '40%';
+            bulletX = '5%'; bulletY = '40%'; bulletW = '40%';
+            imgX = '50%'; imgY = '25%'; imgW = '45%'; imgH = '65%'; imgSizeW = 4.5; imgSizeH = 3.6;
+          }
         } else if (isTopBar) {
-            if (isHeroOrClosing) {
-                titleAlign = 'right'; subAlign = 'right';
-                titleX = '5%'; titleW = '90%'; titleY = '10%';
-                subX = '5%'; subW = '90%'; subY = '25%';
-                imgX = 0; imgY = '35%'; imgW = '100%'; imgH = '65%'; imgSizeW = 10; imgSizeH = 4;
-                s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: '35%', fill: { color: 'FFFFFF' } });
-                textColor = theme.primaryColor.replace('#', '');
-                mutedColor = theme.textColor.replace('#', '');
-            } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
-                titleX = '5%'; titleY = '80%'; titleW = '90%';
-                contentX = '5%'; contentY = '5%'; contentW = '40%';
-                bulletX = '5%'; bulletY = '20%'; bulletW = '40%';
-                imgX = '50%'; imgY = '5%'; imgW = '45%'; imgH = '65%'; imgSizeW = 4.5; imgSizeH = 3.6;
-            }
+          if (isHeroOrClosing) {
+            titleAlign = 'right'; subAlign = 'right';
+            titleX = '5%'; titleW = '90%'; titleY = '10%';
+            subX = '5%'; subW = '90%'; subY = '25%';
+            imgX = 0; imgY = '35%'; imgW = '100%'; imgH = '65%'; imgSizeW = 10; imgSizeH = 4;
+            s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: '35%', fill: { color: 'FFFFFF' } });
+            textColor = theme.primaryColor.replace('#', '');
+            mutedColor = theme.textColor.replace('#', '');
+          } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
+            titleX = '5%'; titleY = '80%'; titleW = '90%';
+            contentX = '5%'; contentY = '5%'; contentW = '40%';
+            bulletX = '5%'; bulletY = '20%'; bulletW = '40%';
+            imgX = '50%'; imgY = '5%'; imgW = '45%'; imgH = '65%'; imgSizeW = 4.5; imgSizeH = 3.6;
+          }
         } else if (isCircle) {
-            if (isHeroOrClosing) {
-                titleAlign = 'center'; subAlign = 'center';
-                titleX = '10%'; titleY = '30%'; titleW = '80%';
-            } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
-                titleAlign = 'center'; titleX = '10%'; titleY = '5%'; titleW = '80%';
-                contentX = '55%'; contentY = '25%'; contentW = '40%';
-                bulletX = '55%'; bulletY = '45%'; bulletW = '40%';
-                imgX = '5%'; imgY = '20%'; imgW = '40%'; imgH = '70%'; imgSizeW = 4; imgSizeH = 4;
-            }
+          if (isHeroOrClosing) {
+            titleAlign = 'center'; subAlign = 'center';
+            titleX = '10%'; titleY = '30%'; titleW = '80%';
+          } else if (['content-image', 'case-study'].includes(slide.layoutType)) {
+            titleAlign = 'center'; titleX = '10%'; titleY = '5%'; titleW = '80%';
+            contentX = '55%'; contentY = '25%'; contentW = '40%';
+            bulletX = '55%'; bulletY = '45%'; bulletW = '40%';
+            imgX = '5%'; imgY = '20%'; imgW = '40%'; imgH = '70%'; imgSizeW = 4; imgSizeH = 4;
+          }
         }
 
         // Try adding image
@@ -851,7 +851,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         // Title
         s.addText(slide.title || '', {
           x: titleX, y: titleY, w: titleW, h: '15%', fontSize: isHeroOrClosing ? 36 : 28,
-          bold: true, color: textColor, 
+          bold: true, color: textColor,
           align: titleAlign, fontFace: theme.headingFontFamily || 'Segoe UI',
         });
 
@@ -859,22 +859,22 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         if (slide.subtitle) {
           s.addText(slide.subtitle, {
             x: subX, y: subY, w: subW, h: '10%', fontSize: isHeroOrClosing ? 20 : 16,
-            color: mutedColor, 
+            color: mutedColor,
             align: subAlign, fontFace: theme.fontFamily || 'Segoe UI',
           });
         }
 
         // Summary Content
         if (slide.summaryContent) {
-           s.addText(slide.summaryContent, {
+          s.addText(slide.summaryContent, {
             x: contentX, y: contentY, w: contentW, fontSize: 14, color: textColor, fontFace: theme.fontFamily || 'Segoe UI'
-           });
+          });
         }
 
         // Bullets
         if (slide.bullets?.length) {
           s.addText(slide.bullets.map((b: string) => ({ text: b })), {
-            x: bulletX, y: bulletY, w: bulletW, h: '45%', fontSize: 14, color: textColor, 
+            x: bulletX, y: bulletY, w: bulletW, h: '45%', fontSize: 14, color: textColor,
             bullet: { code: '2022' }, fontFace: theme.fontFamily || 'Segoe UI', lineSpacing: 22,
           });
         }
@@ -890,47 +890,47 @@ export default function PresentationRenderer({ data, generationId }: { data: any
 
         // Timeline
         if (slide.timelineItems?.length) {
-            s.addShape(pptx.ShapeType.line, { x: 1, y: 3.5, w: 8, h: 0, line: { color: accentColor, width: 2 } });
-            slide.timelineItems.forEach((item: any, i: number) => {
-               const x = 1.5 + (i * (7 / slide.timelineItems.length));
-               s.addShape(pptx.ShapeType.ellipse, { x: x - 0.1, y: 3.4, w: 0.2, h: 0.2, fill: { color: accentColor } });
-               s.addText(item.year, { x: x - 0.5, y: 3.7, w: 1, align: 'center', color: accentColor, bold: true, fontSize: 12 });
-               s.addText(item.event, { x: x - 0.8, y: 4.0, w: 1.6, align: 'center', color: mutedColor, fontSize: 11 });
-            });
+          s.addShape(pptx.ShapeType.line, { x: 1, y: 3.5, w: 8, h: 0, line: { color: accentColor, width: 2 } });
+          slide.timelineItems.forEach((item: any, i: number) => {
+            const x = 1.5 + (i * (7 / slide.timelineItems.length));
+            s.addShape(pptx.ShapeType.ellipse, { x: x - 0.1, y: 3.4, w: 0.2, h: 0.2, fill: { color: accentColor } });
+            s.addText(item.year, { x: x - 0.5, y: 3.7, w: 1, align: 'center', color: accentColor, bold: true, fontSize: 12 });
+            s.addText(item.event, { x: x - 0.8, y: 4.0, w: 1.6, align: 'center', color: mutedColor, fontSize: 11 });
+          });
         }
 
         // Process
         if (slide.processSteps?.length) {
-           slide.processSteps.forEach((step: any, i: number) => {
-              const x = 1 + (i * (8 / slide.processSteps.length));
-              s.addShape(pptx.ShapeType.ellipse, { x: x, y: 2.5, w: 0.8, h: 0.8, fill: { color: accentColor } });
-              s.addText(step.step || String(i+1), { x: x, y: 2.5, w: 0.8, h: 0.8, align: 'center', color: 'FFFFFF', bold: true });
-              s.addText(step.title, { x: x - 0.5, y: 3.5, w: 1.8, align: 'center', color: textColor, bold: true, fontSize: 14 });
-              s.addText(step.description, { x: x - 0.8, y: 4.0, w: 2.4, align: 'center', color: mutedColor, fontSize: 11 });
-           });
+          slide.processSteps.forEach((step: any, i: number) => {
+            const x = 1 + (i * (8 / slide.processSteps.length));
+            s.addShape(pptx.ShapeType.ellipse, { x: x, y: 2.5, w: 0.8, h: 0.8, fill: { color: accentColor } });
+            s.addText(step.step || String(i + 1), { x: x, y: 2.5, w: 0.8, h: 0.8, align: 'center', color: 'FFFFFF', bold: true });
+            s.addText(step.title, { x: x - 0.5, y: 3.5, w: 1.8, align: 'center', color: textColor, bold: true, fontSize: 14 });
+            s.addText(step.description, { x: x - 0.8, y: 4.0, w: 2.4, align: 'center', color: mutedColor, fontSize: 11 });
+          });
         }
 
         // Comparison
         if (slide.comparisonItems?.length === 2) {
-           [0, 1].forEach((i: number) => {
-              const item = slide.comparisonItems[i];
-              const x = i === 0 ? 1 : 5.5;
-              const color = i === 0 ? theme.primaryColor.replace('#', '') : theme.secondaryColor.replace('#', '');
-              s.addShape(pptx.ShapeType.rect, { x: x, y: 2.0, w: 3.5, h: 3.0, fill: { color: theme.surfaceColor.replace('#', '') }, line: { color, width: 2 } });
-              s.addText(item.heading, { x: x, y: 2.2, w: 3.5, align: 'center', color: color, bold: true, fontSize: 18 });
-              if (item.points) {
-                 s.addText(item.points.map((p: string) => ({ text: p })), { x: x + 0.2, y: 2.8, w: 3.1, h: 2.0, bullet: true, color: textColor, fontSize: 12 });
-              }
-           });
+          [0, 1].forEach((i: number) => {
+            const item = slide.comparisonItems[i];
+            const x = i === 0 ? 1 : 5.5;
+            const color = i === 0 ? theme.primaryColor.replace('#', '') : theme.secondaryColor.replace('#', '');
+            s.addShape(pptx.ShapeType.rect, { x: x, y: 2.0, w: 3.5, h: 3.0, fill: { color: theme.surfaceColor.replace('#', '') }, line: { color, width: 2 } });
+            s.addText(item.heading, { x: x, y: 2.2, w: 3.5, align: 'center', color: color, bold: true, fontSize: 18 });
+            if (item.points) {
+              s.addText(item.points.map((p: string) => ({ text: p })), { x: x + 0.2, y: 2.8, w: 3.1, h: 2.0, bullet: true, color: textColor, fontSize: 12 });
+            }
+          });
         }
 
         // Quote
         if (slide.quoteText) {
-           s.addText('"', { x: 0.5, y: 1.5, w: 9, align: 'center', color: accentColor, fontSize: 60 });
-           s.addText(slide.quoteText, { x: 1, y: 2.5, w: 8, align: 'center', color: textColor, italic: true, fontSize: 24 });
-           if (slide.quoteAttribution) {
-              s.addText(`— ${slide.quoteAttribution}`, { x: 1, y: 4.5, w: 8, align: 'center', color: accentColor, bold: true, fontSize: 16 });
-           }
+          s.addText('"', { x: 0.5, y: 1.5, w: 9, align: 'center', color: accentColor, fontSize: 60 });
+          s.addText(slide.quoteText, { x: 1, y: 2.5, w: 8, align: 'center', color: textColor, italic: true, fontSize: 24 });
+          if (slide.quoteAttribution) {
+            s.addText(`— ${slide.quoteAttribution}`, { x: 1, y: 4.5, w: 8, align: 'center', color: accentColor, bold: true, fontSize: 16 });
+          }
         }
 
         // Speaker Notes & Detailed Content
@@ -954,14 +954,14 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           s.addShape(pptx.ShapeType.rect, { x: 0, y: 5.125, w: '100%', h: 0.5, fill: { color: theme.primaryColor.replace('#', '') } });
           s.addShape(pptx.ShapeType.mathPlus, { x: 9, y: 0.2, w: 0.5, h: 0.5, fill: { color: accentColor, transparency: 80 } });
         } else if (activeTemplate === 'infographic') {
-          s.addShape(pptx.ShapeType.ellipse, { x: -1, y: -1, w: 3, h: 3, fill: { color: theme.backgroundColor.replace('#',''), transparency: 90 }, line: { color: accentColor, width: 20, transparency: 90 } });
+          s.addShape(pptx.ShapeType.ellipse, { x: -1, y: -1, w: 3, h: 3, fill: { color: theme.backgroundColor.replace('#', ''), transparency: 90 }, line: { color: accentColor, width: 20, transparency: 90 } });
           s.addShape(pptx.ShapeType.rect, { x: 0, y: 5.5, w: '100%', h: 0.125, fill: { color: theme.primaryColor.replace('#', '') } });
         }
       }
 
       if (mode === 'google-slides') {
         const blob = await pptx.write({ outputType: 'blob' }) as Blob;
-        
+
         const formData = new FormData();
         formData.append('file', blob, `presentation_${Date.now()}.pptx`);
 
@@ -971,11 +971,11 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         });
 
         if (!response.ok) {
-           throw new Error("Failed to upload presentation to temporary host.");
+          throw new Error("Failed to upload presentation to temporary host.");
         }
 
         const { url } = await response.json();
-        
+
         // Open the temporary direct link in Google Docs viewer which automatically allows importing to Google Slides
         window.open(`https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=false`, '_blank');
       } else {
@@ -999,7 +999,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 border-r border-slate-200 dark:border-slate-700 pr-3 mr-1">
-            <select 
+            <select
               className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 outline-none font-semibold"
               value={activeTemplate}
               onChange={(e) => setActiveTemplate(e.target.value)}
@@ -1008,7 +1008,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                 <option key={key} value={key}>{t.name} — {t.description}</option>
               ))}
             </select>
-            <select 
+            <select
               className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 outline-none"
               onChange={(e) => updateTheme(e.target.value as keyof typeof predefinedThemes)}
               defaultValue=""
@@ -1018,7 +1018,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                 <option key={key} value={key}>{t.mood}</option>
               ))}
             </select>
-            <select 
+            <select
               className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 outline-none"
               onChange={(e) => updateFonts(e.target.value as keyof typeof predefinedFonts)}
               defaultValue=""
@@ -1039,7 +1039,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           <div className="flex gap-2">
             <Button variant="outline" size="sm" className="text-xs h-8 border-yellow-500 text-yellow-600 hover:bg-yellow-50 dark:border-yellow-600 dark:text-yellow-500 dark:hover:bg-yellow-900/20" onClick={() => handleExportPptx('google-slides')} disabled={isExporting}>
               <svg className="w-3.5 h-3.5 mr-1.5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2zM15 8V3.5L18.5 7H15z" fill="#FFC107"/>
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2zM15 8V3.5L18.5 7H15z" fill="#FFC107" />
               </svg>
               Google Slides
             </Button>
@@ -1057,8 +1057,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           {slides.map((slide: any, idx: number) => (
             <button key={idx} onClick={() => setSelectedSlide(idx)}
               className={`w-full aspect-[16/9] rounded-lg overflow-hidden border-2 transition-all relative group ${selectedSlide === idx ? 'border-blue-500 shadow-lg' : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'}`}>
-              <div className="absolute inset-0 flex items-center justify-center p-2" style={{ background: ['hero','section','closing'].includes(slide.layoutType) ? theme.primaryColor : theme.backgroundColor, fontSize: '6px' }}>
-                <span className="text-center font-bold truncate" style={{ color: ['hero','section','closing'].includes(slide.layoutType) ? '#fff' : theme.textColor, fontSize: '8px' }}>{slide.title}</span>
+              <div className="absolute inset-0 flex items-center justify-center p-2" style={{ background: ['hero', 'section', 'closing'].includes(slide.layoutType) ? theme.primaryColor : theme.backgroundColor, fontSize: '6px' }}>
+                <span className="text-center font-bold truncate" style={{ color: ['hero', 'section', 'closing'].includes(slide.layoutType) ? '#fff' : theme.textColor, fontSize: '8px' }}>{slide.title}</span>
               </div>
               <div className="absolute top-1 left-1 text-[9px] font-bold bg-black/40 text-white px-1.5 py-0.5 rounded">{idx + 1}</div>
               <div className="absolute bottom-1 left-1 text-[7px] bg-black/40 text-white/80 px-1 py-0.5 rounded capitalize">{slide.layoutType}</div>
@@ -1082,8 +1082,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           <div className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 shrink-0 max-h-[300px] overflow-y-auto flex flex-col">
             <div className="flex items-center gap-3 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Slide {selectedSlide + 1}</span>
-              <select 
-                value={currentSlide.layoutType || 'content-image'} 
+              <select
+                value={currentSlide.layoutType || 'content-image'}
                 onChange={(e) => updateSlide(selectedSlide, 'layoutType', e.target.value)}
                 className="text-xs px-2 py-0.5 rounded capitalize outline-none cursor-pointer border border-transparent hover:border-slate-300"
                 style={{ background: theme.accentColor + '15', color: theme.accentColor }}
@@ -1092,10 +1092,10 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                   <option key={type} value={type}>{type.replace('-', ' ')}</option>
                 ))}
               </select>
-              
+
               {/* Rich Text Toolbar */}
               <div className="flex items-center gap-1 border-l border-slate-200 dark:border-slate-700 pl-3 ml-1 flex-wrap">
-                <select 
+                <select
                   className="text-[10px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 outline-none"
                   onChange={e => { document.execCommand('fontName', false, e.target.value); }}
                   title="Font Family"
@@ -1108,7 +1108,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                   <option value="Times New Roman">Times New Roman</option>
                   <option value="Verdana">Verdana</option>
                 </select>
-                <select 
+                <select
                   className="text-[10px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 outline-none"
                   onChange={e => { document.execCommand('fontSize', false, e.target.value); }}
                   title="Font Size"
@@ -1132,48 +1132,48 @@ export default function PresentationRenderer({ data, generationId }: { data: any
               </div>
 
               <div className="ml-auto flex items-center gap-2">
-                <input 
-                  type="text" 
-                  value={currentSlide.imagePrompt || ''} 
-                  onChange={e => updateSlide(selectedSlide, 'imagePrompt', e.target.value)} 
-                  placeholder="Image prompt..." 
+                <input
+                  type="text"
+                  value={currentSlide.imagePrompt || ''}
+                  onChange={e => updateSlide(selectedSlide, 'imagePrompt', e.target.value)}
+                  placeholder="Image prompt..."
                   className="text-[10px] w-48 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500"
                 />
                 <button onClick={() => regenerateImage(selectedSlide)} className="text-xs flex items-center gap-1 text-blue-600 hover:text-blue-800"><RefreshCw className="w-3 h-3" /> Regen Image</button>
                 <button onClick={() => deleteSlide(selectedSlide)} className="text-xs flex items-center gap-1 text-red-500 hover:text-red-700"><Trash2 className="w-3 h-3" /> Delete</button>
               </div>
             </div>
-            
+
             <div className="grid grid-cols-2 gap-3 flex-1">
               <div className="flex flex-col">
                 <label className="text-[10px] font-semibold text-slate-500 uppercase mb-1">Title</label>
-                <div 
-                  contentEditable 
+                <div
+                  contentEditable
                   suppressContentEditableWarning
-                  onBlur={e => updateSlide(selectedSlide, 'title', e.currentTarget.innerHTML)} 
-                  dangerouslySetInnerHTML={{ __html: currentSlide.title || '' }} 
+                  onBlur={e => updateSlide(selectedSlide, 'title', e.currentTarget.innerHTML)}
+                  dangerouslySetInnerHTML={{ __html: currentSlide.title || '' }}
                   className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded px-2 py-1.5 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500 overflow-y-auto"
                   style={{ minHeight: '60px' }}
                 />
               </div>
               <div className="flex flex-col">
                 <label className="text-[10px] font-semibold text-slate-500 uppercase mb-1">Subtitle / Body</label>
-                <div 
-                  contentEditable 
+                <div
+                  contentEditable
                   suppressContentEditableWarning
-                  onBlur={e => updateSlide(selectedSlide, 'subtitle', e.currentTarget.innerHTML)} 
-                  dangerouslySetInnerHTML={{ __html: currentSlide.subtitle || currentSlide.body || '' }} 
+                  onBlur={e => updateSlide(selectedSlide, 'subtitle', e.currentTarget.innerHTML)}
+                  dangerouslySetInnerHTML={{ __html: currentSlide.subtitle || currentSlide.body || '' }}
                   className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded px-2 py-1.5 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500 overflow-y-auto"
                   style={{ minHeight: '60px' }}
                 />
               </div>
               <div className="col-span-2 flex flex-col">
                 <label className="text-[10px] font-semibold text-slate-500 uppercase mb-1">Speaker Notes</label>
-                <div 
-                  contentEditable 
+                <div
+                  contentEditable
                   suppressContentEditableWarning
-                  onBlur={e => updateSlide(selectedSlide, 'speakerNotes', e.currentTarget.innerHTML)} 
-                  dangerouslySetInnerHTML={{ __html: currentSlide.speakerNotes || '' }} 
+                  onBlur={e => updateSlide(selectedSlide, 'speakerNotes', e.currentTarget.innerHTML)}
+                  dangerouslySetInnerHTML={{ __html: currentSlide.speakerNotes || '' }}
                   className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded px-2 py-1.5 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500 overflow-y-auto"
                   style={{ minHeight: '60px' }}
                 />

@@ -226,7 +226,7 @@ CRITICAL STRUCTURAL & VISUAL INSTRUCTIONS:
               responseSchema: outputSchema,
               temperature: 0.7,
               topP: 0.9,
-              maxOutputTokens: 65536,
+              maxOutputTokens: 2000000,
             }
           });
 
