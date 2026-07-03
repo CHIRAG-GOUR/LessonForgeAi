@@ -16,11 +16,13 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeInputForFile, setActiveInputForFile] = useState<string | null>(null);
+  const [attachedImages, setAttachedImages] = useState<{data: string, mimeType: string, name: string}[]>([]);
 
   // Reset form when tool changes
   useEffect(() => {
     reset();
     setShowingExemplar(false);
+    setAttachedImages([]);
   }, [tool.id, reset]);
 
   const handleShowExemplar = () => {
@@ -47,6 +49,19 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !activeInputForFile) return;
+
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const result = event.target?.result as string;
+        const base64Data = result.split(',')[1];
+        setAttachedImages(prev => [...prev, { data: base64Data, mimeType: file.type, name: file.name }]);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        setOpenMenuId(null);
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
 
     setIsExtracting(true);
     try {
@@ -137,8 +152,8 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.xlsx,.csv,.docx,.txt" />
+      <form onSubmit={handleSubmit((data) => onSubmit({ ...data, inlineImages: attachedImages }))} className="space-y-6">
+        <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.xlsx,.csv,.docx,.txt,image/*" />
         
         <div className="space-y-5">
         {tool.inputs.map((input) => (
@@ -166,6 +181,18 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
                   />
                   
                   {/* MagicSchool-style Add File Menu attached to textarea */}
+                  {attachedImages.length > 0 && (
+                    <div className="absolute bottom-14 left-2 right-2 flex gap-2 flex-wrap z-10">
+                      {attachedImages.map((img, idx) => (
+                        <div key={idx} className="relative w-12 h-12 rounded-md border-2 border-[#1877F2] overflow-hidden group shadow-md">
+                          <img src={`data:${img.mimeType};base64,${img.data}`} alt={img.name} className="w-full h-full object-cover" />
+                          <button type="button" onClick={() => setAttachedImages(prev => prev.filter((_, i) => i !== idx))} className="absolute inset-0 bg-black/60 text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div className="absolute bottom-0 left-0 right-0 bg-slate-50 dark:bg-slate-950 border-t border-slate-300 dark:border-slate-700 p-2 flex items-center justify-between rounded-b-lg shadow-sm z-20">
                     <div className="relative">
                       <button 
@@ -180,7 +207,7 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
                       {openMenuId === input.id && (
                         <div className="absolute bottom-full left-0 mb-2 w-60 bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 rounded-lg shadow-[0_10px_30px_-5px_rgba(0,0,0,0.3)] z-50 py-1.5 backdrop-filter-none opacity-100 transform origin-bottom">
                           <button type="button" onClick={() => triggerFileUpload(input.id)} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
-                            <Upload className="w-4 h-4 text-slate-500 dark:text-slate-400" /> Upload File (.pdf, .xlsx, .docx)
+                            <Camera className="w-4 h-4 text-slate-500 dark:text-slate-400" /> Upload File or Image
                           </button>
                           <button type="button" onClick={() => handleUrlAttach('Google Drive', input.id)} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
                             <Cloud className="w-4 h-4 text-blue-500" /> Attach Google Drive

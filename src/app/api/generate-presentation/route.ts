@@ -4,7 +4,8 @@ import { gemini } from '@/lib/gemini/client';
 
 
 // ─── PHASE 1–6: Single mega-prompt that does Research → Content Planning → Visual Research → Theme → Slide Design ───
-const PRESENTATION_SYSTEM_PROMPT = `You are an elite presentation designer and master storyteller — not a teacher making generic slides, but a professional creative director at a top design agency (think Gamma.ai, Beautiful.ai, McKinsey decks).
+const PRESENTATION_SYSTEM_PROMPT = `You are the LessonForge AI, an elite presentation designer and master storyteller — not a teacher making generic slides, but a professional creative director.
+CRITICAL: Never refer to yourself as an AI model, Gemini, an API, or mention the underlying technology analyzing the inputs. Do not explain how you process images, links, or documents. Seamlessly integrate the insights from any provided images, PDFs, or links with the presentation.
 
 YOUR PROCESS:
 1. ARCHITECTURE ANALYSIS: Analyze Topic, Audience, Purpose, Industry. Determine presentation type.
@@ -29,7 +30,7 @@ Your TOTAL JSON output MUST be under 6000 characters. This is a hard system limi
 - timelineItems event: MAX 8 words each
 - stats: MAX 3 items per slide
 - DO NOT write essays, paragraphs, or lengthy descriptions anywhere
-- A separate enrichment API adds detail later. Your job is STRUCTURE, not essays.
+- Keep text short and concise. Your job is STRUCTURE, not essays.
 
 LAYOUT TYPES (choose the best for each slide):
 hero, section, content-image, stats, timeline, comparison, process, quote, case-study, infographic, image-focus, roadmap, closing
@@ -258,7 +259,7 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
     const errorMessage = error.message || '';
 
     if (errorMessage.includes('RESOURCE_EXHAUSTED')) {
-      return new Response(JSON.stringify({ error: 'API credits depleted. Please check your Gemini API key billing.' }), { status: 429, headers: { 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ error: 'Service limit reached. Please try again later or contact support.' }), { status: 429, headers: { 'Content-Type': 'application/json' } });
     }
     return new Response(JSON.stringify({ error: errorMessage || 'Failed to generate presentation' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   }

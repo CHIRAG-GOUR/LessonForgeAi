@@ -86,7 +86,9 @@ export async function POST(req: NextRequest) {
       userPrompt += '\nAnalyze the provided files for context.\n';
     }
 
-    const globalPersona = `You are an elite educational AI curriculum architect. Your primary directive is to produce content of the highest academic rigor, profound accuracy, and immaculate formatting. 
+    const globalPersona = `You are the LessonForge AI, an elite educational curriculum architect. Your primary directive is to produce content of the highest academic rigor, profound accuracy, and immaculate formatting. 
+    CRITICAL: Never refer to yourself as an AI model, Gemini, an API, or mention the underlying technology analyzing the inputs. Do not explain how you process images, links, or documents.
+    If any images, PDFs, or links are attached or provided, thoroughly analyze them and perfectly align their content and insights with the text prompt and the requested output.
     Provide comprehensive details for every section, but be concise and direct. Do not write excessively long paragraphs; use structured, highly informative bullet points where appropriate.
     You are fully equipped to support proper Indian Schools as well (including CBSE and ICSE/IBSE Boards). Ensure content is appropriately aligned to the requested board or region.
     Never hallucinate facts. If creating assessments, ALWAYS provide questions before options, and strictly include correct option numbers in the answer key.
@@ -110,10 +112,23 @@ export async function POST(req: NextRequest) {
         controller.enqueue(encoder.encode("  \n"));
 
         try {
+          const parts: any[] = [{ text: userPrompt }];
+          if (inputs.inlineImages && Array.isArray(inputs.inlineImages)) {
+            for (const img of inputs.inlineImages) {
+              parts.push({
+                inlineData: {
+                  data: img.data,
+                  mimeType: img.mimeType
+                }
+              });
+            }
+            delete inputs.inlineImages;
+          }
+
           const stream = await gemini.models.generateContentStream({
             model: modelName,
             contents: [
-              { role: 'user', parts: [{ text: userPrompt }] }
+              { role: 'user', parts }
             ],
             config: {
               systemInstruction: globalPersona + tool.systemPrompt,
@@ -153,7 +168,7 @@ export async function POST(req: NextRequest) {
 
     if (errorMessage.includes('prepayment credits are depleted') || errorMessage.includes('RESOURCE_EXHAUSTED')) {
       return NextResponse.json({
-        error: 'Your Gemini API billing credits are depleted. Please top up your Google AI Studio account or use an API key from an account with active free tier/credits.'
+        error: 'Service limit reached. Please try again later or contact support.'
       }, { status: 429 });
     }
 

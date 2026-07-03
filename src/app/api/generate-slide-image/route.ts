@@ -23,12 +23,12 @@ export async function POST(req: NextRequest) {
     });
 
     if (!response.candidates || response.candidates.length === 0) {
-      throw new Error('No image returned from Gemini');
+      throw new Error('No image returned from the AI');
     }
 
     const base64Image = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
     if (!base64Image) {
-      console.error('Gemini Image Response:', JSON.stringify(response, null, 2));
+      console.error('AI Image Response:', JSON.stringify(response, null, 2));
       const textFallback = response.candidates?.[0]?.content?.parts?.[0]?.text;
       throw new Error(`Image bytes are missing. Model returned: ${textFallback || 'Unknown structure'}`);
     }
