@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { PDFParse } from 'pdf-parse';
+import pdfParse from 'pdf-parse';
 import mammoth from 'mammoth';
 import * as cheerio from 'cheerio';
 import axios from 'axios';
@@ -28,10 +28,8 @@ export async function POST(req: Request) {
     let text = '';
 
     if (file.name.endsWith('.pdf')) {
-      const parser = new PDFParse({ data: buffer });
-      const data = await parser.getText();
+      const data = await pdfParse(buffer);
       text = data.text;
-      await parser.destroy();
     } else if (file.name.endsWith('.docx')) {
       const result = await mammoth.extractRawText({ buffer });
       text = result.value;

@@ -16,13 +16,13 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeInputForFile, setActiveInputForFile] = useState<string | null>(null);
-  const [attachedImages, setAttachedImages] = useState<{data: string, mimeType: string, name: string}[]>([]);
+  const [attachedImages, setAttachedImages] = useState<Record<string, {data: string, mimeType: string, name: string}[]>>({});
 
   // Reset form when tool changes
   useEffect(() => {
     reset();
     setShowingExemplar(false);
-    setAttachedImages([]);
+    setAttachedImages({});
   }, [tool.id, reset]);
 
   const handleShowExemplar = () => {
@@ -55,7 +55,17 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
       reader.onload = (event) => {
         const result = event.target?.result as string;
         const base64Data = result.split(',')[1];
-        setAttachedImages(prev => [...prev, { data: base64Data, mimeType: file.type, name: file.name }]);
+        setAttachedImages(prev => {
+          const currentList = prev[activeInputForFile] || [];
+          if (currentList.length >= 3) {
+            alert('Maximum of 3 images allowed per field.');
+            return prev;
+          }
+          return {
+            ...prev,
+            [activeInputForFile]: [...currentList, { data: base64Data, mimeType: file.type, name: file.name }]
+          };
+        });
         if (fileInputRef.current) fileInputRef.current.value = '';
         setOpenMenuId(null);
       };
@@ -152,7 +162,10 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
         </div>
       )}
 
-      <form onSubmit={handleSubmit((data) => onSubmit({ ...data, inlineImages: attachedImages }))} className="space-y-6">
+      <form onSubmit={handleSubmit((data) => {
+        const allImages = Object.values(attachedImages).flat();
+        onSubmit({ ...data, inlineImages: allImages });
+      })} className="space-y-6">
         <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.xlsx,.csv,.docx,.txt,image/*" />
         
         <div className="space-y-5">
@@ -181,13 +194,16 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
                   />
                   
                   {/* MagicSchool-style Add File Menu attached to textarea */}
-                  {attachedImages.length > 0 && (
-                    <div className="absolute bottom-14 left-2 right-2 flex gap-2 flex-wrap z-10">
-                      {attachedImages.map((img, idx) => (
-                        <div key={idx} className="relative w-12 h-12 rounded-md border-2 border-[#1877F2] overflow-hidden group shadow-md">
+                  {attachedImages[input.id]?.length > 0 && (
+                    <div className="absolute bottom-12 left-2 right-2 flex gap-2 flex-wrap z-10">
+                      {attachedImages[input.id].map((img, idx) => (
+                        <div key={idx} className="relative w-10 h-10 rounded border-2 border-indigo-400 overflow-hidden group shadow-sm bg-white">
                           <img src={`data:${img.mimeType};base64,${img.data}`} alt={img.name} className="w-full h-full object-cover" />
-                          <button type="button" onClick={() => setAttachedImages(prev => prev.filter((_, i) => i !== idx))} className="absolute inset-0 bg-black/60 text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                            Remove
+                          <button type="button" onClick={() => setAttachedImages(prev => ({
+                            ...prev,
+                            [input.id]: prev[input.id].filter((_, i) => i !== idx)
+                          }))} className="absolute inset-0 bg-black/60 text-white text-[10px] font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            ✕
                           </button>
                         </div>
                       ))}
