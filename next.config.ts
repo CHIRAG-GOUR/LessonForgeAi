@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Prevent pdf-parse's dependency on 'canvas' from crashing the build
+  serverExternalPackages: ['pdf-parse', 'pdfjs-dist', 'canvas'],
 };
 
 export default nextConfig;
