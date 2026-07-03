@@ -17,6 +17,7 @@ export default function DashboardPage() {
       const driverObj = driver({
         showProgress: true,
         allowClose: false,
+        smoothScroll: false,
         doneBtnText: 'Start Building',
         nextBtnText: 'Next',
         prevBtnText: 'Previous',
@@ -26,12 +27,27 @@ export default function DashboardPage() {
           { element: '#how-to-use', popover: { title: '2. Check the Blueprints', description: 'Scroll down here anytime to see exactly how to write the best prompts for maximum quality.', side: "top", align: 'start' }},
         ],
         onDestroyStarted: () => {
+          const scrollContainer = document.getElementById('dashboard-scroll');
+          if (scrollContainer) scrollContainer.removeEventListener('scroll', handleScroll);
+          
           localStorage.setItem('lessonforge_tutorial_seen', 'true');
           driverObj.destroy();
         }
       });
       
-      setTimeout(() => driverObj.drive(), 500);
+      const handleScroll = () => {
+        if (driverObj.isActive()) {
+          driverObj.refresh();
+        }
+      };
+
+      setTimeout(() => {
+        driverObj.drive();
+        const scrollContainer = document.getElementById('dashboard-scroll');
+        if (scrollContainer) {
+          scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
+        }
+      }, 500);
     }
   }, []);
 
@@ -41,7 +57,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="p-8 max-w-[1400px] mx-auto h-full overflow-y-auto flex flex-col relative">
+    <div id="dashboard-scroll" className="p-8 max-w-[1400px] mx-auto h-full overflow-y-auto flex flex-col relative">
       <style dangerouslySetInnerHTML={{__html: `
         @keyframes spin-slow {
           100% { transform: rotate(360deg); }
