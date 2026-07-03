@@ -17,12 +17,14 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeInputForFile, setActiveInputForFile] = useState<string | null>(null);
   const [attachedImages, setAttachedImages] = useState<Record<string, {data: string, mimeType: string, name: string}[]>>({});
+  const [attachedFiles, setAttachedFiles] = useState<Record<string, {name: string, text: string}[]>>({});
 
   // Reset form when tool changes
   useEffect(() => {
     reset();
     setShowingExemplar(false);
     setAttachedImages({});
+    setAttachedFiles({});
   }, [tool.id, reset]);
 
   const handleShowExemplar = () => {
@@ -84,9 +86,11 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
       });
       
       const data = await res.json();
-      if (data.text) {
-        const currentValue = getValues(activeInputForFile) || '';
-        setValue(activeInputForFile, currentValue + `\n\n--- Extracted from ${file.name} ---\n${data.text}`);
+      if (data.text !== undefined) {
+        setAttachedFiles(prev => ({
+          ...prev,
+          [activeInputForFile]: [...(prev[activeInputForFile] || []), { name: file.name, text: data.text }]
+        }));
       } else {
         alert(data.error || 'Failed to extract text from file.');
       }
@@ -115,14 +119,17 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
       });
       
       const data = await res.json();
-      if (data.text) {
-        const currentValue = getValues(inputId) || '';
-        setValue(inputId, currentValue + `\n\n--- Extracted from ${type} (${url}) ---\n${data.text}`);
+      if (data.text !== undefined) {
+        setAttachedFiles(prev => ({
+          ...prev,
+          [inputId]: [...(prev[inputId] || []), { name: type, text: data.text }]
+        }));
       } else {
-        alert(data.error || `Failed to extract text from ${type}. Note: Private Google Drive / OneDrive links might not be fully accessible without permissions.`);
-        // Fallback
-        const currentValue = getValues(inputId) || '';
-        setValue(inputId, currentValue + `\n\n[Attached ${type}: ${url}]`);
+        alert(data.error || `Failed to extract text from ${type}. Note: Private links might not be accessible.`);
+        setAttachedFiles(prev => ({
+          ...prev,
+          [inputId]: [...(prev[inputId] || []), { name: type, text: `[Attached link: ${url}]` }]
+        }));
       }
     } catch (error) {
       console.error(error);
@@ -164,7 +171,20 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
 
       <form onSubmit={handleSubmit((data) => {
         const allImages = Object.values(attachedImages).flat();
-        onSubmit({ ...data, inlineImages: allImages });
+        
+        // Append attached file texts to their respective inputs behind the scenes
+        const modifiedData = { ...data };
+        Object.entries(attachedFiles).forEach(([inputId, files]) => {
+          if (files.length > 0) {
+            let combinedText = modifiedData[inputId] || '';
+            files.forEach(f => {
+               combinedText += `\n\n--- Content from attached file/link: ${f.name} ---\n${f.text}`;
+            });
+            modifiedData[inputId] = combinedText;
+          }
+        });
+
+        onSubmit({ ...modifiedData, inlineImages: allImages });
       })} className="space-y-6">
         <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.xlsx,.csv,.docx,.txt,image/*" />
         
@@ -194,12 +214,23 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
                   />
                   
                   {/* MagicSchool-style Add File Menu attached to textarea */}
-                  {attachedImages[input.id]?.length > 0 && (
+                  {((attachedImages[input.id]?.length > 0) || (attachedFiles[input.id]?.length > 0)) && (
                     <div className="absolute bottom-12 left-2 right-2 flex gap-2 flex-wrap z-10">
-                      {attachedImages[input.id].map((img, idx) => (
-                        <div key={idx} className="relative w-10 h-10 rounded border-2 border-indigo-400 overflow-hidden group shadow-sm bg-white">
+                      {attachedImages[input.id]?.map((img, idx) => (
+                        <div key={`img-${idx}`} className="relative w-10 h-10 rounded border-2 border-indigo-400 overflow-hidden group shadow-sm bg-white">
                           <img src={`data:${img.mimeType};base64,${img.data}`} alt={img.name} className="w-full h-full object-cover" />
                           <button type="button" onClick={() => setAttachedImages(prev => ({
+                            ...prev,
+                            [input.id]: prev[input.id].filter((_, i) => i !== idx)
+                          }))} className="absolute inset-0 bg-black/60 text-white text-[10px] font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                      {attachedFiles[input.id]?.map((f, idx) => (
+                        <div key={`file-${idx}`} className="relative h-10 px-3 rounded border-2 border-green-400 flex items-center group shadow-sm bg-white/90" title={f.name}>
+                           <span className="text-xs font-semibold text-slate-700 truncate max-w-[120px]">{f.name}</span>
+                           <button type="button" onClick={() => setAttachedFiles(prev => ({
                             ...prev,
                             [input.id]: prev[input.id].filter((_, i) => i !== idx)
                           }))} className="absolute inset-0 bg-black/60 text-white text-[10px] font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
