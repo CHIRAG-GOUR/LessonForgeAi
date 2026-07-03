@@ -48,18 +48,16 @@ export async function POST(req: Request) {
     let text = '';
 
     if (file.name.endsWith('.pdf')) {
-      // Dynamic import to avoid crashing route if native deps are missing
       try {
-        const pdfParse = await import('pdf-parse');
-        const PDFParseClass = pdfParse.PDFParse;
-        const parser = new PDFParseClass({ data: buffer });
-        const data = await parser.getText();
-        text = data.text;
-        await parser.destroy();
+        const { extractText, getDocumentProxy } = await import('unpdf');
+        const pdf = await getDocumentProxy(new Uint8Array(arrayBuffer));
+        const extracted = await extractText(pdf, { mergePages: true });
+        // extractText returns a string if mergePages is true, wait, the docs say { totalPages, text }. 
+        // Let's handle both just in case:
+        text = typeof extracted === 'string' ? extracted : (extracted.text || '');
       } catch (e: any) {
-        console.error('PDF parse fallback:', e.message);
-        // If pdf-parse fails (e.g. no canvas on Vercel), return a helpful message
-        text = '[PDF text extraction is temporarily unavailable. Please paste the text directly or use a DOCX file.]';
+        console.error('PDF parse error:', e.message);
+        return NextResponse.json({ error: 'Failed to parse PDF document. It might be scanned or corrupted.' }, { status: 400 });
       }
     } else if (file.name.endsWith('.docx') || file.name.endsWith('.doc')) {
       try {
