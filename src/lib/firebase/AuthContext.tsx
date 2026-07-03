@@ -106,7 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signInWithEmail = async (email: string, pass: string) => {
-    const hardcodedAdmins = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
+    const hardcodedAdmins = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io', 'Mamta@123'];
     
     if (hardcodedAdmins.includes(email) && pass === '123456') {
       localStorage.setItem('mock_admin_auth', email);
@@ -129,7 +129,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const registerWithEmail = async (email: string, pass: string, name: string) => {
-    const hardcodedAdmins = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
+    const hardcodedAdmins = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io', 'Mamta@123'];
     
     if (hardcodedAdmins.includes(email) && pass === '123456') {
       localStorage.setItem('mock_admin_auth', email);
