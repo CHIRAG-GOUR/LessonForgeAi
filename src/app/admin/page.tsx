@@ -21,6 +21,7 @@ export default function AdminSettings() {
   
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [newEmail, setNewEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState<'admin'|'coordinator'|'teacher'>('teacher');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -105,13 +106,14 @@ export default function AdminSettings() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ email: newEmail.trim(), role: newRole }),
+        body: JSON.stringify({ email: newEmail.trim(), role: newRole, password: newPassword }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to add user');
       
       setAdmins(data.admins);
       setNewEmail('');
+      setNewPassword('');
       showMessage('User added successfully.');
     } catch (err: any) {
       showMessage(err.message, true);
@@ -293,11 +295,21 @@ export default function AdminSettings() {
               <input
                 type="email"
                 placeholder="teacher@school.com"
-                className="flex-1 bg-slate-50 border border-slate-200 text-slate-800 px-4 py-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all font-medium"
+                className="flex-1 min-w-[150px] bg-slate-50 border border-slate-200 text-slate-800 px-4 py-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all font-medium"
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
                 disabled={isLoading}
                 required
+              />
+              <input
+                type="text"
+                placeholder="Set Password (min 6 chars)"
+                className="flex-1 min-w-[150px] bg-slate-50 border border-slate-200 text-slate-800 px-4 py-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all font-medium"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                disabled={isLoading}
+                required
+                minLength={6}
               />
               <select 
                 value={newRole}

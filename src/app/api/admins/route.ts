@@ -31,8 +31,9 @@ export async function POST(req: Request) {
     const superAdmin = await getSuperAdminFromRequest(req);
     if (!superAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     
-    const { email, role, allowedTools } = await req.json();
+    const { email, role, allowedTools, password } = await req.json();
     if (!email) return NextResponse.json({ error: 'Email required' }, { status: 400 });
+    if (!password || password.length < 6) return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 });
 
     const admins = await getAdmins();
     if (admins.find(a => a.email.toLowerCase() === email.toLowerCase())) {
@@ -43,13 +44,13 @@ export async function POST(req: Request) {
     try {
       try {
         const user = await authAdmin.getUserByEmail(email);
-        // User exists, just ensure their password is set to 123456
-        await authAdmin.updateUser(user.uid, { password: '123456' });
+        // User exists, update password to the new one
+        await authAdmin.updateUser(user.uid, { password: password });
       } catch (authErr: any) {
         if (authErr.code === 'auth/user-not-found') {
           await authAdmin.createUser({
             email: email,
-            password: '123456',
+            password: password,
             displayName: role || 'Teacher'
           });
         } else {
