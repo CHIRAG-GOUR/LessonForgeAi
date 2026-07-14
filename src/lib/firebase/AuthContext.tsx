@@ -13,6 +13,7 @@ import {
 
 interface AuthContextType {
   user: User | null;
+  userData: { role: string, allowedTools: string[] } | null;
   loading: boolean;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, pass: string) => Promise<void>;
@@ -22,6 +23,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
+  userData: null,
   loading: true,
   signInWithGoogle: async () => {},
   signInWithEmail: async () => {},
@@ -41,18 +43,10 @@ const HARDCODED_ADMIN = {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [userData, setUserData] = useState<{ role: string, allowedTools: string[] } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const mockEmail = localStorage.getItem('mock_admin_auth');
-      if (mockEmail) {
-        setUser({ ...HARDCODED_ADMIN, email: mockEmail } as unknown as User);
-        setLoading(false);
-        return;
-      }
-    }
-
     // Only attempt auth if Firebase is properly initialized (has API key)
     const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
     if (!apiKey) {
@@ -68,26 +62,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
         if (firebaseUser) {
-          // Domain restriction check (temporarily disabled for testing)
-          /*
-          const email = firebaseUser.email || '';
-          const isGoogleAllowedDomain = email.endsWith('@skillizee.io') || email.includes('cambridge');
-          
-          if (!isGoogleAllowedDomain) {
-            const { db } = await import('@/lib/firebase/config');
-            const { doc, getDoc } = await import('firebase/firestore');
-            const userSnap = await getDoc(doc(db, 'users', firebaseUser.uid));
-            if (!userSnap.exists() || !userSnap.data()?.isVerified) {
+          try {
+            const token = await firebaseUser.getIdToken();
+            const res = await fetch('/api/auth/verify-role', {
+              method: 'POST',
+              headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (res.ok && data.allowed) {
+              setUser(firebaseUser);
+              setUserData({ role: data.role, allowedTools: data.allowedTools || [] });
+            } else {
+              // Not authorized
+              alert(data.error || 'You do not have access to this platform. Please contact the administrator.');
               await firebaseSignOut(auth);
               setUser(null);
-              setLoading(false);
-              return;
+              setUserData(null);
             }
+          } catch (error: any) {
+            console.error('Role verification failed:', error);
+            alert('A server error occurred while verifying your role. Please try again or contact support.');
+            await firebaseSignOut(auth);
+            setUser(null);
+            setUserData(null);
           }
-          */
-          setUser(firebaseUser);
         } else {
           setUser(null);
+          setUserData(null);
         }
         setLoading(false);
       });
@@ -106,41 +107,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signInWithEmail = async (email: string, pass: string) => {
-    const hardcodedAdmins = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io', 'Mamta@123'];
-    
-    if (hardcodedAdmins.includes(email) && pass === '123456') {
-      localStorage.setItem('mock_admin_auth', email);
-      setUser({ ...HARDCODED_ADMIN, email } as unknown as User);
-      return;
-    }
-    
     const { auth, db } = await import('@/lib/firebase/config');
     if (!auth || !db) return;
     
     const result = await signInWithEmailAndPassword(auth, email, pass);
-    
-    // Firestore verification check (temporarily disabled for testing so manually created users work)
-    /*
-    const { doc, getDoc } = await import('firebase/firestore');
-    const userRef = doc(db, 'users', result.user.uid);
-    const userSnap = await getDoc(userRef);
-    if (!userSnap.exists() || !userSnap.data()?.isVerified) { ... }
-    */
   };
 
   const registerWithEmail = async (email: string, pass: string, name: string) => {
-    const hardcodedAdmins = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io', 'Mamta@123'];
-    
-    if (hardcodedAdmins.includes(email) && pass === '123456') {
-      localStorage.setItem('mock_admin_auth', email);
-      setUser({ ...HARDCODED_ADMIN, email, displayName: name } as unknown as User);
-      return;
-    }
-
-    // Domain restriction check (temporarily disabled for testing)
-    // const isAllowedDomain = email.endsWith('@skillizee.io') || email.includes('cambridge');
-    // if (!isAllowedDomain && !hardcodedAdmins.includes(email)) { ... }
-
     const { auth, db } = await import('@/lib/firebase/config');
     if (!auth || !db) return;
     
@@ -170,10 +143,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('mock_admin_auth');
-    }
     setUser(null);
+    setUserData(null);
 
     const { auth } = await import('@/lib/firebase/config');
     if (!auth) return;
@@ -181,7 +152,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signInWithGoogle, signInWithEmail, registerWithEmail, signOut }}>
+    <AuthContext.Provider value={{ user, userData, loading, signInWithGoogle, signInWithEmail, registerWithEmail, signOut }}>
       {children}
     </AuthContext.Provider>
   );

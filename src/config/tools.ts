@@ -143,10 +143,10 @@ export const toolsConfig: ToolConfig[] = [
           { label: 'Hard', value: 'hard' }
         ]
       },
-      { 
-        id: 'numQuestions', 
-        label: 'Number of Questions (Max 15)', 
-        type: 'select', 
+      {
+        id: 'numQuestions',
+        label: 'Number of Questions (Max 15)',
+        type: 'select',
         required: true,
         options: [
           { label: '5 Questions', value: '5' },
@@ -154,10 +154,10 @@ export const toolsConfig: ToolConfig[] = [
           { label: '15 Questions', value: '15' }
         ]
       },
-      { 
-        id: 'questionTypes', 
-        label: 'Question Types (Select one or more)', 
-        type: 'multiselect', 
+      {
+        id: 'questionTypes',
+        label: 'Question Types (Select one or more)',
+        type: 'multiselect',
         required: true,
         options: [
           { label: 'Multiple Choice (MCQs)', value: 'Multiple Choice' },

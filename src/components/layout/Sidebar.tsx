@@ -4,17 +4,19 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { toolsConfig } from '@/config/tools';
 import { useAuth } from '@/lib/firebase/AuthContext';
-import { BookOpen, FileText, Table, LayoutDashboard, Settings, History, Menu, X, LogOut } from 'lucide-react';
+import { BookOpen, FileText, Table, LayoutDashboard, Settings, History, Menu, X, LogOut, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const { user, signOut } = useAuth();
+  const { user, userData, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   // Close the sidebar completely when actively using a tool to maximize workspace
   const isToolPage = pathname.startsWith('/tools/');
   if (isToolPage) return null;
+
+  const isSuperAdmin = user?.email && ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'].includes(user.email.toLowerCase());
 
   const getIcon = (name: string) => {
     switch (name) {
@@ -61,6 +63,11 @@ export default function Sidebar() {
           </div>
           
           {toolsConfig.map((tool, index) => {
+            const isSuperAdmin = userData?.role === 'superadmin';
+            const isAllowed = isSuperAdmin || (userData?.allowedTools && userData.allowedTools.includes(tool.id));
+            
+            if (!isAllowed) return null;
+            
             const isToolActive = isActive(`/tools/${tool.id}`);
             return (
               <Link 
@@ -103,6 +110,19 @@ export default function Sidebar() {
             <Settings className="w-5 h-5 mr-3 flex-shrink-0 text-[#898F9C]" />
             Settings
           </Link>
+          
+          {isSuperAdmin && (
+            <Link 
+              href="/admin" 
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center px-4 py-3 mb-2 text-sm font-semibold rounded-xl border transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-indigo-500/20 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50 ${
+                isActive('/admin') ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-indigo-600' : ''
+              }`}
+            >
+              <ShieldCheck className="w-5 h-5 mr-3 flex-shrink-0 text-indigo-600 dark:text-indigo-400" />
+              Admin Panel
+            </Link>
+          )}
 
         </nav>
       </div>
