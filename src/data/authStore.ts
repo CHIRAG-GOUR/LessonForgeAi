@@ -8,6 +8,12 @@ export interface AdminUser {
   inviteSent?: boolean;
 }
 
+export interface UserUsage {
+  totalApiCalls: number;
+  toolUsage: Record<string, number>;
+  lastActive: number;
+}
+
 export interface AuthRequest {
   token: string;
   email: string;
@@ -79,5 +85,57 @@ export async function savePendingRequests(requests: Record<string, AuthRequest>)
     await db.collection(COLLECTION).doc('pendingRequests').set(requests);
   } catch (e) {
     console.error('Firestore set pending requests error:', e);
+  }
+}
+
+export async function getUserUsage(email: string): Promise<UserUsage> {
+  try {
+    const doc = await db.collection('lessonforge_users_usage').doc(email.toLowerCase()).get();
+    if (doc.exists) {
+      return doc.data() as UserUsage;
+    }
+  } catch (e) {
+    console.error('Error getting usage:', e);
+  }
+  return { totalApiCalls: 0, toolUsage: {}, lastActive: 0 };
+}
+
+export async function getAllUserUsage(): Promise<Record<string, UserUsage>> {
+  try {
+    const snapshot = await db.collection('lessonforge_users_usage').get();
+    const usage: Record<string, UserUsage> = {};
+    snapshot.forEach(doc => {
+      usage[doc.id] = doc.data() as UserUsage;
+    });
+    return usage;
+  } catch (e) {
+    console.error('Error getting all usage:', e);
+    return {};
+  }
+}
+
+export async function incrementUserUsage(email: string, toolId: string) {
+  try {
+    const emailKey = email.toLowerCase();
+    const docRef = db.collection('lessonforge_users_usage').doc(emailKey);
+    const doc = await docRef.get();
+    
+    if (doc.exists) {
+      const data = doc.data() as UserUsage;
+      const currentToolCount = (data.toolUsage && data.toolUsage[toolId]) || 0;
+      await docRef.update({
+        totalApiCalls: (data.totalApiCalls || 0) + 1,
+        [`toolUsage.${toolId}`]: currentToolCount + 1,
+        lastActive: Date.now()
+      });
+    } else {
+      await docRef.set({
+        totalApiCalls: 1,
+        toolUsage: { [toolId]: 1 },
+        lastActive: Date.now()
+      });
+    }
+  } catch (e) {
+    console.error('Error incrementing usage:', e);
   }
 }

@@ -19,6 +19,7 @@ interface AuthContextType {
   signInWithEmail: (email: string, pass: string) => Promise<void>;
   registerWithEmail: (email: string, pass: string, name: string) => Promise<void>;
   signOut: () => Promise<void>;
+  trackUsage: (toolId: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -29,6 +30,7 @@ const AuthContext = createContext<AuthContextType>({
   signInWithEmail: async () => {},
   registerWithEmail: async () => {},
   signOut: async () => {},
+  trackUsage: async () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -117,6 +119,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { auth, db } = await import('@/lib/firebase/config');
     if (!auth || !db) return;
     
+    const { auth, db } = await import('@/lib/firebase/config');
+    if (!auth || !db) return;
+    
     const { createUserWithEmailAndPassword } = await import('firebase/auth');
     const { setDoc, doc } = await import('firebase/firestore');
     
@@ -142,6 +147,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const trackUsage = async (toolId: string) => {
+    if (!user) return;
+    try {
+      const token = await user.getIdToken();
+      await fetch('/api/usage', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ toolId }),
+      });
+    } catch (e) {
+      console.error('Failed to track usage:', e);
+    }
+  };
+
   const signOut = async () => {
     setUser(null);
     setUserData(null);
@@ -152,7 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, userData, loading, signInWithGoogle, signInWithEmail, registerWithEmail, signOut }}>
+    <AuthContext.Provider value={{ user, userData, loading, signInWithGoogle, signInWithEmail, registerWithEmail, signOut, trackUsage }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAdmins, saveAdmins } from '@/data/authStore';
+import { getAdmins, saveAdmins, getAllUserUsage } from '@/data/authStore';
 import { authAdmin } from '@/lib/firebase/admin';
 
 async function getSuperAdminFromRequest(req: Request) {
@@ -23,7 +23,8 @@ export async function GET(req: Request) {
   const superAdmin = await getSuperAdminFromRequest(req);
   if (!superAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
   const admins = await getAdmins();
-  return NextResponse.json({ admins });
+  const usageStats = await getAllUserUsage();
+  return NextResponse.json({ admins, usageStats });
 }
 
 export async function POST(req: Request) {

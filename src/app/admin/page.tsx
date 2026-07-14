@@ -20,6 +20,7 @@ export default function AdminSettings() {
   const router = useRouter();
   
   const [admins, setAdmins] = useState<AdminUser[]>([]);
+  const [usageStats, setUsageStats] = useState<Record<string, any>>({});
   const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState<'admin'|'coordinator'|'teacher'>('teacher');
@@ -44,10 +45,12 @@ export default function AdminSettings() {
         const data = await res.json();
         if (res.ok) {
           setAdmins(data.admins || []);
+          setUsageStats(data.usageStats || {});
           setIsSuperAdmin(true);
         } else {
           setError(data.error || 'Failed to fetch admins');
           setAdmins([]);
+          setUsageStats({});
           setIsSuperAdmin(false);
         }
       } catch (e) {
@@ -285,6 +288,31 @@ export default function AdminSettings() {
                           ))}
                         </div>
                       </div>
+                      
+                      {usageStats[admin.email.toLowerCase()] && (
+                        <div className="w-full bg-indigo-50/50 p-3 rounded-xl border border-indigo-100 mt-2">
+                          <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-2">Usage Statistics</p>
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="text-xs text-indigo-800 font-medium">Total API Calls:</span>
+                            <span className="text-xs font-bold text-indigo-600 bg-indigo-100 px-2 py-0.5 rounded-full">{usageStats[admin.email.toLowerCase()].totalApiCalls || 0}</span>
+                          </div>
+                          {usageStats[admin.email.toLowerCase()].toolUsage && Object.keys(usageStats[admin.email.toLowerCase()].toolUsage).length > 0 && (
+                            <div className="space-y-1">
+                              <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Top Used Tools:</span>
+                              {Object.entries(usageStats[admin.email.toLowerCase()].toolUsage)
+                                .sort(([,a], [,b]) => (b as number) - (a as number))
+                                .slice(0, 3)
+                                .map(([toolId, count]) => (
+                                  <div key={toolId} className="flex justify-between text-xs items-center bg-white/50 px-2 py-1 rounded-md">
+                                    <span className="text-slate-600 truncate mr-2 font-medium">{toolsConfig.find(t => t.id === toolId)?.name || toolId}</span>
+                                    <span className="font-bold text-slate-700 bg-slate-200/50 px-1.5 py-0.5 rounded text-[10px]">{count as number}</span>
+                                  </div>
+                                ))
+                              }
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
