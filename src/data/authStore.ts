@@ -24,37 +24,18 @@ export interface AuthRequest {
 const COLLECTION = 'lessonforge_users_access';
 
 export async function getAdmins(): Promise<AdminUser[]> {
-  const defaultAdmins: AdminUser[] = [
-    { email: 'pa1@skillizee.io', role: 'superadmin' },
-    { email: 'tech@skillizee.io', role: 'superadmin' },
-    { email: 'aarna@skillizee.io', role: 'superadmin' },
-    { email: 'pm@skillizee.io', role: 'superadmin' },
-    { email: 'mamta@skillizee.io', role: 'coordinator', allowedTools: [
-      'lesson-forge', 'assessment-studio', 'rubric-builder', 'academic-content',
-      'lesson-hook', 'worksheet-generator', 'text-proofreader', 'presentation-generator',
-      'unit-plan-generator', 'letter-of-recommendation', 'project-based-learning'
-    ]}
-  ];
-
   try {
     const doc = await db.collection(COLLECTION).doc('admins').get();
     if (doc.exists) {
       const data = doc.data();
       if (data?.admins && Array.isArray(data.admins)) {
-        // Merge to ensure default superadmins are never lost
-        const merged = [...data.admins];
-        defaultAdmins.forEach(defAdmin => {
-          if (!merged.find(a => a.email.toLowerCase() === defAdmin.email.toLowerCase())) {
-            merged.push(defAdmin);
-          }
-        });
-        return merged;
+        return data.admins;
       }
     }
-    return defaultAdmins;
+    return [];
   } catch (e) {
     console.error('Firestore get admins error:', e);
-    return defaultAdmins;
+    return [];
   }
 }
 
