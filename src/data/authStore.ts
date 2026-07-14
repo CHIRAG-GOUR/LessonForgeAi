@@ -107,7 +107,7 @@ export async function incrementUserUsage(email: string, toolId: string) {
     const emailKey = email.toLowerCase();
     const docRef = db.collection('lessonforge_users_usage').doc(emailKey);
     const doc = await docRef.get();
-    
+
     if (doc.exists) {
       const data = doc.data() as UserUsage;
       const currentToolCount = (data.toolUsage && data.toolUsage[toolId]) || 0;
