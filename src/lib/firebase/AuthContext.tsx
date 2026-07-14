@@ -119,9 +119,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { auth, db } = await import('@/lib/firebase/config');
     if (!auth || !db) return;
     
-    const { auth, db } = await import('@/lib/firebase/config');
-    if (!auth || !db) return;
-    
     const { createUserWithEmailAndPassword } = await import('firebase/auth');
     const { setDoc, doc } = await import('firebase/firestore');
     

@@ -26,7 +26,14 @@ const COLLECTION = 'lessonforge_users_access';
 export async function getAdmins(): Promise<AdminUser[]> {
   const defaultAdmins: AdminUser[] = [
     { email: 'pa1@skillizee.io', role: 'superadmin' },
-    { email: 'tech@skillizee.io', role: 'superadmin' }
+    { email: 'tech@skillizee.io', role: 'superadmin' },
+    { email: 'aarna@skillizee.io', role: 'superadmin' },
+    { email: 'pm@skillizee.io', role: 'superadmin' },
+    { email: 'mamta@skillizee.io', role: 'coordinator', allowedTools: [
+      'lesson-forge', 'assessment-studio', 'rubric-builder', 'academic-content',
+      'lesson-hook', 'worksheet-generator', 'text-proofreader', 'presentation-generator',
+      'unit-plan-generator', 'letter-of-recommendation', 'project-based-learning'
+    ]}
   ];
 
   try {
