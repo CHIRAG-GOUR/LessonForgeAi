@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { PresentationOutline, SlideV2, PresentationV2 } from '@/types/presentation-v2';
 import { THEME_REGISTRY, ThemeId } from '@/lib/presentation-pro/themes';
-import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wand2 } from 'lucide-react';
+import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wand2, Minus, Plus, Type, Maximize } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -11,10 +11,16 @@ interface Props {
 }
 
 export default function PresentationProRenderer({ outline, selectedThemeId = 'apple-keynote' }: Props) {
-  const selectedTheme = THEME_REGISTRY[selectedThemeId];
+  const [localThemeId, setLocalThemeId] = useState<ThemeId>(selectedThemeId);
+  const selectedTheme = THEME_REGISTRY[localThemeId];
   
   // Use a derived activeTheme directly from the prop instead of locking it in state
   const activeTheme = selectedTheme.styles;
+  
+  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const [fontScale, setFontScale] = useState(1);
+  const containerRef = React.useRef<HTMLDivElement>(null);
 
   const [presentation, setPresentation] = useState<PresentationV2>({
     id: 'draft-' + Date.now(),
@@ -143,6 +149,26 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
 
   const activeSlide = presentation.slides[activeSlideIndex];
 
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      containerRef.current?.requestFullscreen().catch(err => {
+        alert(`Error attempting to enable fullscreen mode: ${err.message}`);
+      });
+    } else {
+      document.exitFullscreen();
+    }
+  };
+
+  const exportAsPPTX = () => {
+    alert("Exporting to PPTX... (This requires backend integration to compile the layout and design tokens into a .pptx file, which will be implemented in Phase 4).");
+    setIsExportMenuOpen(false);
+  };
+
+  const exportAsGoogleSlides = () => {
+    alert("Opening Google Slides... (This requires OAuth integration and Google Slides API to push the presentation, which will be implemented in Phase 4).");
+    setIsExportMenuOpen(false);
+  };
+
   return (
     <div className="flex h-full w-full bg-slate-100 dark:bg-slate-950 overflow-hidden">
       
@@ -181,20 +207,67 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
       {/* Main Stage */}
       <div className="flex-1 flex flex-col">
         {/* Top Toolbar */}
-        <div className="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between px-4 shrink-0">
+        <div className="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between px-4 shrink-0 relative z-50">
           <div className="font-semibold text-slate-800 dark:text-slate-200 truncate pr-4">
             {presentation.title}
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="hidden lg:flex gap-2">
-              <LayoutTemplate className="w-4 h-4" /> Theme
+
+          {/* Font Controls */}
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 rounded-md p-1 mr-auto ml-4 hidden md:flex">
+            <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setFontScale(s => Math.max(0.5, s - 0.1))}>
+              <Minus className="w-3 h-3" />
             </Button>
-            <Button variant="outline" size="sm" className="hidden lg:flex gap-2">
+            <div className="flex items-center justify-center w-8">
+              <Type className="w-4 h-4 text-slate-500" />
+            </div>
+            <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setFontScale(s => Math.min(2.0, s + 0.1))}>
+              <Plus className="w-3 h-3" />
+            </Button>
+          </div>
+
+          <div className="flex gap-2">
+            
+            {/* Theme Dropdown */}
+            <div className="relative">
+              <Button variant="outline" size="sm" className="hidden lg:flex gap-2" onClick={() => { setIsThemeMenuOpen(!isThemeMenuOpen); setIsExportMenuOpen(false); }}>
+                <LayoutTemplate className="w-4 h-4" /> {selectedTheme.name}
+              </Button>
+              {isThemeMenuOpen && (
+                <div className="absolute top-full right-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl rounded-md py-2 z-50 max-h-96 overflow-y-auto">
+                  <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">Select Theme</div>
+                  {(Object.keys(THEME_REGISTRY) as ThemeId[]).map(tId => (
+                    <button
+                      key={tId}
+                      className={cn("w-full text-left px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors", localThemeId === tId && "bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 font-medium")}
+                      onClick={() => { setLocalThemeId(tId); setIsThemeMenuOpen(false); }}
+                    >
+                      {THEME_REGISTRY[tId].name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <Button variant="outline" size="sm" className="hidden lg:flex gap-2" onClick={toggleFullscreen}>
               <Play className="w-4 h-4" /> Present
             </Button>
-            <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 gap-2">
-              <Download className="w-4 h-4" /> Export
-            </Button>
+
+            {/* Export Dropdown */}
+            <div className="relative">
+              <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 gap-2" onClick={() => { setIsExportMenuOpen(!isExportMenuOpen); setIsThemeMenuOpen(false); }}>
+                <Download className="w-4 h-4" /> Export
+              </Button>
+              {isExportMenuOpen && (
+                <div className="absolute top-full right-0 mt-2 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl rounded-md py-2 z-50">
+                  <button className="w-full text-left px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2" onClick={() => exportAsPPTX()}>
+                    <Download className="w-4 h-4 text-orange-500" /> Export as PPTX
+                  </button>
+                  <button className="w-full text-left px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2" onClick={() => exportAsGoogleSlides()}>
+                    <Download className="w-4 h-4 text-yellow-500" /> Google Slides Link
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -210,6 +283,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
           </div>
 
           <div 
+            ref={containerRef}
             className="w-full max-w-5xl aspect-video shadow-2xl overflow-hidden relative flex flex-col transition-all duration-500"
             style={{
               backgroundColor: activeTheme.backgroundColor,
@@ -218,6 +292,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
               borderRadius: activeTheme.borderRadius,
             }}
           >
+            <div className="w-full h-full relative" style={{ transform: `scale(${fontScale})`, transformOrigin: 'center center', transition: 'transform 0.3s ease' }}>
             
             {/* Generating Overlay */}
             {activeSlide.status === 'generating' && (
@@ -479,7 +554,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                 }
               })()}
             </div>
-
+            </div>
           </div>
 
         </div>
