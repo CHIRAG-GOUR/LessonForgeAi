@@ -287,12 +287,45 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
             className="w-full max-w-5xl aspect-video shadow-2xl overflow-hidden relative flex flex-col transition-all duration-500"
             style={{
               backgroundColor: activeTheme.backgroundColor,
+              background: activeTheme.backgroundPattern || activeTheme.backgroundColor,
               color: activeTheme.textColor,
               fontFamily: activeTheme.fontFamilyBody,
               borderRadius: activeTheme.borderRadius,
             }}
           >
-            <div className="w-full h-full relative" style={{ transform: `scale(${fontScale})`, transformOrigin: 'center center', transition: 'transform 0.3s ease' }}>
+            {/* Theme Decorations Layer */}
+            {activeTheme.decorations === 'notebook' && (
+              <div className="absolute left-0 top-0 bottom-0 w-12 border-r-2 border-red-300 flex flex-col justify-evenly items-center bg-white/50 z-0">
+                {[...Array(8)].map((_, i) => (
+                  <div key={i} className="w-5 h-5 rounded-full border border-slate-300 bg-white drop-shadow-sm shadow-[inset_0px_2px_4px_rgba(0,0,0,0.2)]"></div>
+                ))}
+              </div>
+            )}
+            {activeTheme.decorations === 'geometric-waves' && (
+              <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden opacity-20">
+                <svg viewBox="0 0 1440 320" className="absolute bottom-0 w-full"><path fill={activeTheme.primaryColor} fillOpacity="1" d="M0,160L48,170.7C96,181,192,203,288,197.3C384,192,480,160,576,149.3C672,139,768,149,864,170.7C960,192,1056,224,1152,213.3C1248,203,1344,149,1392,122.7L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>
+                <svg viewBox="0 0 1440 320" className="absolute top-0 w-full transform rotate-180"><path fill={activeTheme.secondaryColor} fillOpacity="1" d="M0,64L60,80C120,96,240,128,360,128C480,128,600,96,720,85.3C840,75,960,85,1080,112C1200,139,1320,181,1380,202.7L1440,224L1440,320L1380,320C1320,320,1200,320,1080,320C960,320,840,320,720,320C600,320,480,320,360,320C240,320,120,320,60,320L0,320Z"></path></svg>
+              </div>
+            )}
+            {activeTheme.decorations === 'chrome-drift' && (
+              <div className="absolute inset-8 z-0 pointer-events-none border-[1px] border-slate-400/50">
+                <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-slate-800 -translate-x-[1px] -translate-y-[1px]"></div>
+                <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-slate-800 translate-x-[1px] -translate-y-[1px]"></div>
+                <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-slate-800 -translate-x-[1px] translate-y-[1px]"></div>
+                <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-slate-800 translate-x-[1px] translate-y-[1px]"></div>
+                <div className="absolute top-2 right-4 text-xs font-mono text-slate-500 tracking-widest">DRFT_01</div>
+              </div>
+            )}
+            {activeTheme.decorations === 'modern-shapes' && (
+              <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+                <div className="absolute -top-32 -right-32 w-96 h-96 bg-red-50 rounded-full opacity-50 blur-3xl"></div>
+                <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-blue-50 rounded-full opacity-50 blur-3xl"></div>
+                <div className="absolute top-0 left-1/2 w-px h-full bg-slate-200/50"></div>
+                <div className="absolute top-1/2 left-0 w-full h-px bg-slate-200/50"></div>
+              </div>
+            )}
+
+            <div className="w-full h-full relative z-10" style={{ transform: `scale(${fontScale})`, transformOrigin: 'center center', transition: 'transform 0.3s ease' }}>
             
             {/* Generating Overlay */}
             {activeSlide.status === 'generating' && (
