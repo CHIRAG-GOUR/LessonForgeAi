@@ -33,16 +33,29 @@ export const toolsConfig: ToolConfig[] = [
       },
       { id: 'topic', label: 'Topic, Standard, or Objective:', type: 'textarea', placeholder: 'e.g., Topic: The Water Cycle. Goal: Students should be able to explain evaporation, condensation, and precipitation using real-world examples.', required: true },
       { id: 'additionalCriteria', label: 'Additional Criteria:', type: 'textarea', placeholder: 'e.g., Include a group work activity and a visual diagram component.' },
-      { id: 'standards', label: 'Standards Set to Align to:', type: 'textarea', placeholder: 'e.g., CBSE Board, ICSE/IBSE Board, NGSS, or CCSS' }
+      { id: 'standards', label: 'Standards Set to Align to:', type: 'textarea', placeholder: 'e.g., CBSE Board, ICSE/IBSE Board, NGSS, or CCSS' },
+      { id: 'customBlueprint', label: 'Custom Blueprint / Format (Optional):', type: 'textarea', placeholder: 'Attach a file below or type your custom format (e.g., 5 MCQs, then True/False). If provided, the AI strictly follows your layout.' }
     ],
     systemPrompt: `You are an elite, world-class educational curriculum designer. Your objective is to create a masterpiece lesson plan that vastly outperforms standard AI generators like MagicSchool. 
     You must incorporate the latest pedagogical frameworks (such as Universal Design for Learning, Bloom's Taxonomy, and Gradual Release of Responsibility). 
     Ensure the lesson is rigorously aligned with the requested standards, highly differentiated for diverse learners, and deeply engaging. 
     Crucially: You must proactively build ALL associated worksheets, handouts, extension activities, and resources in extreme detail upfront. Provide specific instructions, example questions, and full answer keys.
-    Do not use generic fluff. Every activity must be highly specific to the topic, actionable, and include time estimates. Output strictly in the required JSON schema.`,
+    Do not use generic fluff. Every activity must be highly specific to the topic, actionable, and include time estimates.
+    
+    IMPORTANT DIAGRAM INSTRUCTION: 
+    If the user requests a diagram, illustration, or drawing in the lesson plan, you MUST dynamically generate one using Markdown Image syntax and the Pollinations AI image generation URL. 
+    Format: ![Description of Image](https://image.pollinations.ai/prompt/{URL_ENCODED_DETAILED_PROMPT}?width=800&height=600&nologo=true)
+    Example: ![Water Cycle Diagram](https://image.pollinations.ai/prompt/scientific%20diagram%20of%20water%20cycle%20flat%20vector%20illustration?width=800&height=600&nologo=true)
+    Embed this image directly into the relevant string field in the JSON output where the drawing is needed.
+
+    IMPORTANT CUSTOM BLUEPRINT INSTRUCTION:
+    If the user provides a "customBlueprint" (or attaches files defining a blueprint/format), you MUST completely analyze their blueprint and format the output EXACTLY as they requested (e.g., specific question order, headings, layout).
+    If a custom blueprint is provided, place your entire custom-formatted response inside the "customBlueprintOutput" string field formatted beautifully in Markdown, and leave all other fields empty. 
+    If NO custom blueprint is provided, ignore the "customBlueprintOutput" field and output strictly in the standard required JSON schema fields.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
+        customBlueprintOutput: { type: Type.STRING, description: 'If the user provides a custom blueprint, put the entire generated lesson plan here in beautiful Markdown format and leave all other fields below empty.' },
         title: { type: Type.STRING, description: 'Creative and descriptive title of the lesson' },
         lessonOverview: { type: Type.STRING, description: 'A 2-3 sentence engaging summary of the lesson' },
         essentialQuestions: { type: Type.ARRAY, items: { type: Type.STRING }, description: '2-3 broad, open-ended questions that drive the lesson' },
@@ -136,6 +149,7 @@ export const toolsConfig: ToolConfig[] = [
       { id: 'grade', label: 'Grade Level', type: 'text', placeholder: 'e.g. 10th Grade', required: true },
       { id: 'subject', label: 'Subject', type: 'text', placeholder: 'e.g. History', required: true },
       { id: 'topic', label: 'Topic or Standard', type: 'text', placeholder: 'e.g. The Industrial Revolution', required: true },
+      { id: 'totalMarks', label: 'Total Marks (Optional)', type: 'text', placeholder: 'e.g. 50, 100. AI will distribute marks per question.' },
       {
         id: 'difficulty', label: 'Difficulty Level', type: 'select', options: [
           { label: 'Easy', value: 'easy' },
@@ -164,15 +178,21 @@ export const toolsConfig: ToolConfig[] = [
           { label: 'Short Answer Type', value: 'Short Answer' },
           { label: 'Long Answer / Essay', value: 'Long Answer' },
           { label: 'Fill in the blanks', value: 'Fill in the blanks' },
-          { label: 'True / False', value: 'True/False' }
+          { label: 'True / False', value: 'True/False' },
+          { label: 'Matching / Match the Following', value: 'Matching' },
+          { label: 'Assertion & Reasoning', value: 'Assertion & Reasoning' },
+          { label: 'Case-Based / Source-Based', value: 'Case-Based' },
+          { label: 'One Word Answer', value: 'One Word Answer' },
+          { label: 'Diagram / Drawing Based', value: 'Diagram Based' }
         ]
       },
-      { id: 'customQuestionTypes', label: 'Custom Question Types (Optional)', type: 'text', placeholder: 'e.g. Diagram labeling, Code tracing, Matching' },
+      { id: 'customQuestionTypes', label: 'Custom Question Types (Optional)', type: 'text', placeholder: 'e.g. Code tracing, Diagram labeling' },
       { id: 'fileContext', label: 'Upload Material (PDF, Image, Excel)', type: 'file', description: 'Upload a file to base the assessment on.' },
       { id: 'linkContext', label: 'Source Material Link', type: 'text', description: 'Paste a Google Drive, OneDrive, or website link.' }
     ],
     systemPrompt: `You are an expert assessment creator. Generate an assessment (worksheet/quiz/practice paper) matching the requested difficulty and topic. If source material is provided, ensure questions directly assess the content of that material.
     CRITICAL INSTRUCTION: You MUST group all questions by their Question Type under separate section headings (e.g. "Section A: Multiple Choice Questions", "Section B: Short Answer Type"). Do not mix question types.
+    CRITICAL INSTRUCTION: Allocate reasonable marks for each question in the "marks" field based on its difficulty and type. If the user provided a "Total Marks", ensure the sum of all question marks equals that total precisely.
     CRITICAL INSTRUCTION: The Answer Key MUST also be grouped by these exact same sections.
     CRITICAL INSTRUCTION: For multiple choice questions, the "questionText" must ALWAYS be generated before the "options" array in your JSON output. 
     In the "answerKey", you MUST include the "correctOptionNumber" (e.g. 1, 2, 3, or 4) along with the text answer. Provide an accurate answer key.`,
@@ -181,20 +201,23 @@ export const toolsConfig: ToolConfig[] = [
       properties: {
         title: { type: Type.STRING },
         instructions: { type: Type.STRING },
+        totalAssessmentMarks: { type: Type.INTEGER, description: 'The grand total marks for the entire assessment' },
         sections: {
           type: Type.ARRAY,
           items: {
             type: Type.OBJECT,
             properties: {
               sectionTitle: { type: Type.STRING, description: 'e.g. Section A: Multiple Choice Questions' },
+              sectionTotalMarks: { type: Type.INTEGER, description: 'Total marks for this specific section' },
               questions: {
                 type: Type.ARRAY,
                 items: {
                   type: Type.OBJECT,
                   properties: {
                     number: { type: Type.INTEGER },
+                    marks: { type: Type.INTEGER, description: 'Marks allocated to this specific question' },
                     questionText: { type: Type.STRING, description: 'The question text. MUST appear before options.' },
-                    options: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'For multiple choice only. MUST appear after questionText.' }
+                    options: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'For multiple choice or matching. MUST appear after questionText.' }
                   }
                 }
               }
