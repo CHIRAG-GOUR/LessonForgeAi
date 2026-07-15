@@ -4,6 +4,7 @@ import { THEME_REGISTRY, ThemeId } from '@/lib/presentation-pro/themes';
 import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wand2, Minus, Plus, Type, Maximize } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
 import { HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout, CardsLayout } from './layouts';
 
 interface Props {
@@ -160,9 +161,14 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
     }
   };
 
-  const exportAsPPTX = () => {
-    alert("Exporting to PPTX... (This requires backend integration to compile the layout and design tokens into a .pptx file, which will be implemented in Phase 4).");
+  const exportAsPPTX = async () => {
     setIsExportMenuOpen(false);
+    try {
+      await exportToPptx(presentation, localThemeId);
+    } catch (error) {
+      console.error("PPTX Export failed:", error);
+      alert("Failed to export PPTX. See console for details.");
+    }
   };
 
   const exportAsGoogleSlides = () => {
