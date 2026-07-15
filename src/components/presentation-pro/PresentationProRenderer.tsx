@@ -228,276 +228,256 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
               </div>
             )}
             
-            {/* Slide Component Router (Phase 3 will expand these) */}
-            <div className="flex-1 p-12 flex flex-col">
-              
-              {/* Media Handler */}
-              {activeSlide.content.isGeneratingImage ? (
-                <div className="absolute right-0 top-0 bottom-0 w-2/5 flex flex-col items-center justify-center bg-slate-100 dark:bg-slate-800 border-l border-slate-200 dark:border-slate-700">
-                  <Loader2 className="w-10 h-10 text-indigo-500 animate-spin mb-4" />
-                  <p className="text-sm font-medium text-slate-500">Generating HD Visual...</p>
-                </div>
-              ) : activeSlide.content.mediaUrl ? (
-                <div className="absolute right-0 top-0 bottom-0 w-2/5 overflow-hidden border-l border-slate-200 dark:border-slate-700">
-                  <img src={activeSlide.content.mediaUrl} alt="Slide Visual" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-r from-white dark:from-slate-900 to-transparent w-32"></div>
-                </div>
-              ) : null}
+            {/* Slide Component Router with Diverse Rotations */}
+            <div className="flex-1 w-full h-full relative">
+              {(() => {
+                const variant = activeSlideIndex % 4; // 0, 1, 2, 3 for rotation
+                const hasMedia = activeSlide.content.isGeneratingImage || activeSlide.content.mediaUrl;
+                const mediaComponent = hasMedia ? (
+                  <div className="w-full h-full relative bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
+                    {activeSlide.content.isGeneratingImage ? (
+                      <div className="flex flex-col items-center z-10">
+                        <Loader2 className="w-10 h-10 text-indigo-500 animate-spin mb-4" />
+                        <p className="text-sm font-medium text-slate-500">Generating Visual...</p>
+                      </div>
+                    ) : (
+                      <img src={activeSlide.content.mediaUrl!} alt="Slide Visual" className="w-full h-full object-cover" />
+                    )}
+                  </div>
+                ) : null;
 
-              <div className="relative z-10 flex flex-col h-full w-full">
-                {(() => {
-                  switch (activeSlide.layoutComponent) {
-                    case 'Hero':
-                    case 'Section':
+                const textContent = (align: 'left' | 'center' | 'right' = 'left') => (
+                  <div className={cn("flex flex-col justify-center h-full max-w-4xl", align === 'center' && "items-center text-center mx-auto")}>
+                    <h1 
+                      className="text-5xl md:text-6xl lg:text-7xl font-bold leading-tight mb-6 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
+                      style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
+                      contentEditable suppressContentEditableWarning
+                    >
+                      {activeSlide.content.title}
+                    </h1>
+                    {activeSlide.content.subtitle && (
+                      <h2 
+                        className="text-2xl md:text-3xl font-medium mb-8 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
+                        style={{ color: activeTheme.primaryColor }}
+                        contentEditable suppressContentEditableWarning
+                      >
+                        {activeSlide.content.subtitle}
+                      </h2>
+                    )}
+                    {activeSlide.content.bodyText && (
+                      <p 
+                        className="text-lg md:text-xl outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
+                        style={{ opacity: 0.9 }}
+                        contentEditable suppressContentEditableWarning
+                      >
+                        {activeSlide.content.bodyText}
+                      </p>
+                    )}
+                  </div>
+                );
+
+                switch (activeSlide.layoutComponent) {
+                  case 'Hero':
+                  case 'Section':
+                    if (hasMedia && variant === 0) {
+                      // Split Right
                       return (
-                        <div className="flex flex-col justify-center h-full max-w-4xl">
-                          <h1 
-                            className="text-5xl md:text-7xl font-bold leading-tight mb-6 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                            style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
+                        <div className="flex h-full w-full">
+                          <div className="w-1/2 p-12 lg:p-20 flex flex-col justify-center">{textContent('left')}</div>
+                          <div className="w-1/2">{mediaComponent}</div>
+                        </div>
+                      );
+                    } else if (hasMedia && variant === 1) {
+                      // Immersive Background with floating glass card
+                      return (
+                        <div className="relative h-full w-full flex items-center justify-center p-12">
+                          <div className="absolute inset-0">{mediaComponent}</div>
+                          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm"></div>
+                          <div className="relative z-10 bg-white/10 dark:bg-black/30 backdrop-blur-xl p-12 lg:p-20 rounded-3xl border border-white/20 shadow-2xl max-w-5xl w-full"
+                               style={{ borderRadius: activeTheme.borderRadius }}>
+                            <div className="flex flex-col items-center text-center">
+                              <h1 className="text-5xl md:text-7xl font-bold leading-tight mb-6 outline-none text-white drop-shadow-md"
+                                  style={{ fontFamily: activeTheme.fontFamilyHeading }} contentEditable suppressContentEditableWarning>
+                                {activeSlide.content.title}
+                              </h1>
+                              {activeSlide.content.subtitle && (
+                                <h2 className="text-3xl font-medium mb-8 outline-none text-white/90 drop-shadow" contentEditable suppressContentEditableWarning>
+                                  {activeSlide.content.subtitle}
+                                </h2>
+                              )}
+                              {activeSlide.content.bodyText && (
+                                <p className="text-xl max-w-3xl outline-none text-white/80" contentEditable suppressContentEditableWarning>
+                                  {activeSlide.content.bodyText}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    } else if (hasMedia && variant === 2) {
+                      // Split Left
+                      return (
+                        <div className="flex h-full w-full">
+                          <div className="w-1/2">{mediaComponent}</div>
+                          <div className="w-1/2 p-12 lg:p-20 flex flex-col justify-center">{textContent('left')}</div>
+                        </div>
+                      );
+                    } else {
+                      // Center Minimal
+                      return (
+                        <div className="flex h-full w-full items-center justify-center p-12">
+                          {textContent('center')}
+                        </div>
+                      );
+                    }
+
+                  case 'Quote':
+                    return (
+                      <div className="relative flex flex-col justify-center items-center h-full text-center p-12 lg:p-24 w-full">
+                        {hasMedia && (
+                          <>
+                            <div className="absolute inset-0 opacity-20 dark:opacity-30 mix-blend-overlay">{mediaComponent}</div>
+                            <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent"></div>
+                          </>
+                        )}
+                        <span className="text-8xl md:text-9xl mb-4 relative z-10" style={{ color: activeTheme.primaryColor, opacity: 0.2 }}>&quot;</span>
+                        <h2 
+                          className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight mb-8 relative z-10 outline-none max-w-5xl focus:ring-2 focus:ring-indigo-500/50 rounded"
+                          style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
+                          contentEditable suppressContentEditableWarning
+                        >
+                          {activeSlide.content.title}
+                        </h2>
+                        {activeSlide.content.subtitle && (
+                          <h3 
+                            className="text-2xl font-medium relative z-10 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded uppercase tracking-widest"
+                            style={{ color: activeTheme.primaryColor }}
                             contentEditable suppressContentEditableWarning
                           >
+                            — {activeSlide.content.subtitle}
+                          </h3>
+                        )}
+                      </div>
+                    );
+
+                  case 'Metrics':
+                  case 'Chart':
+                    return (
+                      <div className="flex flex-col h-full w-full p-12 lg:p-16">
+                        <div className="flex justify-between items-end mb-12">
+                          <div className="max-w-2xl">
+                            <h1 className="text-4xl md:text-5xl font-bold leading-tight mb-4 outline-none" style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }} contentEditable suppressContentEditableWarning>
+                              {activeSlide.content.title}
+                            </h1>
+                            {activeSlide.content.subtitle && (
+                              <h2 className="text-2xl font-medium outline-none" style={{ color: activeTheme.primaryColor }} contentEditable suppressContentEditableWarning>
+                                {activeSlide.content.subtitle}
+                              </h2>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-6 content-center">
+                          {activeSlide.content.items?.map((item, i) => (
+                            <div key={i} className={cn("p-8 flex flex-col items-center text-center transition-all h-full justify-center", activeTheme.cardStyle === 'flat' && "bg-black/5 dark:bg-white/5", activeTheme.cardStyle === 'shadow' && "bg-white dark:bg-slate-800 shadow-xl", activeTheme.cardStyle === 'border' && "border-2 border-current", activeTheme.cardStyle === 'glass' && "bg-white/10 dark:bg-black/20 backdrop-blur-md")} style={{ borderRadius: activeTheme.borderRadius }}>
+                              <div className="text-6xl lg:text-7xl font-black mb-4 outline-none tracking-tighter" style={{ color: activeTheme.primaryColor, fontFamily: activeTheme.fontFamilyHeading }} contentEditable suppressContentEditableWarning>
+                                {item.value || '0%'}
+                              </div>
+                              <h3 className="text-xl font-bold mb-2 outline-none" style={{ color: activeTheme.headingColor }} contentEditable suppressContentEditableWarning>{item.heading}</h3>
+                              <p className="text-sm outline-none opacity-80" contentEditable suppressContentEditableWarning>{item.text}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+
+                  case 'Timeline':
+                  case 'Process':
+                    return (
+                      <div className="flex flex-col h-full w-full p-12 lg:p-16">
+                        <div className="text-center mb-16">
+                          <h1 className="text-4xl md:text-5xl font-bold leading-tight mb-4 outline-none mx-auto" style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }} contentEditable suppressContentEditableWarning>
                             {activeSlide.content.title}
                           </h1>
                           {activeSlide.content.subtitle && (
-                            <h2 
-                              className="text-3xl font-medium mb-8 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                              style={{ color: activeTheme.primaryColor }}
-                              contentEditable suppressContentEditableWarning
-                            >
+                            <h2 className="text-xl font-medium outline-none mx-auto" style={{ color: activeTheme.primaryColor }} contentEditable suppressContentEditableWarning>
+                              {activeSlide.content.subtitle}
+                            </h2>
+                          )}
+                        </div>
+                        <div className="flex-1 flex flex-col justify-center max-w-5xl mx-auto w-full">
+                          <div className="flex justify-between items-start relative w-full gap-8">
+                            {/* Connector line */}
+                            <div className="absolute top-6 left-0 right-0 h-1 rounded-full opacity-20 z-0" style={{ backgroundColor: activeTheme.primaryColor }} />
+                            
+                            {activeSlide.content.items?.slice(0, 4).map((item, i) => (
+                              <div key={i} className="flex-1 relative z-10 pt-2">
+                                <div className="w-10 h-10 rounded-full border-4 mx-auto mb-6 bg-white dark:bg-slate-900 shadow-lg flex items-center justify-center text-sm font-bold" style={{ borderColor: activeTheme.primaryColor, color: activeTheme.primaryColor }}>
+                                  {i + 1}
+                                </div>
+                                <h3 className="text-xl font-bold mb-3 text-center outline-none" style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }} contentEditable suppressContentEditableWarning>
+                                  {item.heading}
+                                </h3>
+                                <p className="text-sm text-center outline-none opacity-80" contentEditable suppressContentEditableWarning>
+                                  {item.text}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    );
+
+                  case 'Comparison':
+                  case 'Cards':
+                  default:
+                    const cardLayoutVariant = activeSlideIndex % 2;
+                    return (
+                      <div className="flex flex-col h-full w-full p-12 lg:p-16 relative">
+                        {hasMedia && cardLayoutVariant === 1 && (
+                          <div className="absolute top-0 right-0 w-1/3 h-full opacity-10 dark:opacity-20 pointer-events-none mix-blend-luminosity">
+                            {mediaComponent}
+                            <div className="absolute inset-0 bg-gradient-to-r from-background to-transparent w-full"></div>
+                          </div>
+                        )}
+                        <div className="mb-10 max-w-3xl relative z-10">
+                          <h1 className="text-4xl md:text-5xl font-bold leading-tight mb-4 outline-none" style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }} contentEditable suppressContentEditableWarning>
+                            {activeSlide.content.title}
+                          </h1>
+                          {activeSlide.content.subtitle && (
+                            <h2 className="text-2xl font-medium mb-4 outline-none" style={{ color: activeTheme.primaryColor }} contentEditable suppressContentEditableWarning>
                               {activeSlide.content.subtitle}
                             </h2>
                           )}
                           {activeSlide.content.bodyText && (
-                            <p 
-                              className="text-xl max-w-2xl outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                              style={{ opacity: 0.9 }}
-                              contentEditable suppressContentEditableWarning
-                            >
+                            <p className="text-xl outline-none opacity-90" contentEditable suppressContentEditableWarning>
                               {activeSlide.content.bodyText}
                             </p>
                           )}
                         </div>
-                      );
 
-                    case 'Quote':
-                      return (
-                        <div className="flex flex-col justify-center items-center h-full text-center max-w-4xl mx-auto">
-                          <span className="text-8xl mb-4" style={{ color: activeTheme.primaryColor, opacity: 0.2 }}>&quot;</span>
-                          <h2 
-                            className="text-4xl md:text-5xl font-bold leading-tight mb-8 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                            style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
-                            contentEditable suppressContentEditableWarning
-                          >
-                            {activeSlide.content.title}
-                          </h2>
-                          {activeSlide.content.subtitle && (
-                            <h3 
-                              className="text-2xl font-medium outline-none focus:ring-2 focus:ring-indigo-500/50 rounded uppercase tracking-widest"
-                              style={{ color: activeTheme.primaryColor }}
-                              contentEditable suppressContentEditableWarning
-                            >
-                              — {activeSlide.content.subtitle}
-                            </h3>
-                          )}
-                        </div>
-                      );
-
-                    case 'Metrics':
-                    case 'Chart':
-                      return (
-                        <div className="flex flex-col h-full w-full">
-                          <h1 
-                            className="text-4xl font-bold leading-tight mb-2 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                            style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
-                            contentEditable suppressContentEditableWarning
-                          >
-                            {activeSlide.content.title}
-                          </h1>
-                          {activeSlide.content.subtitle && (
-                            <h2 
-                              className="text-xl font-medium mb-8 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                              style={{ color: activeTheme.primaryColor }}
-                              contentEditable suppressContentEditableWarning
-                            >
-                              {activeSlide.content.subtitle}
-                            </h2>
-                          )}
-                          <div className="flex-1 flex items-center justify-center">
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 w-full">
-                              {activeSlide.content.items?.map((item, i) => (
-                                <div 
-                                  key={i} 
-                                  className={cn(
-                                    "p-8 flex flex-col items-center text-center transition-all",
-                                    activeTheme.cardStyle === 'flat' && "bg-black/5 dark:bg-white/5",
-                                    activeTheme.cardStyle === 'shadow' && "bg-white dark:bg-slate-800 shadow-xl",
-                                    activeTheme.cardStyle === 'border' && "border-2 border-current",
-                                    activeTheme.cardStyle === 'glass' && "bg-white/10 dark:bg-black/20 backdrop-blur-md border border-white/20"
-                                  )}
-                                  style={{ borderRadius: activeTheme.borderRadius }}
-                                >
-                                  <div 
-                                    className="text-6xl font-black mb-4 outline-none" 
-                                    style={{ color: activeTheme.primaryColor, fontFamily: activeTheme.fontFamilyHeading }}
-                                    contentEditable suppressContentEditableWarning
-                                  >
-                                    {item.value || '0%'}
+                        {activeSlide.content.items && activeSlide.content.items.length > 0 && (
+                          <div className={cn("grid gap-6 mt-auto relative z-10", activeSlide.content.items.length > 2 ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-1 md:grid-cols-2", cardLayoutVariant === 0 ? "items-stretch" : "items-start")}>
+                            {activeSlide.content.items.map((item, i) => (
+                              <div key={i} className={cn("p-8 transition-all h-full", activeTheme.cardStyle === 'flat' && "bg-black/5 dark:bg-white/5", activeTheme.cardStyle === 'shadow' && "bg-white dark:bg-slate-800 shadow-xl border border-slate-100 dark:border-slate-700", activeTheme.cardStyle === 'border' && "border-2 border-current", activeTheme.cardStyle === 'glass' && "bg-white/10 dark:bg-black/20 backdrop-blur-md border border-white/20")} style={{ borderRadius: activeTheme.borderRadius }}>
+                                {item.value && (
+                                  <div className="text-5xl font-black mb-4 outline-none tracking-tight" style={{ color: activeTheme.primaryColor }} contentEditable suppressContentEditableWarning>
+                                    {item.value}
                                   </div>
-                                  <h3 
-                                    className="text-xl font-bold mb-2 outline-none"
-                                    style={{ color: activeTheme.headingColor }}
-                                    contentEditable suppressContentEditableWarning
-                                  >
-                                    {item.heading}
-                                  </h3>
-                                  <p 
-                                    className="text-sm outline-none" 
-                                    style={{ opacity: 0.8 }}
-                                    contentEditable suppressContentEditableWarning
-                                  >
-                                    {item.text}
-                                  </p>
-                                </div>
-                              ))}
-                            </div>
+                                )}
+                                <h3 className="text-2xl font-bold mb-3 outline-none" style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }} contentEditable suppressContentEditableWarning>
+                                  {item.heading}
+                                </h3>
+                                <p className="text-base outline-none opacity-80 leading-relaxed" contentEditable suppressContentEditableWarning>
+                                  {item.text}
+                                </p>
+                              </div>
+                            ))}
                           </div>
-                        </div>
-                      );
-
-                    case 'Timeline':
-                    case 'Process':
-                      return (
-                        <div className="flex flex-col h-full w-full">
-                          <h1 
-                            className="text-4xl font-bold leading-tight mb-2 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                            style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
-                            contentEditable suppressContentEditableWarning
-                          >
-                            {activeSlide.content.title}
-                          </h1>
-                          {activeSlide.content.subtitle && (
-                            <h2 
-                              className="text-xl font-medium mb-8 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                              style={{ color: activeTheme.primaryColor }}
-                              contentEditable suppressContentEditableWarning
-                            >
-                              {activeSlide.content.subtitle}
-                            </h2>
-                          )}
-                          <div className="flex-1 flex flex-col justify-center">
-                            <div className="flex justify-between items-start relative w-full gap-4">
-                              {/* Connector line */}
-                              <div className="absolute top-8 left-0 right-0 h-1 rounded-full opacity-20 z-0" style={{ backgroundColor: activeTheme.primaryColor }} />
-                              
-                              {activeSlide.content.items?.slice(0, 4).map((item, i) => (
-                                <div key={i} className="flex-1 relative z-10 pt-4">
-                                  <div 
-                                    className="w-8 h-8 rounded-full border-4 mx-auto mb-6 bg-white dark:bg-slate-900 shadow-sm"
-                                    style={{ borderColor: activeTheme.primaryColor }}
-                                  />
-                                  <h3 
-                                    className="text-xl font-bold mb-2 text-center outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                                    style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
-                                    contentEditable suppressContentEditableWarning
-                                  >
-                                    {item.heading}
-                                  </h3>
-                                  <p 
-                                    className="text-sm text-center outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                                    style={{ opacity: 0.8 }}
-                                    contentEditable suppressContentEditableWarning
-                                  >
-                                    {item.text}
-                                  </p>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      );
-
-                    case 'Comparison':
-                    case 'Cards':
-                    default:
-                      return (
-                        <div className="flex flex-col h-full w-full">
-                          <h1 
-                            className="text-4xl font-bold leading-tight mb-4 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                            style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
-                            contentEditable suppressContentEditableWarning
-                          >
-                            {activeSlide.content.title}
-                          </h1>
-                          
-                          {activeSlide.content.subtitle && (
-                            <h2 
-                              className="text-2xl font-medium mb-6 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                              style={{ color: activeTheme.primaryColor }}
-                              contentEditable suppressContentEditableWarning
-                            >
-                              {activeSlide.content.subtitle}
-                            </h2>
-                          )}
-
-                          {activeSlide.content.bodyText && (
-                            <p 
-                              className="text-xl mb-8 max-w-3xl outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                              style={{ opacity: 0.9 }}
-                              contentEditable suppressContentEditableWarning
-                            >
-                              {activeSlide.content.bodyText}
-                            </p>
-                          )}
-
-                          {activeSlide.content.items && activeSlide.content.items.length > 0 && (
-                            <div className={cn(
-                              "grid gap-6 mt-auto",
-                              activeSlide.content.items.length > 2 ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-1 md:grid-cols-2"
-                            )}>
-                              {activeSlide.content.items.map((item, i) => (
-                                <div 
-                                  key={i} 
-                                  className={cn(
-                                    "p-6 transition-all",
-                                    activeTheme.cardStyle === 'flat' && "bg-black/5 dark:bg-white/5",
-                                    activeTheme.cardStyle === 'shadow' && "bg-white dark:bg-slate-800 shadow-lg",
-                                    activeTheme.cardStyle === 'border' && "border-2 border-current",
-                                    activeTheme.cardStyle === 'glass' && "bg-white/10 dark:bg-black/20 backdrop-blur-md border border-white/20"
-                                  )}
-                                  style={{ borderRadius: activeTheme.borderRadius }}
-                                >
-                                  {item.value && (
-                                    <div 
-                                      className="text-4xl font-black mb-2 outline-none" 
-                                      style={{ color: activeTheme.primaryColor }}
-                                      contentEditable suppressContentEditableWarning
-                                    >
-                                      {item.value}
-                                    </div>
-                                  )}
-                                  <h3 
-                                    className="text-lg font-bold mb-2 outline-none"
-                                    style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
-                                    contentEditable suppressContentEditableWarning
-                                  >
-                                    {item.heading}
-                                  </h3>
-                                  <p 
-                                    className="text-sm outline-none" 
-                                    style={{ opacity: 0.8 }}
-                                    contentEditable suppressContentEditableWarning
-                                  >
-                                    {item.text}
-                                  </p>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                  }
-                })()}
-              </div>
+                        )}
+                      </div>
+                    );
+                }
+              })()}
             </div>
 
           </div>
