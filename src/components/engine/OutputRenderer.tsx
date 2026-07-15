@@ -463,6 +463,7 @@ export default function OutputRenderer({ data }: { data: any }) {
         .replace(/^##\s+(.*?)$/gm, "<strong class='font-bold text-slate-900 dark:text-slate-100 text-xl'>$1</strong>")
         .replace(/^#\s+(.*?)$/gm, "<strong class='font-bold text-slate-900 dark:text-slate-100 text-2xl'>$1</strong>")
         .replace(/^[-*]\s+(.*?)$/gm, "&bull; $1")
+        .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, "<img src='$2' alt='$1' class='max-w-full h-auto rounded-lg shadow-sm my-4 border border-slate-200 dark:border-slate-700 mx-auto' />")
         .replace(/\*\*(.*?)\*\*/g, "<strong class='font-semibold text-slate-900 dark:text-slate-100'>$1</strong>")
         .replace(/\*(.*?)\*/g, "<em class='text-slate-800 dark:text-slate-200'>$1</em>")
         .replace(/\n/g, "<br />");
