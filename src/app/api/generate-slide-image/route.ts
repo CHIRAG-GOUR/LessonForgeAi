@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     const finalPrompt = `${stylePrefix}${prompt}, extremely high quality, presentation slide ready, highly detailed`;
 
     const response = await gemini.models.generateContent({
-      model: 'gemini-3.1-flash-image',
+      model: 'gemini-3.1-flash',
       contents: finalPrompt,
       config: {
         responseModalities: ["IMAGE"]

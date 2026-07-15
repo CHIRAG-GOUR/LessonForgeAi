@@ -86,8 +86,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
 
           // Kick off background image generation if required
           if (generatedContent.requiresImage && generatedContent.mediaCaption) {
-            // User requested no automated image generation
-            // generateSlideImage(i, generatedContent.mediaCaption);
+            generateSlideImage(i, generatedContent.mediaCaption);
           }
 
         } catch (error) {
@@ -107,40 +106,40 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run once on mount
 
-  // const generateSlideImage = async (index: number, prompt: string) => {
-  //   try {
-  //     const response = await fetch('/api/generate-slide-image', {
-  //       method: 'POST',
-  //       headers: { 'Content-Type': 'application/json' },
-  //       body: JSON.stringify({ prompt, artStyle: 'modern professional presentation' })
-  //     });
-  //
-  //     if (response.ok) {
-  //       const result = await response.json();
-  //       setPresentation(prev => {
-  //         const newSlides = [...prev.slides];
-  //         newSlides[index].content = {
-  //           ...newSlides[index].content,
-  //           mediaUrl: result.imageUrl,
-  //           isGeneratingImage: false
-  //         };
-  //         return { ...prev, slides: newSlides };
-  //       });
-  //     } else {
-  //       throw new Error('Image generation failed');
-  //     }
-  //   } catch (err) {
-  //     console.error('Failed to generate image:', err);
-  //     setPresentation(prev => {
-  //       const newSlides = [...prev.slides];
-  //       newSlides[index].content = {
-  //         ...newSlides[index].content,
-  //         isGeneratingImage: false
-  //       };
-  //       return { ...prev, slides: newSlides };
-  //     });
-  //   }
-  // };
+  const generateSlideImage = async (index: number, prompt: string) => {
+    try {
+      const response = await fetch('/api/generate-slide-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, artStyle: 'modern professional presentation' })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        setPresentation(prev => {
+          const newSlides = [...prev.slides];
+          newSlides[index].content = {
+            ...newSlides[index].content,
+            mediaUrl: result.imageUrl,
+            isGeneratingImage: false
+          };
+          return { ...prev, slides: newSlides };
+        });
+      } else {
+        throw new Error('Image generation failed');
+      }
+    } catch (err) {
+      console.error('Failed to generate image:', err);
+      setPresentation(prev => {
+        const newSlides = [...prev.slides];
+        newSlides[index].content = {
+          ...newSlides[index].content,
+          isGeneratingImage: false
+        };
+        return { ...prev, slides: newSlides };
+      });
+    }
+  };
 
   const activeSlide = presentation.slides[activeSlideIndex];
 
@@ -283,7 +282,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                     case 'Quote':
                       return (
                         <div className="flex flex-col justify-center items-center h-full text-center max-w-4xl mx-auto">
-                          <span className="text-8xl mb-4" style={{ color: activeTheme.primaryColor, opacity: 0.2 }}>"</span>
+                          <span className="text-8xl mb-4" style={{ color: activeTheme.primaryColor, opacity: 0.2 }}>&quot;</span>
                           <h2 
                             className="text-4xl md:text-5xl font-bold leading-tight mb-8 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
                             style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
