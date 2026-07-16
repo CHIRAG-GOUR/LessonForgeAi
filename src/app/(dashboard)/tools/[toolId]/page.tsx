@@ -10,6 +10,9 @@ import DynamicForm from '@/components/engine/DynamicForm';
 import OutputRenderer from '@/components/engine/OutputRenderer';
 import { CustomVideoPlayer } from "@/components/CustomVideoPlayer";
 import PresentationRenderer from '@/components/engine/PresentationRenderer';
+import OutlineEditor from '@/components/presentation-pro/OutlineEditor';
+import PresentationProRenderer from '@/components/presentation-pro/PresentationProRenderer';
+import { ThemeId } from '@/lib/presentation-pro/themes';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { saveGeneration, getGeneration } from '@/lib/firebase/firestore';
 import { db } from '@/lib/firebase/config';
@@ -22,6 +25,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   const [tool, setTool] = useState<ToolConfig | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [output, setOutput] = useState<any>(null);
+  const [outline, setOutline] = useState<any>(null);
+  const [isGeneratingSlides, setIsGeneratingSlides] = useState(false);
   const [lastInputs, setLastInputs] = useState<any>(null);
   const [refinementPrompt, setRefinementPrompt] = useState("");
   const [isRefining, setIsRefining] = useState(false);
@@ -29,6 +34,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   const [showTutorial, setShowTutorial] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(1);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>('apple-keynote');
 
   // Load tool config
   useEffect(() => {
@@ -38,6 +44,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     }
     setTool(config);
     setOutput(null);
+    setOutline(null);
+    setIsGeneratingSlides(false);
   }, [toolId]);
 
   // Check if user has seen tutorial before
@@ -66,6 +74,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   if (!tool) return null;
 
   const isPresentationTool = tool.id === 'presentation-generator';
+  const isPresentationPro = tool.id === 'presentation-pro';
 
   const handleSubmit = async (data: any) => {
     setIsLoading(true);
@@ -150,10 +159,15 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         }
       }
 
-      setOutput(parsedOutput);
+      if (isPresentationPro) {
+        // Outline is generated
+        setOutline(parsedOutput);
+      } else {
+        setOutput(parsedOutput);
+      }
 
-      // Auto-collapse sidebar when presentation is generated
-      if (isPresentationTool) {
+      // Auto-collapse sidebar when presentation or outline is generated
+      if (isPresentationTool || isPresentationPro) {
         setSidebarCollapsed(true);
       }
 
@@ -484,6 +498,16 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
               )}
             </div>
           </div>
+        ) : isPresentationPro && outline && !isGeneratingSlides ? (
+          <OutlineEditor 
+            outline={outline}
+            selectedThemeId={selectedThemeId}
+            onThemeSelect={setSelectedThemeId}
+            onUpdate={setOutline} 
+            onGenerateSlides={() => setIsGeneratingSlides(true)} 
+          />
+        ) : isPresentationPro && outline && isGeneratingSlides ? (
+          <PresentationProRenderer outline={outline} selectedThemeId={selectedThemeId} />
         ) : isPresentationTool && output ? (
           <PresentationRenderer data={output} generationId={generationId} />
         ) : (

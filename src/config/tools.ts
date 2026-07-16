@@ -902,8 +902,70 @@ export const toolsConfig: ToolConfig[] = [
       additionalDetails: 'Include field measurements at local parks and urban streets.',
       standards: 'SC.HS.3.7.b, SC.HS.1.7.b'
     }
+  },
+  {
+    id: 'presentation-pro',
+    name: 'Presentation Builder (Pro)',
+    description: 'Next-Generation Multi-Agent Presentation Builder. Edit outlines, auto-generate charts, use modern react layouts, and more.',
+    iconName: 'projector',
+    inputs: [
+      { id: 'topic', label: 'What is this presentation about?', type: 'textarea', placeholder: 'e.g. A pitch deck for a sustainable coffee startup focusing on fair trade and zero waste...', required: true },
+      { id: 'targetAudience', label: 'Target Audience', type: 'text', placeholder: 'e.g. Angel Investors, 5th Graders, Corporate Executives', required: true },
+      {
+        id: 'numberOfSlides', label: 'Estimated Length', type: 'select', required: true, options: [
+          { label: 'Short (5-7 Slides)', value: '7' },
+          { label: 'Medium (10-15 Slides)', value: '12' },
+          { label: 'Comprehensive (15-20 Slides)', value: '18' }
+        ]
+      },
+      {
+        id: 'presentationStyle', label: 'Tone & Structure', type: 'select', required: true, options: [
+          { label: 'Pitch Deck / Startup', value: 'pitch' },
+          { label: 'Educational / Academic', value: 'educational' },
+          { label: 'Executive / Corporate', value: 'executive' },
+          { label: 'Creative / Storytelling', value: 'storytelling' },
+          { label: 'Data-Driven / Analytical', value: 'data-driven' }
+        ]
+      },
+      { id: 'fileContext', label: 'Upload Materials (PDF, Image, Word, PPT)', type: 'file', description: 'Upload research papers, existing decks, or brand guidelines.' },
+      { id: 'linkContext', label: 'Source Material Link', type: 'text', description: 'Paste a YouTube link, Google Doc, or website.' }
+    ],
+    systemPrompt: `You are the 'Planner Agent' of an elite Multi-Agent Presentation Engine.
+    Your sole responsibility is to analyze the user's prompt and any provided context, and output a highly structured Presentation Outline JSON.
+    DO NOT write the full slide content yet. Focus strictly on the structural narrative, the exact title of each slide, and the 'intent' (what this slide needs to accomplish or show).
+    Suggest a 'layout' type for each slide that would best fit the intent.
+    Output strictly in the required JSON schema.`,
+    outputSchema: {
+      type: Type.OBJECT,
+      properties: {
+        presentationTitle: { type: Type.STRING, description: 'A highly engaging title for the entire deck.' },
+        targetAudience: { type: Type.STRING, description: 'The primary audience this deck is optimized for.' },
+        tone: { type: Type.STRING, description: 'The overall tone (e.g., Professional, Playful, Persuasive).' },
+        slides: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              slideNumber: { type: Type.INTEGER },
+              title: { type: Type.STRING, description: 'Short, punchy title for this specific slide.' },
+              intent: { type: Type.STRING, description: 'Detailed instruction for the Content Agent on what this slide must cover (e.g. "Explain the 3 core features using a comparison layout with stats").' },
+              suggestedLayout: { type: Type.STRING, description: 'One of: Hero, Timeline, Metrics, Comparison, Process, Cards, Quote, Chart, Section, Standard' }
+            },
+            required: ['slideNumber', 'title', 'intent', 'suggestedLayout']
+          }
+        }
+      },
+      required: ['presentationTitle', 'targetAudience', 'tone', 'slides']
+    } as Schema,
+    exemplarInputs: {
+      topic: 'The Future of Artificial Intelligence in Healthcare',
+      targetAudience: 'Medical Students and Researchers',
+      numberOfSlides: '12',
+      presentationStyle: 'educational'
+    }
   }
 ];
+
 
 export const getToolConfig = (id: string): ToolConfig | undefined => {
   return toolsConfig.find((t) => t.id === id);

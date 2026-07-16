@@ -345,9 +345,11 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
             
             {/* Slide Component Router with Diverse Rotations */}
             <div className="flex-1 w-full h-full relative">
+              
               {(() => {
                 const variant = activeSlideIndex % 4; // 0, 1, 2, 3 for rotation
                 const hasMedia = activeSlide.content.isGeneratingImage || activeSlide.content.mediaUrl;
+                
                 const mediaComponent = hasMedia ? (
                   <div className="w-full h-full relative bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
                     {activeSlide.content.isGeneratingImage ? (
@@ -361,14 +363,14 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                   </div>
                 ) : null;
 
-                const textContent = (align: 'left' | 'center' | 'right' = 'left') => (
-                  <div className={cn("flex flex-col justify-center h-full max-w-4xl", align === 'center' && "items-center text-center mx-auto")}>
+                const TextContentNode = ({ align = 'left' }: { align?: 'left' | 'center' | 'right' }) => (
+                  <div className={cn("flex flex-col justify-center h-full w-full max-w-4xl z-50", align === 'center' && "items-center text-center mx-auto")}>
                     <h1 
                       className="text-5xl md:text-6xl lg:text-7xl font-bold leading-tight mb-6 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
                       style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
                       contentEditable suppressContentEditableWarning
                     >
-                      {activeSlide.content.title}
+                      {activeSlide.content.title || 'Untitled Slide'}
                     </h1>
                     {activeSlide.content.subtitle && (
                       <h2 
@@ -382,7 +384,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                     {activeSlide.content.bodyText && (
                       <p 
                         className="text-lg md:text-xl outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                        style={{ opacity: 0.9 }}
+                        style={{ opacity: 0.9, color: activeTheme.textColor }}
                         contentEditable suppressContentEditableWarning
                       >
                         {activeSlide.content.bodyText}
@@ -391,34 +393,37 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                   </div>
                 );
 
-                {(() => {
-                  const layoutProps = {
-                    slide: activeSlide,
-                    theme: activeTheme,
-                    hasMedia,
-                    mediaComponent,
-                    variant,
-                    textContent
-                  };
+                const layoutProps = {
+                  slide: activeSlide,
+                  theme: activeTheme,
+                  hasMedia: !!hasMedia,
+                  mediaComponent,
+                  variant,
+                  textContent: (align: 'left' | 'center' | 'right' = 'left') => <TextContentNode align={align} />
+                };
 
+                // Add a fallback in case layoutComponent is missing
+                const LayoutToRender = (() => {
                   switch (activeSlide.layoutComponent) {
                     case 'Hero':
                     case 'Section':
-                      return <HeroLayout {...layoutProps} />;
+                      return HeroLayout;
                     case 'Quote':
-                      return <QuoteLayout {...layoutProps} />;
+                      return QuoteLayout;
                     case 'Metrics':
                     case 'Chart':
-                      return <MetricsLayout {...layoutProps} />;
+                      return MetricsLayout;
                     case 'Timeline':
                     case 'Process':
-                      return <TimelineLayout {...layoutProps} />;
+                      return TimelineLayout;
                     case 'Comparison':
                     case 'Cards':
                     default:
-                      return <CardsLayout {...layoutProps} />;
+                      return HeroLayout; // Default to Hero instead of Cards to ensure it handles non-array data
                   }
-                })()}
+                })();
+
+                return <LayoutToRender {...layoutProps} />;
               })()}
             </div>
             </div>
