@@ -13,9 +13,7 @@ export type ThemeId =
   | 'abstract-mesh'
   | 'geometric-waves'
   | 'chrome-drift'
-  | 'modern-business'
-  | 'reveal-dracula'
-  | 'marp-gaia';
+  | 'modern-business';
 
 export interface ThemeConfig {
   id: ThemeId;

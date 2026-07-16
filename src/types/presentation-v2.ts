@@ -48,10 +48,15 @@ export interface PresentationV2 {
     accentColor: string;
     backgroundColor: string;
     textColor: string;
+    headingColor: string;
     fontFamilyHeading: string;
     fontFamilyBody: string;
     borderRadius: string;
-    cardStyle: 'flat' | 'shadow' | 'glass' | 'border';
+    cardStyle: 'flat' | 'shadow' | 'glass' | 'border' | 'neumorphic';
+    spacingScale?: 'tight' | 'normal' | 'relaxed' | 'spacious';
+    animationPreset?: 'fade' | 'slide' | 'scale' | 'none';
+    decorations?: 'none' | 'blobs' | 'grid' | 'dots' | 'notebook' | 'modern-shapes' | 'geometric-waves' | 'chrome-drift' | 'mesh-gradient';
+    backgroundPattern?: string;
   };
   slides: SlideV2[];
 }

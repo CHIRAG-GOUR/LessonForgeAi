@@ -22,7 +22,7 @@ export const TimelineLayout: React.FC<LayoutProps> = ({
           {/* Connector line */}
           <div className="absolute top-6 left-0 right-0 h-1 rounded-full opacity-20 z-0" style={{ backgroundColor: theme.primaryColor }} />
           
-          {slide.content.items?.slice(0, 4).map((item, i) => (
+          {slide.content.items?.slice(0, 4).map((item: any, i: number) => (
             <div key={i} className="flex-1 relative z-10 pt-2">
               <div className="w-10 h-10 rounded-full border-4 mx-auto mb-6 bg-white dark:bg-slate-900 shadow-lg flex items-center justify-center text-sm font-bold" style={{ borderColor: theme.primaryColor, color: theme.primaryColor }}>
                 {i + 1}

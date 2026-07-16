@@ -1,10 +1,11 @@
 import pptxgen from 'pptxgenjs';
-import { PresentationData } from '@/types/presentation-v2';
+import { PresentationV2 } from '@/types/presentation-v2';
 import { THEME_REGISTRY, ThemeId } from './themes';
 
-export async function exportToPptx(presentation: PresentationData, themeId: ThemeId = 'apple-keynote') {
+export async function exportToPptx(presentation: PresentationV2, themeId: ThemeId = 'apple-keynote') {
   const pptx = new pptxgen();
   const theme = THEME_REGISTRY[themeId];
+  const themeStyles = theme.styles;
 
   // 1. Setup Master Slide based on Theme
   // To keep it dynamic, we use the theme's colors and fonts.
@@ -13,18 +14,18 @@ export async function exportToPptx(presentation: PresentationData, themeId: Them
 
   // Base text formatting derived from theme
   const titleProps: pptxgen.TextPropsOptions = {
-    fontFace: theme.fontFamilyHeading,
-    color: theme.headingColor.replace('#', ''),
+    fontFace: themeStyles.fontFamilyHeading,
+    color: themeStyles.headingColor.replace('#', ''),
     bold: true,
   };
 
   const bodyProps: pptxgen.TextPropsOptions = {
-    fontFace: theme.fontFamilyBody,
-    color: theme.textColor.replace('#', ''),
+    fontFace: themeStyles.fontFamilyBody,
+    color: themeStyles.textColor.replace('#', ''),
   };
   
-  const accentColor = theme.primaryColor.replace('#', '');
-  const bgColor = theme.backgroundColor.replace('#', '');
+  const accentColor = themeStyles.primaryColor.replace('#', '');
+  const bgColor = themeStyles.backgroundColor.replace('#', '');
   
   // Define a master slide
   pptx.defineSlideMaster({
@@ -47,9 +48,7 @@ export async function exportToPptx(presentation: PresentationData, themeId: Them
     const subtitleText = slide.content.subtitle || '';
     const bodyText = slide.content.bodyText || '';
 
-    // Handle Media (Image)
-    // We assume mediaUrl is accessible
-    const addMedia = (x: number | string, y: number | string, w: number | string, h: number | string) => {
+    const addMedia = (x: any, y: any, w: any, h: any) => {
       if (slide.content.mediaUrl) {
         pptxSlide.addImage({ path: slide.content.mediaUrl, x, y, w, h, sizing: { type: 'cover', w, h } });
       }
@@ -92,7 +91,7 @@ export async function exportToPptx(presentation: PresentationData, themeId: Them
         if (slide.content.items && slide.content.items.length > 0) {
           const itemCount = slide.content.items.length;
           const widthPerItem = 90 / itemCount;
-          slide.content.items.forEach((item, i) => {
+          slide.content.items.forEach((item: any, i: number) => {
             const xPos = 5 + (i * widthPerItem);
             pptxSlide.addText(item.value || '', { ...titleProps, color: accentColor, x: `${xPos}%`, y: '45%', w: `${widthPerItem - 2}%`, fontSize: 48, align: 'center' });
             pptxSlide.addText(item.heading, { ...titleProps, x: `${xPos}%`, y: '65%', w: `${widthPerItem - 2}%`, fontSize: 18, align: 'center' });
@@ -112,11 +111,11 @@ export async function exportToPptx(presentation: PresentationData, themeId: Them
           const itemCount = Math.min(slide.content.items.length, 4);
           const widthPerItem = 80 / (itemCount > 1 ? itemCount - 1 : 1);
           
-          slide.content.items.slice(0, 4).forEach((item, i) => {
+          slide.content.items.slice(0, 4).forEach((item: any, i: number) => {
             const xPos = 10 + (i * widthPerItem);
             // Circle
-            pptxSlide.addShape(pptx.ShapeType.oval, { x: `${xPos - 2}%`, y: '46%', w: '4%', h: '8%', fill: { color: bgColor }, line: { color: accentColor, width: 3 } });
-            pptxSlide.addText(`${i + 1}`, { fontFace: theme.fontFamilyHeading, color: accentColor, x: `${xPos - 2}%`, y: '46%', w: '4%', h: '8%', fontSize: 14, align: 'center', valign: 'middle', bold: true });
+            pptxSlide.addShape((pptx.ShapeType as any).oval || (pptx.ShapeType as any).ellipse || 'ellipse', { x: `${xPos - 2}%`, y: '46%', w: '4%', h: '8%', fill: { color: bgColor }, line: { color: accentColor, width: 3 } });
+            pptxSlide.addText(`${i + 1}`, { fontFace: themeStyles.fontFamilyHeading, color: accentColor, x: `${xPos - 2}%`, y: '46%', w: '4%', h: '8%', fontSize: 14, align: 'center', valign: 'middle', bold: true });
             
             // Text
             pptxSlide.addText(item.heading, { ...titleProps, x: `${xPos - 7.5}%`, y: '58%', w: '15%', fontSize: 16, align: 'center' });
@@ -139,12 +138,12 @@ export async function exportToPptx(presentation: PresentationData, themeId: Them
           const widthPerItem = isTwoGrid ? 40 : 28;
           const xGap = isTwoGrid ? 10 : 4;
           
-          slide.content.items.forEach((item, i) => {
+          slide.content.items.forEach((item: any, i: number) => {
             const xPos = 5 + (i * (widthPerItem + xGap));
             
             // Card background based on theme style
-            if (theme.cardStyle === 'shadow' || theme.cardStyle === 'border') {
-               pptxSlide.addShape(pptx.ShapeType.rect, { x: `${xPos}%`, y: yStart, w: `${widthPerItem}%`, h: '50%', fill: { color: theme.cardStyle === 'shadow' ? 'FFFFFF' : bgColor }, line: theme.cardStyle === 'border' ? { color: accentColor } : undefined });
+            if (themeStyles.cardStyle === 'shadow' || themeStyles.cardStyle === 'border') {
+               pptxSlide.addShape(pptx.ShapeType.rect, { x: `${xPos}%`, y: yStart, w: `${widthPerItem}%`, h: '50%', fill: { color: themeStyles.cardStyle === 'shadow' ? 'FFFFFF' : bgColor }, line: themeStyles.cardStyle === 'border' ? { color: accentColor } : undefined });
             }
 
             if (item.value) {
@@ -158,8 +157,8 @@ export async function exportToPptx(presentation: PresentationData, themeId: Them
     }
     
     // Slide Notes
-    if (slide.notes) {
-      pptxSlide.addNotes(slide.notes);
+    if (slide.speakerNotes) {
+      pptxSlide.addNotes(slide.speakerNotes);
     }
   });
 

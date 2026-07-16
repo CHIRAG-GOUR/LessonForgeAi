@@ -36,7 +36,7 @@ export const CardsLayout: React.FC<LayoutProps> = ({
 
       {slide.content.items && slide.content.items.length > 0 && (
         <div className={cn("grid gap-6 mt-auto relative z-10", slide.content.items.length > 2 ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-1 md:grid-cols-2", cardLayoutVariant === 0 ? "items-stretch" : "items-start")}>
-          {slide.content.items.map((item, i) => (
+          {slide.content.items.map((item: any, i: number) => (
             <div key={i} className={cn("p-8 transition-all h-full", theme.cardStyle === 'flat' && "bg-black/5 dark:bg-white/5", theme.cardStyle === 'shadow' && "bg-white dark:bg-slate-800 shadow-xl border border-slate-100 dark:border-slate-700", theme.cardStyle === 'border' && "border-2 border-current", theme.cardStyle === 'glass' && "bg-white/10 dark:bg-black/20 backdrop-blur-md border border-white/20")} style={{ borderRadius: theme.borderRadius }}>
               {item.value && (
                 <div className="text-5xl font-black mb-4 outline-none tracking-tight" style={{ color: theme.primaryColor }} contentEditable suppressContentEditableWarning>

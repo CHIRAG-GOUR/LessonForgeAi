@@ -28,7 +28,10 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
     id: 'draft-' + Date.now(),
     title: outline.presentationTitle,
     themeId: selectedThemeId,
-    theme: activeTheme,
+    theme: {
+      ...activeTheme,
+      family: selectedTheme.family,
+    },
     slides: outline.slides.map(s => ({
       id: s.id,
       slideNumber: s.slideNumber,
@@ -395,7 +398,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
 
                 const layoutProps = {
                   slide: activeSlide,
-                  theme: activeTheme,
+                  theme: presentation.theme,
                   hasMedia: !!hasMedia,
                   mediaComponent,
                   variant,
