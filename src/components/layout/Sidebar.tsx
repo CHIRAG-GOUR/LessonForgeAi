@@ -64,7 +64,12 @@ export default function Sidebar() {
           
           {toolsConfig.map((tool, index) => {
             const isSuperAdmin = userData?.role === 'superadmin';
-            const isAllowed = isSuperAdmin || (userData?.allowedTools && userData.allowedTools.includes(tool.id));
+            let isAllowed = isSuperAdmin || (userData?.allowedTools && userData.allowedTools.includes(tool.id));
+            
+            // Lock Presentation Pro exclusively for pa1@skillizee.io
+            if (tool.id === 'presentation-pro') {
+              isAllowed = user?.email?.toLowerCase() === 'pa1@skillizee.io';
+            }
             
             if (!isAllowed) return null;
             

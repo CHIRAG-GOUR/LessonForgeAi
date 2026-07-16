@@ -21,7 +21,7 @@ import { doc, getDoc } from 'firebase/firestore';
 export default function ToolPage({ params }: { params: Promise<{ toolId: string }> }) {
   const { toolId } = use(params);
   const searchParams = useSearchParams();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [tool, setTool] = useState<ToolConfig | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [output, setOutput] = useState<any>(null);
@@ -72,6 +72,22 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   }, [searchParams]);
 
   if (!tool) return null;
+
+  if (!authLoading && tool.id === 'presentation-pro') {
+    if (user?.email?.toLowerCase() !== 'pa1@skillizee.io') {
+      return (
+        <div className="flex flex-col items-center justify-center h-full w-full text-center p-8 bg-slate-50 dark:bg-slate-950">
+          <div className="max-w-md">
+            <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-200 mb-2">Access Restricted</h2>
+            <p className="text-slate-500 mb-6">Presentation Pro is currently in exclusive closed beta. You do not have permission to access this tool.</p>
+            <Link href="/dashboard" className="bg-[#1877F2] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-blue-600 transition-colors">
+              Return to Dashboard
+            </Link>
+          </div>
+        </div>
+      );
+    }
+  }
 
   const isPresentationTool = tool.id === 'presentation-generator';
   const isPresentationPro = tool.id === 'presentation-pro';
