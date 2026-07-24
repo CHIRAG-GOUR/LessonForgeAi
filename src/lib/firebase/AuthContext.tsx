@@ -120,14 +120,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!auth || !db) return;
     
     const { createUserWithEmailAndPassword } = await import('firebase/auth');
-    const { setDoc, doc } = await import('firebase/firestore');
-    
+    const { setUserProfile } = await import('@/data/users');
+
     const result = await createUserWithEmailAndPassword(auth, email, pass);
     const uid = result.user.uid;
     
     const token = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-    
-    await setDoc(doc(db, 'users', uid), {
+
+    await setUserProfile(uid, {
       email,
       name,
       isVerified: false,

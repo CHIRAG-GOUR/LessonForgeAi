@@ -13,6 +13,10 @@ interface AdminUser {
   allowedTools?: string[];
   approvedUntil?: number | null;
   inviteSent?: boolean;
+  teacherId?: string;
+  name?: string;
+  preContext?: string;
+  defaultGrade?: string;
 }
 
 export default function AdminSettings() {
@@ -24,6 +28,10 @@ export default function AdminSettings() {
   const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState<'admin'|'coordinator'|'teacher'>('teacher');
+  const [newTeacherId, setNewTeacherId] = useState('');
+  const [newName, setNewName] = useState('');
+  const [newPreContext, setNewPreContext] = useState('');
+  const [newDefaultGrade, setNewDefaultGrade] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -109,7 +117,15 @@ export default function AdminSettings() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ email: newEmail.trim(), role: newRole, password: newPassword }),
+        body: JSON.stringify({ 
+          email: newEmail.trim(), 
+          role: newRole, 
+          password: newPassword, 
+          teacherId: newTeacherId.trim(), 
+          name: newName.trim(),
+          preContext: newPreContext.trim(),
+          defaultGrade: newDefaultGrade.trim()
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to add user');
@@ -117,6 +133,10 @@ export default function AdminSettings() {
       setAdmins(data.admins);
       setNewEmail('');
       setNewPassword('');
+      setNewTeacherId('');
+      setNewName('');
+      setNewPreContext('');
+      setNewDefaultGrade('');
       showMessage('User added successfully.');
     } catch (err: any) {
       showMessage(err.message, true);
@@ -170,6 +190,31 @@ export default function AdminSettings() {
       
       setAdmins(data.admins);
       showMessage('Access date updated.');
+    } catch (err: any) {
+      showMessage(err.message, true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleUpdateContext = async (email: string, field: 'preContext'|'defaultGrade', value: string) => {
+    if (!user) return;
+    setIsLoading(true);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/admins', {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ email, [field]: value }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update context');
+      
+      setAdmins(data.admins);
+      showMessage('Teacher context updated.');
     } catch (err: any) {
       showMessage(err.message, true);
     } finally {
@@ -247,7 +292,8 @@ export default function AdminSettings() {
                 <div key={admin.email} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-slate-50 border border-slate-100 rounded-2xl hover:border-indigo-100 transition-colors gap-4">
                   <div>
                     <p className="font-bold text-slate-800 flex items-center gap-2">
-                      {admin.email}
+                      {admin.name ? `${admin.name} (${admin.email})` : admin.email}
+                      {admin.teacherId && <span className="text-xs bg-slate-200 text-slate-600 px-2 py-0.5 rounded ml-2">ID: {admin.teacherId}</span>}
                     </p>
                     <span className={`text-xs font-bold uppercase tracking-wider px-2 py-1 rounded-md mt-1 inline-block ${admin.role === 'superadmin' ? 'bg-rose-100 text-rose-700' : admin.role === 'admin' ? 'bg-indigo-100 text-indigo-700' : admin.role === 'coordinator' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}`}>
                       {admin.role}
@@ -271,7 +317,35 @@ export default function AdminSettings() {
                         </button>
                       </div>
                       
-                      <div className="w-full bg-white p-3 rounded-xl border border-slate-200">
+                      <div className="w-full bg-white p-3 rounded-xl border border-slate-200 mt-2">
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Teacher Pre-Context & Grade</p>
+                        <input
+                          type="text"
+                          placeholder="Default Grade (e.g. 10th Grade)"
+                          className="w-full text-xs bg-slate-50 border border-slate-200 rounded p-2 mb-2 outline-none focus:ring-1 focus:ring-indigo-500"
+                          defaultValue={admin.defaultGrade || ''}
+                          onBlur={(e) => {
+                            if (e.target.value !== admin.defaultGrade) {
+                              handleUpdateContext(admin.email, 'defaultGrade', e.target.value);
+                            }
+                          }}
+                          disabled={isLoading}
+                        />
+                        <textarea
+                          placeholder="Teacher Context (e.g. strict, uses analogies)..."
+                          className="w-full text-xs bg-slate-50 border border-slate-200 rounded p-2 outline-none focus:ring-1 focus:ring-indigo-500"
+                          rows={2}
+                          defaultValue={admin.preContext || ''}
+                          onBlur={(e) => {
+                            if (e.target.value !== admin.preContext) {
+                              handleUpdateContext(admin.email, 'preContext', e.target.value);
+                            }
+                          }}
+                          disabled={isLoading}
+                        />
+                      </div>
+
+                      <div className="w-full bg-white p-3 rounded-xl border border-slate-200 mt-2">
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Allowed Tools</p>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           {toolsConfig.map(tool => (
@@ -319,7 +393,23 @@ export default function AdminSettings() {
               ))}
             </div>
 
-            <form onSubmit={handleAddAdmin} className="mt-6 flex flex-col sm:flex-row gap-3 relative z-10">
+            <form onSubmit={handleAddAdmin} className="mt-6 flex flex-col sm:flex-row gap-3 relative z-10 flex-wrap">
+              <input
+                type="text"
+                placeholder="Full Name"
+                className="flex-1 min-w-[150px] bg-slate-50 border border-slate-200 text-slate-800 px-4 py-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all font-medium"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                disabled={isLoading}
+              />
+              <input
+                type="text"
+                placeholder="Teacher ID"
+                className="flex-1 min-w-[120px] bg-slate-50 border border-slate-200 text-slate-800 px-4 py-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all font-medium"
+                value={newTeacherId}
+                onChange={(e) => setNewTeacherId(e.target.value)}
+                disabled={isLoading}
+              />
               <input
                 type="email"
                 placeholder="teacher@school.com"
@@ -338,6 +428,22 @@ export default function AdminSettings() {
                 disabled={isLoading}
                 required
                 minLength={6}
+              />
+              <input
+                type="text"
+                placeholder="Default Grade (e.g. 10th)"
+                className="flex-1 min-w-[120px] bg-slate-50 border border-slate-200 text-slate-800 px-4 py-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all font-medium"
+                value={newDefaultGrade}
+                onChange={(e) => setNewDefaultGrade(e.target.value)}
+                disabled={isLoading}
+              />
+              <textarea
+                placeholder="Pre-Context (e.g. Focus on STEM...)"
+                className="w-full bg-slate-50 border border-slate-200 text-slate-800 px-4 py-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all font-medium"
+                value={newPreContext}
+                onChange={(e) => setNewPreContext(e.target.value)}
+                disabled={isLoading}
+                rows={2}
               />
               <select 
                 value={newRole}

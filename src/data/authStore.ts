@@ -6,6 +6,10 @@ export interface AdminUser {
   allowedTools?: string[];
   approvedUntil?: number | null;
   inviteSent?: boolean;
+  teacherId?: string;
+  name?: string;
+  preContext?: string;
+  defaultGrade?: string;
 }
 
 export interface UserUsage {

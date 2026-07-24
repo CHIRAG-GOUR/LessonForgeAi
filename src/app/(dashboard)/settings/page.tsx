@@ -4,8 +4,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { Button } from '@/components/ui/button';
 import { LogOut, User } from 'lucide-react';
-import { db } from '@/lib/firebase/config';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { getUserProfile, setUserProfile } from '@/data/users';
 
 export default function SettingsPage() {
   const { user, signOut } = useAuth();
@@ -26,9 +25,8 @@ export default function SettingsPage() {
           return;
         }
         try {
-          const userDoc = await getDoc(doc(db, 'users', user.uid));
-          if (userDoc.exists()) {
-            const data = userDoc.data();
+          const data = await getUserProfile(user.uid);
+          if (data) {
             setPreContext(data.preContext || '');
             setTeacherName(data.teacherName || '');
             setClassesTaught(data.classesTaught || '');
@@ -54,11 +52,11 @@ export default function SettingsPage() {
     }
 
     try {
-      await setDoc(doc(db, 'users', user.uid), { 
+      await setUserProfile(user.uid, {
         preContext,
         teacherName,
         classesTaught 
-      }, { merge: true });
+      });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (e) {

@@ -2,8 +2,7 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { db } from '@/lib/firebase/config';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { verifyUserAccount } from '@/data/users';
 import Link from 'next/link';
 
 function VerifyContent() {
@@ -24,37 +23,14 @@ function VerifyContent() {
       }
 
       try {
-        const userRef = doc(db, 'users', uid);
-        const userSnap = await getDoc(userRef);
-
-        if (!userSnap.exists()) {
-          setStatus('error');
-          setMessage('Account not found.');
-          return;
-        }
-
-        const userData = userSnap.data();
-
-        if (userData.isVerified) {
+        const result = await verifyUserAccount(uid, token);
+        if (result.success) {
           setStatus('success');
-          setMessage('Your account is already verified! You can now log in.');
-          return;
-        }
-
-        if (userData.verificationToken !== token) {
+          setMessage(result.message);
+        } else {
           setStatus('error');
-          setMessage('Invalid or expired verification token.');
-          return;
+          setMessage(result.message);
         }
-
-        // Update verification status
-        await updateDoc(userRef, {
-          isVerified: true,
-          verificationToken: null // Clear token
-        });
-
-        setStatus('success');
-        setMessage('Your account has been successfully verified! Welcome aboard.');
       } catch (err: any) {
         console.error('Verification error:', err);
         setStatus('error');

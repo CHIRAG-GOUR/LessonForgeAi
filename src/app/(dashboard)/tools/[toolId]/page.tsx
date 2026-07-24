@@ -7,6 +7,7 @@ import { ChevronLeft, Send, PanelLeftOpen, PanelLeftClose } from 'lucide-react';
 import { getToolConfig } from '@/config/tools';
 import { ToolConfig } from '@/types/engine';
 import DynamicForm from '@/components/engine/DynamicForm';
+import { getUserProfile } from '@/data/users';
 import OutputRenderer from '@/components/engine/OutputRenderer';
 import { CustomVideoPlayer } from "@/components/CustomVideoPlayer";
 import PresentationRenderer from '@/components/engine/PresentationRenderer';
@@ -23,6 +24,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
   const [tool, setTool] = useState<ToolConfig | null>(null);
+  const [userProfile, setUserProfile] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [output, setOutput] = useState<any>(null);
   const [outline, setOutline] = useState<any>(null);
@@ -47,6 +49,21 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     setOutline(null);
     setIsGeneratingSlides(false);
   }, [toolId]);
+
+  // Load user profile for default values
+  useEffect(() => {
+    if (user?.uid) {
+      if (user.uid === 'hardcoded-admin') {
+        setUserProfile(JSON.parse(localStorage.getItem('mock_admin_settings') || '{}'));
+      } else {
+        getUserProfile(user.uid).then((data) => {
+          if (data) {
+            setUserProfile(data);
+          }
+        }).catch(e => console.error("Failed to fetch user profile", e));
+      }
+    }
+  }, [user]);
 
   // Check if user has seen tutorial before
   useEffect(() => {
@@ -105,18 +122,10 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         preContext = data.preContext || "";
         teacherName = data.teacherName || "";
         classesTaught = data.classesTaught || "";
-      } else if (user?.uid) {
-        try {
-          const userDoc = await getDoc(doc(db, 'users', user.uid));
-          if (userDoc.exists()) {
-            const data = userDoc.data();
-            preContext = data.preContext || "";
-            teacherName = data.teacherName || "";
-            classesTaught = data.classesTaught || "";
-          }
-        } catch (e) {
-          console.error("Failed to fetch context", e);
-        }
+      } else if (userProfile) {
+        preContext = userProfile.preContext || "";
+        teacherName = userProfile.teacherName || "";
+        classesTaught = userProfile.classesTaught || "";
       }
 
       // Route presentation-generator to premium API
@@ -173,6 +182,10 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         if (!parsedOutput) {
           throw new Error('The AI generated content that was too long and got cut off. Please reduce the number of questions or simplify your request.');
         }
+      }
+
+      if (parsedOutput && parsedOutput.error) {
+        throw new Error(parsedOutput.error);
       }
 
       if (isPresentationPro) {
@@ -242,18 +255,10 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         preContext = data.preContext || "";
         teacherName = data.teacherName || "";
         classesTaught = data.classesTaught || "";
-      } else if (user?.uid) {
-        try {
-          const userDoc = await getDoc(doc(db, 'users', user.uid));
-          if (userDoc.exists()) {
-            const data = userDoc.data();
-            preContext = data.preContext || "";
-            teacherName = data.teacherName || "";
-            classesTaught = data.classesTaught || "";
-          }
-        } catch (e) {
-          console.error("Failed to fetch context", e);
-        }
+      } else if (userProfile) {
+        preContext = userProfile.preContext || "";
+        teacherName = userProfile.teacherName || "";
+        classesTaught = userProfile.classesTaught || "";
       }
 
       const response = await fetch('/api/generate', {
@@ -300,6 +305,10 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         if (!parsedOutput) {
           throw new Error('Refinement output was cut off. Please try a simpler refinement request.');
         }
+      }
+
+      if (parsedOutput && parsedOutput.error) {
+        throw new Error(parsedOutput.error);
       }
 
       setOutput(parsedOutput);
@@ -472,6 +481,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
             tool={tool}
             onSubmit={handleSubmit}
             isLoading={isLoading}
+            userProfile={userProfile}
           />
         </div>
 

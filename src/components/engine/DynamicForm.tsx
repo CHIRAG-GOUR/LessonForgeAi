@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useState, useRef, useEffect } from 'react';
 import { Paperclip, Upload, Cloud, Link as LinkIcon, Camera, ChevronDown, Sparkles, CornerUpLeft } from 'lucide-react';
 
-export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolConfig; onSubmit: (data: any) => void; isLoading: boolean }) {
+export default function DynamicForm({ tool, onSubmit, isLoading, userProfile }: { tool: ToolConfig; onSubmit: (data: any) => void; isLoading: boolean; userProfile?: any }) {
   const { register, handleSubmit, setValue, getValues, watch, formState: { errors }, reset } = useForm();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [showingExemplar, setShowingExemplar] = useState(false);
@@ -19,13 +19,20 @@ export default function DynamicForm({ tool, onSubmit, isLoading }: { tool: ToolC
   const [attachedImages, setAttachedImages] = useState<Record<string, {data: string, mimeType: string, name: string}[]>>({});
   const [attachedFiles, setAttachedFiles] = useState<Record<string, {name: string, text: string}[]>>({});
 
-  // Reset form when tool changes
+  // Reset form when tool changes or userProfile loads
   useEffect(() => {
     reset();
     setShowingExemplar(false);
     setAttachedImages({});
     setAttachedFiles({});
-  }, [tool.id, reset]);
+
+    if (userProfile?.defaultGrade) {
+      const hasGrade = tool.inputs.find(i => i.id === 'grade');
+      const hasGradeLevel = tool.inputs.find(i => i.id === 'gradeLevel');
+      if (hasGrade) setValue('grade', userProfile.defaultGrade);
+      if (hasGradeLevel) setValue('gradeLevel', userProfile.defaultGrade);
+    }
+  }, [tool.id, reset, userProfile, setValue]);
 
   const handleShowExemplar = () => {
     if (tool.exemplarInputs) {
