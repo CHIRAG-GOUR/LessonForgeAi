@@ -7,7 +7,7 @@ import {
   List, ListOrdered, Minus, Table, ChevronDown
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useRef, useState, useCallback, useEffect } from "react";
+import { useRef, useState, useCallback, useEffect, useMemo } from "react";
 
 // Helper: convert camelCase key to Title Case
 const formatKey = (key: string): string => {
@@ -15,6 +15,64 @@ const formatKey = (key: string): string => {
     .replace(/([A-Z])/g, " $1")
     .replace(/^./, (s) => s.toUpperCase())
     .trim();
+};
+
+// ---- Convert markdown-like text to styled HTML ----
+const renderTextToHTML = (val: string): string => {
+  return val
+    .replace(/^###\s+(.*?)$/gm, "<strong style='font-weight:bold;font-size:1.1em;color:#0f172a'>$1</strong>")
+    .replace(/^##\s+(.*?)$/gm, "<strong style='font-weight:bold;font-size:1.2em;color:#0f172a'>$1</strong>")
+    .replace(/^#\s+(.*?)$/gm, "<strong style='font-weight:bold;font-size:1.4em;color:#0f172a'>$1</strong>")
+    .replace(/^[-*]\s+(.*?)$/gm, "&bull; $1")
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, "<img src='$2' alt='$1' style='max-width:100%;height:auto;border-radius:8px;margin:12px auto;display:block;border:1px solid #e2e8f0;' />")
+    .replace(/\*\*(.*?)\*\*/g, "<strong style='font-weight:600;color:#0f172a'>$1</strong>")
+    .replace(/\*(.*?)\*/g, "<em style='color:#334155'>$1</em>")
+    .replace(/\n/g, "<br />");
+};
+
+// ---- Recursively convert JSON data to HTML string for contentEditable ----
+const buildValueHTML = (val: any): string => {
+  if (val === null || val === undefined || val === "") return "";
+  if (typeof val === "string" || typeof val === "number") {
+    const html = renderTextToHTML(String(val));
+    return `<div style="margin-bottom:10px;color:#334155;line-height:1.7;font-size:15px">${html}</div>`;
+  }
+  if (Array.isArray(val)) {
+    if (val.length === 0) return "";
+    const items = val.map(item => `<li style="padding-left:4px;margin-bottom:6px">${buildValueHTML(item)}</li>`).join("");
+    return `<ul style="list-style-type:disc;padding-left:20px;margin:6px 0 14px 0;color:#334155;font-size:15px">${items}</ul>`;
+  }
+  if (typeof val === "object") {
+    const entries = Object.entries(val);
+    if (entries.length === 0) return "";
+    const parts = entries.map(([k, v]) => {
+      const content = buildValueHTML(v);
+      if (!content) return "";
+      return `<div style="margin-bottom:12px"><h4 style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;font-weight:700;color:#4f46e5;margin-bottom:6px">${formatKey(k)}</h4><div>${content}</div></div>`;
+    }).filter(Boolean).join("");
+    return `<div style="margin-top:10px">${parts}</div>`;
+  }
+  return "";
+};
+
+// ---- Build full document HTML from data ----
+const buildDocumentHTML = (docData: any): string => {
+  if (!docData) return "";
+  let html = "";
+  // Title
+  if (docData.title) {
+    html += `<h1 style="font-family:Georgia,'Times New Roman',serif;font-size:18pt;font-weight:bold;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:16px">${docData.title}</h1>`;
+  }
+  // All other sections
+  for (const [key, value] of Object.entries(docData)) {
+    if (key === "title") continue;
+    const content = buildValueHTML(value);
+    html += `<div id="section-${key}" style="margin-bottom:4px">`;
+    html += `<h2 style="font-family:Georgia,'Times New Roman',serif;font-size:13pt;font-weight:bold;text-transform:capitalize;border-bottom:1px solid #bbb;padding-bottom:3px;margin-top:20px;margin-bottom:8px">${formatKey(key)}</h2>`;
+    html += `<div>${content}</div>`;
+    html += `</div>`;
+  }
+  return html;
 };
 
 // ---- Shared clean stylesheet for Word/PDF exports (no Tailwind) ----
@@ -86,8 +144,25 @@ export default function OutputRenderer({ data }: { data: any }) {
   const [pptxTemplate, setPptxTemplate] = useState('professional');
   const [customColors, setCustomColors] = useState({ bg: '', title: '', text: '' });
   const [includeImages, setIncludeImages] = useState(true);
+  const lastInjectedRef = useRef<string>("");
 
   useEffect(() => { setLocalData(data); }, [data]);
+
+  // ---- Inject HTML into contentEditable div when data changes (non-slides only) ----
+  useEffect(() => {
+    if (!localData || !contentRef.current) return;
+    // Don't inject if this is a slides-based output
+    const hasSlides = localData?.slides || localData?.Slides || localData?.presentationSlides ||
+      Object.values(localData).find((val: any) => Array.isArray(val) && val.length > 0 && typeof val[0] === 'object' && ('slideTitle' in val[0] || 'bulletPoints' in val[0] || 'speakerNotes' in val[0]));
+    if (hasSlides) return;
+
+    const html = buildDocumentHTML(localData);
+    // Only inject if the data actually changed (prevents wiping user edits)
+    if (html && html !== lastInjectedRef.current) {
+      contentRef.current.innerHTML = html;
+      lastInjectedRef.current = html;
+    }
+  }, [localData]);
 
   if (!localData) return (
     <div className="flex flex-col items-center justify-center h-full text-slate-400">
@@ -858,31 +933,7 @@ export default function OutputRenderer({ data }: { data: any }) {
             </div>
           </div>
         ) : (
-          <>
-            {localData.title && (
-              <h1 style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: "18pt", fontWeight: "bold", borderBottom: "2px solid #222", paddingBottom: "6px", marginBottom: "16px" }}>
-                {localData.title}
-              </h1>
-            )}
-
-            {Object.entries(localData).map(([key, value]) => {
-              if (key === "title") return null;
-              return (
-                <SectionBlock
-                  key={key}
-                  sectionKey={key}
-                  onInsertImage={handleInsertImage}
-                  onInsertTable={handleInsertTable}
-                  onInsertDivider={handleInsertDivider}
-                >
-                  <h2 style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: "13pt", fontWeight: "bold", textTransform: "capitalize", borderBottom: "1px solid #bbb", paddingBottom: "3px", marginTop: "20px", marginBottom: "8px" }}>
-                    {formatKey(key)}
-                  </h2>
-                  <div>{renderValue(value)}</div>
-                </SectionBlock>
-              );
-            })}
-          </>
+          null /* Content is injected via ref in useEffect — see buildDocumentHTML */
         )}
       </div>
     </div>

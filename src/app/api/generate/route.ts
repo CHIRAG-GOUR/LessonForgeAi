@@ -151,7 +151,8 @@ export async function POST(req: NextRequest) {
           // Instead of aborting the stream (which causes ERR_INCOMPLETE_CHUNKED_ENCODING),
           // we send a valid JSON error response if possible, or just close it cleanly.
           const errorMessage = error.message || 'Unknown streaming error';
-          controller.enqueue(encoder.encode(`\n\n{"error": "${errorMessage.replace(/"/g, '\\"')}"}`));
+          const errorJson = JSON.stringify({ error: errorMessage });
+          controller.enqueue(encoder.encode(`\n\n${errorJson}`));
           controller.close();
         }
       }
