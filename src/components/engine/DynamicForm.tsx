@@ -305,12 +305,48 @@ export default function DynamicForm({ tool, onSubmit, isLoading, userProfile }: 
                   ))}
                 </div>
               ) : input.type === 'file' ? (
-                <Input 
-                  id={input.id}
-                  type="file"
-                  {...register(input.id, { required: input.required })}
-                  className="w-full skeu-input cursor-pointer py-1.5"
-                />
+                <div className="space-y-2">
+                  <Input 
+                    id={input.id}
+                    type="file"
+                    accept=".pdf,.xlsx,.csv,.docx,.txt,image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setIsExtracting(true);
+                      try {
+                        const formData = new FormData();
+                        formData.append('file', file);
+                        const res = await fetch('/api/extract-text', { method: 'POST', body: formData });
+                        const data = await res.json();
+                        if (data.text !== undefined) {
+                          setAttachedFiles(prev => ({
+                            ...prev,
+                            [input.id]: [...(prev[input.id] || []), { name: file.name, text: data.text }]
+                          }));
+                        } else {
+                          alert(data.error || 'Failed to extract text from file.');
+                        }
+                      } catch (err) {
+                        console.error(err);
+                        alert('Error processing file.');
+                      } finally {
+                        setIsExtracting(false);
+                      }
+                    }}
+                    className="w-full skeu-input cursor-pointer py-1.5"
+                  />
+                  {attachedFiles[input.id]?.map((f, idx) => (
+                    <div key={`file-input-${idx}`} className="flex items-center justify-between p-2 rounded-lg bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-xs text-green-800 dark:text-green-300">
+                      <span className="font-semibold truncate">✓ Attached: {f.name}</span>
+                      <button type="button" onClick={() => setAttachedFiles(prev => ({
+                        ...prev,
+                        [input.id]: prev[input.id].filter((_, i) => i !== idx)
+                      }))} className="text-red-500 font-bold hover:text-red-700 ml-2">✕</button>
+                    </div>
+                  ))}
+                  {isExtracting && <p className="text-xs text-blue-600 font-medium animate-pulse">Extracting file text...</p>}
+                </div>
               ) : null}
             </div>
 

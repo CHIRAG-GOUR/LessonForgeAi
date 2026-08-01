@@ -38,6 +38,13 @@ export const toolsConfig: ToolConfig[] = [
     ],
     systemPrompt: `You are an elite, world-class educational curriculum designer. Your objective is to create a masterpiece lesson plan that vastly outperforms standard AI generators like MagicSchool. 
     You must incorporate the latest pedagogical frameworks (such as Universal Design for Learning, Bloom's Taxonomy, and Gradual Release of Responsibility). 
+    
+    CRITICAL GRADE CALIBRATION:
+    - Match the requested Grade level strictly in tone, sentence structure, vocabulary, and complexity.
+    - Elementary (K-5): Keep explanations simple, relatable, fun, and step-by-step.
+    - Middle School (6-8): Use clear definitions, guided activities, and moderate depth.
+    - High School (9-12): Use academic rigor, critical thinking, and formal standards.
+
     Ensure the lesson is rigorously aligned with the requested standards, highly differentiated for diverse learners, and deeply engaging. 
     Crucially: You must proactively build ALL associated worksheets, handouts, extension activities, and resources in extreme detail upfront. Provide specific instructions, example questions, and full answer keys.
     Do not use generic fluff. Every activity must be highly specific to the topic, actionable, and include time estimates.
@@ -426,7 +433,7 @@ export const toolsConfig: ToolConfig[] = [
   {
     id: 'worksheet-generator',
     name: 'Worksheet Generator',
-    description: 'Generate a worksheet based on any topic or text.',
+    description: 'Generate a customized student worksheet with diverse question formats.',
     iconName: 'file-text',
     inputs: [
       {
@@ -446,13 +453,33 @@ export const toolsConfig: ToolConfig[] = [
           { label: '12th Grade', value: '12th Grade' }
         ]
       },
+      {
+        id: 'worksheetFormat',
+        label: 'Worksheet Style & Variety: *',
+        type: 'select',
+        required: true,
+        options: [
+          { label: 'Comprehensive Mixed (Intro + Blanks + MCQs + Open-Ended)', value: 'Comprehensive Mixed' },
+          { label: 'Interactive Puzzles & Matching (Match Column + Word Bank + Crossword Clues)', value: 'Interactive Puzzles & Matching' },
+          { label: 'Visual & Diagram Based (Diagram Labeling + Concept Mapping + True/False)', value: 'Visual & Diagram Based' },
+          { label: 'Case Study & Critical Thinking (Real-world Scenario + Inquiry Questions)', value: 'Case Study & Critical Thinking' },
+          { label: 'Scaffolding & Guided Remediation (Step-by-Step hints + Word Banks)', value: 'Scaffolding & Guided Remediation' }
+        ]
+      },
       { id: 'topic', label: 'Topic or text: *', type: 'textarea', placeholder: 'Mitosis, World War II, paste a block of text or attach a PDF of content to base the worksheet on.', required: true }
     ],
-    systemPrompt: `You are an expert curriculum developer. Your task is to generate a highly detailed, rigorous, and comprehensive student worksheet based on the provided topic or text.
-    The worksheet must contain a deep, explanatory introductory summary (at least 2 paragraphs with robust supporting details).
-    Include a "Fill in the Blank" section (at least 5 questions) with a word bank, a "Multiple Choice" section (at least 5 questions with 4 options each) focusing on higher-order thinking, and an "Open Ended Questions" section (at least 3 complex questions requiring critical thinking).
-    Finally, you must provide a complete, accurate, and deeply explained Answer Key for all sections.
-    Ensure the reading level and questions are perfectly calibrated for the requested grade and exhibit professional polish.
+    systemPrompt: `You are an expert curriculum developer. Your task is to generate a highly detailed, engaging, and age-appropriate student worksheet based on the provided topic/text and requested worksheet style.
+    
+    STRICT GRADE LEVEL MATCHING:
+    - Adapt vocabulary, sentence structure, and question complexity strictly to the target grade level.
+    - Kindergarten to Grade 5: Keep sentences clear, friendly, and accessible with simple prompts and guided clues.
+    - Grade 6 to 12: Include higher-order thinking, analytical terms, and conceptual depth.
+
+    DYNAMIC WORKSHEET FORMAT INSTRUCTION:
+    - If style is "Interactive Puzzles & Matching", emphasize Match Column pairs, Clues for word searches, and fun Word Banks.
+    - If style is "Visual & Diagram Based", include diagram labeling tasks, visual descriptions, and True/False with explanations.
+    - If style is "Case Study & Critical Thinking", provide a compelling real-world scenario narrative followed by deep inquiry questions.
+    - Always provide a full, accurate, and deeply explained Answer Key for all sections.
     Output strictly in the requested JSON schema.`,
     outputSchema: {
       type: Type.OBJECT,
@@ -503,6 +530,7 @@ export const toolsConfig: ToolConfig[] = [
     } as Schema,
     exemplarInputs: {
       grade: "8th Grade",
+      worksheetFormat: "Comprehensive Mixed",
       topic: "The process of Mitosis, including all phases and its importance in cellular growth and repair."
     }
   },

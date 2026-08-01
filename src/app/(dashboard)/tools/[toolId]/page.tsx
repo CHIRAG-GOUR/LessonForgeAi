@@ -38,6 +38,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>('apple-keynote');
 
+  const [mobileTab, setMobileTab] = useState<'form' | 'output'>('form');
+
   // Load tool config
   useEffect(() => {
     const config = getToolConfig(toolId);
@@ -48,6 +50,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     setOutput(null);
     setOutline(null);
     setIsGeneratingSlides(false);
+    setMobileTab('form');
   }, [toolId]);
 
   // Load user profile for default values
@@ -150,9 +153,12 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         }
       }
 
-      let parsedOutput: any;
+      let parsedOutput: any = {};
 
-      // Both APIs now stream raw JSON text — read all chunks then parse
+      // Automatically switch to output tab on mobile devices when generation starts streaming
+      setMobileTab('output');
+
+      // Both APIs now stream raw JSON text (or NDJSON) — read chunks and parse progressively
       const reader = response.body?.getReader();
       if (!reader) throw new Error('No response body');
       
@@ -162,8 +168,32 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
+        
         fullText += decoder.decode(value, { stream: true });
+        
+        // Progressively parse NDJSON lines
+        const lines = fullText.split('\n');
+        for (const line of lines) {
+           const t = line.trim();
+           if (!t) continue;
+           try {
+              const obj = JSON.parse(t);
+              parsedOutput = { ...parsedOutput, ...obj };
+           } catch(e) {
+              // Ignore incomplete lines during stream
+           }
+        }
+        
+        // Update UI progressively
+        if (Object.keys(parsedOutput).length > 0) {
+            if (isPresentationPro) {
+                setOutline(parsedOutput);
+            } else {
+                setOutput(parsedOutput);
+            }
+        }
       }
+      
       // Final flush
       fullText += decoder.decode();
       
@@ -171,20 +201,28 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         throw new Error('The AI returned an empty response. Please try again.');
       }
       
-      // Trim keepalive whitespace that streaming prepends to prevent Vercel timeout
-      const cleanText = fullText.trim();
-      try {
-        parsedOutput = JSON.parse(cleanText);
-      } catch (parseErr) {
-        console.error('JSON parse failed on', cleanText.length, 'chars. Attempting repair...');
-        // Attempt to repair truncated JSON
-        parsedOutput = attemptJsonRepair(cleanText);
-        if (!parsedOutput) {
-          throw new Error('The AI generated content that was too long and got cut off. Please reduce the number of questions or simplify your request.');
-        }
+      // Final parse to catch any remaining complete or incomplete JSON
+      const lines = fullText.split('\n');
+      for (const line of lines) {
+         const t = line.trim();
+         if (!t) continue;
+         try {
+            const obj = JSON.parse(t);
+            parsedOutput = { ...parsedOutput, ...obj };
+         } catch(e) {
+            // Attempt to repair truncated JSON
+            const repaired = attemptJsonRepair(t);
+            if (repaired) {
+               parsedOutput = { ...parsedOutput, ...repaired };
+            }
+         }
       }
 
-      if (parsedOutput && parsedOutput.error) {
+      if (Object.keys(parsedOutput).length === 0) {
+          throw new Error('The AI generated content that was too long and got cut off. Please reduce the number of questions or simplify your request.');
+      }
+
+      if (parsedOutput.error) {
         throw new Error(parsedOutput.error);
       }
 
@@ -387,20 +425,47 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
 
   return (
     <div className="flex flex-col md:flex-row h-full relative">
-      {/* Sidebar Toggle Button — always visible when collapsed */}
+      {/* Mobile Top Navigation Tabs — visible on mobile phones */}
+      <div className="md:hidden flex border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 p-1 shrink-0 z-30">
+        <button
+          onClick={() => setMobileTab('form')}
+          className={`flex-1 py-2.5 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+            mobileTab === 'form' 
+              ? 'bg-white dark:bg-slate-800 text-[#1877F2] shadow-sm' 
+              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+          }`}
+        >
+          <span>📝</span> Prompt Form
+        </button>
+        <button
+          onClick={() => setMobileTab('output')}
+          className={`flex-1 py-2.5 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 relative ${
+            mobileTab === 'output' 
+              ? 'bg-white dark:bg-slate-800 text-[#1877F2] shadow-sm' 
+              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+          }`}
+        >
+          <span>📄</span> Generated Document
+          {(output || outline) && <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>}
+        </button>
+      </div>
+
+      {/* Sidebar Toggle Button — always visible on desktop when collapsed */}
       {sidebarCollapsed && (
         <button
           onClick={() => setSidebarCollapsed(false)}
-          className="absolute top-3 left-3 z-50 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg hover:shadow-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-all group"
+          className="hidden md:flex absolute top-3 left-3 z-50 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg hover:shadow-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-all group"
           title="Show sidebar"
         >
           <PanelLeftOpen className="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:text-[#1877F2] transition-colors" />
         </button>
       )}
 
-      {/* Left Pane - Prompt Editor (collapsible) */}
-      <div className={`border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0 transition-all duration-300 ease-in-out overflow-hidden ${
-        sidebarCollapsed ? 'w-0 min-w-0 border-r-0' : 'w-full md:w-[340px] lg:w-[380px]'
+      {/* Left Pane - Prompt Editor (collapsible on desktop, tabbed on mobile) */}
+      <div className={`border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col shrink-0 transition-all duration-300 ease-in-out overflow-hidden ${
+        mobileTab === 'form' ? 'flex flex-1 md:flex-initial' : 'hidden md:flex'
+      } ${
+        sidebarCollapsed ? 'md:w-0 md:min-w-0 md:border-r-0' : 'w-full md:w-[340px] lg:w-[380px]'
       }`}>
         <div className="p-5 overflow-y-auto flex-1 min-w-[340px]">
           <div className="flex items-center justify-between mb-4">
@@ -410,7 +475,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
             {output && (
               <button
                 onClick={() => setSidebarCollapsed(true)}
-                className="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 transition-colors"
+                className="hidden md:block p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 transition-colors"
                 title="Collapse sidebar"
               >
                 <PanelLeftClose className="w-4 h-4" />
@@ -510,8 +575,10 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         )}
       </div>
 
-      {/* Right Pane - Fullscreen Document Editor */}
-      <div className="flex-1 flex flex-col min-w-0 bg-white dark:bg-slate-950">
+      {/* Right Pane - Fullscreen Document Editor (tabbed on mobile) */}
+      <div className={`flex-1 flex-col min-w-0 bg-white dark:bg-slate-950 ${
+        mobileTab === 'output' ? 'flex' : 'hidden md:flex'
+      }`}>
         {isLoading || isRefining ? (
           <div className="h-full flex items-center justify-center">
             <div className="animate-pulse flex flex-col items-center">
