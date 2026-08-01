@@ -579,7 +579,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       <div className={`flex-1 flex-col min-w-0 bg-white dark:bg-slate-950 ${
         mobileTab === 'output' ? 'flex' : 'hidden md:flex'
       }`}>
-        {isLoading || isRefining ? (
+        {(!output && !outline && (isLoading || isRefining)) ? (
           <div className="h-full flex items-center justify-center">
             <div className="animate-pulse flex flex-col items-center">
               <div className="w-12 h-12 border-4 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
@@ -591,20 +591,38 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
               )}
             </div>
           </div>
-        ) : isPresentationPro && outline && !isGeneratingSlides ? (
-          <OutlineEditor 
-            outline={outline}
-            selectedThemeId={selectedThemeId}
-            onThemeSelect={setSelectedThemeId}
-            onUpdate={setOutline} 
-            onGenerateSlides={() => setIsGeneratingSlides(true)} 
-          />
-        ) : isPresentationPro && outline && isGeneratingSlides ? (
-          <PresentationProRenderer outline={outline} selectedThemeId={selectedThemeId} />
-        ) : isPresentationTool && output ? (
-          <PresentationRenderer data={output} generationId={generationId} />
         ) : (
-          <OutputRenderer data={output} />
+          <div className="flex-1 flex flex-col relative h-full overflow-hidden">
+            <div className="flex-1 overflow-y-auto">
+              {isPresentationPro && outline && !isGeneratingSlides ? (
+                <OutlineEditor 
+                  outline={outline}
+                  selectedThemeId={selectedThemeId}
+                  onThemeSelect={setSelectedThemeId}
+                  onUpdate={setOutline} 
+                  onGenerateSlides={() => setIsGeneratingSlides(true)} 
+                />
+              ) : isPresentationPro && outline && isGeneratingSlides ? (
+                <PresentationProRenderer outline={outline} selectedThemeId={selectedThemeId} />
+              ) : isPresentationTool && output ? (
+                <PresentationRenderer data={output} generationId={generationId} />
+              ) : (
+                <OutputRenderer data={output} />
+              )}
+            </div>
+            
+            {/* Chunk Loader - Shown at bottom when partial output exists but still loading */}
+            {(isLoading || isRefining) && (output || outline) && (
+              <div className="sticky bottom-0 left-0 right-0 bg-gradient-to-t from-white via-white to-transparent dark:from-slate-950 dark:via-slate-950 p-4 pt-12 flex justify-center pointer-events-none">
+                <div className="bg-white dark:bg-slate-800 shadow-lg border border-slate-200 dark:border-slate-700 rounded-full px-6 py-2 flex items-center gap-3">
+                  <div className="w-4 h-4 border-2 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
+                  <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                    Generating next section...
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
         )}
       </div>
     </div>

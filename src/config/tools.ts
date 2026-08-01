@@ -198,6 +198,7 @@ export const toolsConfig: ToolConfig[] = [
     systemPrompt: `You are an expert assessment creator. Generate an assessment (worksheet/quiz/practice paper) matching the requested difficulty and topic. If source material is provided, ensure questions directly assess the content of that material.
     CRITICAL INSTRUCTION: You MUST group all questions by their Question Type under separate section headings (e.g. "Section A: Multiple Choice Questions", "Section B: Short Answer Type"). Do not mix question types.
     CRITICAL INSTRUCTION: Allocate reasonable marks for each question in the "marks" field based on its difficulty and type. If the user provided a "Total Marks", ensure the sum of all question marks equals that total precisely.
+    CRITICAL INSTRUCTION: You MUST generate the EXACT TOTAL number of questions requested by the user. If they ask for 15 questions, generate exactly 15 questions across your sections. Do NOT cut it short.
     CRITICAL INSTRUCTION: The Answer Key MUST also be grouped by these exact same sections.
     CRITICAL INSTRUCTION: For multiple choice questions, the "questionText" must ALWAYS be generated before the "options" array in your JSON output. 
     In the "answerKey", you MUST include the "correctOptionNumber" (e.g. 1, 2, 3, or 4) along with the text answer. Provide an accurate answer key.`,
