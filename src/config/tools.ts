@@ -56,13 +56,11 @@ export const toolsConfig: ToolConfig[] = [
     Embed this image directly into the relevant string field in the JSON output where the drawing is needed.
 
     IMPORTANT CUSTOM BLUEPRINT INSTRUCTION:
-    If the user provides a "customBlueprint" (or attaches files defining a blueprint/format), you MUST completely analyze their blueprint and format the output EXACTLY as they requested (e.g., specific question order, headings, layout).
-    If a custom blueprint is provided, place your entire custom-formatted response inside the "customBlueprintOutput" string field formatted beautifully in Markdown, and leave all other fields empty. 
-    If NO custom blueprint is provided, ignore the "customBlueprintOutput" field and output strictly in the standard required JSON schema fields.`,
+    If the user provides a "customBlueprint" (or attaches files defining a blueprint/format), you MUST completely analyze their blueprint and adapt the required JSON schema fields to fulfill their requirements.
+    Ensure that the lesson layout, specific questions, or headings they asked for are intelligently distributed into the standard fields (like instructionalSequence, studentHandoutsAndWorksheets, etc). Do not break the JSON schema structure.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
-        customBlueprintOutput: { type: Type.STRING, description: 'If the user provides a custom blueprint, put the entire generated lesson plan here in beautiful Markdown format and leave all other fields below empty.' },
         title: { type: Type.STRING, description: 'Creative and descriptive title of the lesson' },
         lessonOverview: { type: Type.STRING, description: 'A 2-3 sentence engaging summary of the lesson' },
         essentialQuestions: { type: Type.ARRAY, items: { type: Type.STRING }, description: '2-3 broad, open-ended questions that drive the lesson' },

@@ -148,35 +148,28 @@ export async function POST(req: NextRequest) {
 
           // Chunk the schema properties to avoid maxOutputTokens limits for huge outputs
           const allKeys = Object.keys(tool.outputSchema.properties || {});
-          
-          // Exception for customBlueprintOutput: if present, we just generate that alone.
-          const isCustomBlueprint = allKeys.includes('customBlueprintOutput');
           let chunks: string[][] = [];
           
-          if (isCustomBlueprint) {
-             chunks = [['customBlueprintOutput']];
+          // For Assessment Studio, sections and answerKey can be large, put them in their own chunks
+          if (tool.id === 'assessment-studio') {
+            chunks = [
+                ['title', 'instructions', 'totalAssessmentMarks'],
+                ['sections'],
+                ['answerKey']
+            ];
+          } else if (tool.id === 'lesson-forge') {
+            chunks = [
+                ['title', 'lessonOverview', 'essentialQuestions', 'standardsAddressed', 'learningObjectives'],
+                ['keyVocabulary', 'materialsAndResources', 'instructionalSequence'],
+                ['differentiationStrategies', 'assessmentMethods'],
+                ['studentHandoutsAndWorksheets']
+            ];
           } else {
-             // For Assessment Studio, sections and answerKey can be large, put them in their own chunks
-             if (tool.id === 'assessment-studio') {
-                chunks = [
-                   ['title', 'instructions', 'totalAssessmentMarks'],
-                   ['sections'],
-                   ['answerKey']
-                ];
-             } else if (tool.id === 'lesson-forge') {
-                chunks = [
-                   ['title', 'lessonOverview', 'essentialQuestions', 'standardsAddressed', 'learningObjectives'],
-                   ['keyVocabulary', 'materialsAndResources', 'instructionalSequence'],
-                   ['differentiationStrategies', 'assessmentMethods'],
-                   ['studentHandoutsAndWorksheets']
-                ];
-             } else {
-                 // Generic chunking: 3 properties per chunk
-                 const chunkSize = 3;
-                 for (let i = 0; i < allKeys.length; i += chunkSize) {
-                     chunks.push(allKeys.slice(i, i + chunkSize));
-                 }
-             }
+            // Generic chunking: 3 properties per chunk
+            const chunkSize = 3;
+            for (let i = 0; i < allKeys.length; i += chunkSize) {
+                chunks.push(allKeys.slice(i, i + chunkSize));
+            }
           }
 
           let accumulatedJson: Record<string, unknown> = {};
@@ -208,7 +201,7 @@ export async function POST(req: NextRequest) {
              }
              
              parts.push({
-                 text: `\n\n--- CURRENT TASK ---\nNow, generate ONLY the following sections matching the exact schema: ${chunkKeys.join(', ')}.`
+                 text: `\n\n--- CURRENT TASK ---\nNow, generate ONLY the following sections matching the exact schema: ${chunkKeys.join(', ')}. Provide clean data without any conversational text or random markdown separators like "---" inside the fields.`
              });
 
              const stream = await gemini.models.generateContentStream({
