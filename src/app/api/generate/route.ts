@@ -80,10 +80,10 @@ export async function POST(req: NextRequest) {
 
     if (previousOutput && refinementPrompt) {
       userPrompt += `\n\n--- PREVIOUS OUTPUT TO REFINE ---\n${JSON.stringify(previousOutput)}\n\n`;
-      userPrompt += `--- USER REFINEMENT & EDIT INSTRUCTIONS ---\n` +
-        `CRITICAL DIRECTIVE: The user wants to improve and refine the previous output according to these instructions: "${refinementPrompt}".\n` +
-        `1. Apply the user's requested changes holistically across the ENTIRE document structure.\n` +
-        `2. Do NOT over-fixate on a single word or append small edits to a single line; revise all sections, questions, and explanations as needed to make the whole document cohesive, significantly better, and fully updated.\n` +
+      userPrompt += `--- USER REFINEMENT & TARGETED EDIT INSTRUCTIONS ---\n` +
+        `CRITICAL DIRECTIVE: The user wants to make a specific edit/addition: "${refinementPrompt}".\n` +
+        `1. TARGETED EDITS ONLY: Update, add to, or modify ONLY the specific section(s) or content requested by the user's prompt.\n` +
+        `2. PRESERVE UNTOUCHED SECTIONS: Keep all other sections, questions, text, and data from the PREVIOUS OUTPUT completely intact and unchanged. Do NOT rewrite or alter unaffected sections.\n` +
         `3. Maintain the exact required JSON output schema format.\n`;
     }
 
@@ -120,9 +120,10 @@ export async function POST(req: NextRequest) {
     - Middle School (Grade 6 to 8): Use clear explanations, engaging guided inquiry, and moderate conceptual depth.
     - High School & Above (Grade 9 to 12 / University): Use academic rigor, critical thinking, advanced terminology, and formal standards alignment.
     
-    HOLISTIC LARGE INPUT & REFINEMENT PROCESSING (AMBIKA MA'AM FEEDBACK):
-    - Process comprehensive inputs (up to 75,000 characters) fully and holistically without over-fixating on a single word or sentence.
-    - When refining previous outputs, update and elevate the ENTIRE document cohesively, maintaining highest academic quality across all sections.
+    TARGETED REFINEMENT & EDITS (STRICT REQUIREMENT):
+    - Process comprehensive inputs (up to 75,000 characters) fully without truncating context.
+    - When the user submits a new prompt/refinement to edit an existing output, update or add ONLY to the specific target section/field requested.
+    - PRESERVE all unaffected sections, questions, and content from the previous output exactly as they were, without unnecessarily rewriting or altering the rest of the document.
 
     ACCURACY & FORMATTING:
     - If any images, PDFs, or links are attached or provided, thoroughly analyze them and align their insights with the user prompt.
