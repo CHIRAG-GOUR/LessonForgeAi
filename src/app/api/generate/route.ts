@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
         controller.enqueue(encoder.encode("  \n"));
 
         try {
-          const partsBase: {text?: string; inlineData?: {data: string; mimeType: string}}[] = [{ text: userPrompt }];
+          const partsBase: { text?: string; inlineData?: { data: string; mimeType: string } }[] = [{ text: userPrompt }];
           if (inlineImages.length > 0) {
             for (const img of inlineImages) {
               partsBase.push({
@@ -149,95 +149,95 @@ export async function POST(req: NextRequest) {
           // Chunk the schema properties to avoid maxOutputTokens limits for huge outputs
           const allKeys = Object.keys(tool.outputSchema.properties || {});
           let chunks: string[][] = [];
-          
+
           // For Assessment Studio, sections and answerKey can be large, put them in their own chunks
           if (tool.id === 'assessment-studio') {
             chunks = [
-                ['title', 'instructions', 'totalAssessmentMarks'],
-                ['sections'],
-                ['answerKey']
+              ['title', 'instructions', 'totalAssessmentMarks'],
+              ['sections'],
+              ['answerKey']
             ];
           } else if (tool.id === 'lesson-forge') {
             chunks = [
-                ['title', 'lessonOverview', 'essentialQuestions', 'standardsAddressed', 'learningObjectives'],
-                ['keyVocabulary', 'materialsAndResources', 'instructionalSequence'],
-                ['differentiationStrategies', 'assessmentMethods'],
-                ['studentHandoutsAndWorksheets']
+              ['title', 'lessonOverview', 'essentialQuestions', 'standardsAddressed', 'learningObjectives'],
+              ['keyVocabulary', 'materialsAndResources', 'instructionalSequence'],
+              ['differentiationStrategies', 'assessmentMethods'],
+              ['studentHandoutsAndWorksheets']
             ];
           } else {
             // Generic chunking: 3 properties per chunk
             const chunkSize = 3;
             for (let i = 0; i < allKeys.length; i += chunkSize) {
-                chunks.push(allKeys.slice(i, i + chunkSize));
+              chunks.push(allKeys.slice(i, i + chunkSize));
             }
           }
 
           let accumulatedJson: Record<string, unknown> = {};
 
           for (let i = 0; i < chunks.length; i++) {
-             const chunkKeys = chunks[i];
-             
-             // Build sub-schema for this chunk
-             const chunkSchema = {
-                type: tool.outputSchema.type,
-                properties: {} as Record<string, unknown>,
-                required: [] as string[]
-             };
-             
-             for (const key of chunkKeys) {
-                 if (tool.outputSchema.properties[key]) {
-                     chunkSchema.properties[key] = tool.outputSchema.properties[key];
-                 }
-                 if (tool.outputSchema.required?.includes(key)) {
-                     chunkSchema.required.push(key);
-                 }
-             }
+            const chunkKeys = chunks[i];
 
-             const parts = [...partsBase];
-             if (Object.keys(accumulatedJson).length > 0) {
-                parts.push({
-                   text: `\n\n--- PREVIOUSLY GENERATED SECTIONS ---\nYou have already generated the following sections. Do NOT generate them again. Continue logically from here:\n${JSON.stringify(accumulatedJson, null, 2)}`
-                });
-             }
-             
-             parts.push({
-                 text: `\n\n--- CURRENT TASK ---\nNow, generate ONLY the following sections matching the exact schema: ${chunkKeys.join(', ')}. Provide clean data without any conversational text or random markdown separators like "---" inside the fields.`
-             });
+            // Build sub-schema for this chunk
+            const chunkSchema = {
+              type: tool.outputSchema.type,
+              properties: {} as Record<string, unknown>,
+              required: [] as string[]
+            };
 
-             const stream = await gemini.models.generateContentStream({
-                model: modelName,
-                contents: [
-                  { role: 'user', parts }
-                ],
-                config: {
-                  systemInstruction: globalPersona + tool.systemPrompt,
-                  responseMimeType: 'application/json',
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                  responseSchema: chunkSchema as any,
-                  temperature: 0.2,
-                  topP: 0.8,
-                  maxOutputTokens: 8192, // Max allowed for flash
-                }
-             });
+            for (const key of chunkKeys) {
+              if (tool.outputSchema.properties[key]) {
+                chunkSchema.properties[key] = tool.outputSchema.properties[key];
+              }
+              if (tool.outputSchema.required?.includes(key)) {
+                chunkSchema.required.push(key);
+              }
+            }
 
-             let chunkJsonString = "";
-             for await (const chunk of stream) {
-                if (chunk.text) {
-                  chunkJsonString += chunk.text;
-                }
-             }
-             
-             try {
-                const parsedChunk = JSON.parse(chunkJsonString);
-                accumulatedJson = { ...accumulatedJson, ...parsedChunk };
-                // Send the merged JSON so far to the client, separated by NDJSON newline separator
-                controller.enqueue(encoder.encode(JSON.stringify(accumulatedJson) + "\n"));
-             } catch (err) {
-                console.error("Chunk parsing error:", err, "Raw:", chunkJsonString);
-                // If it fails, try to just enqueue the raw chunk if we can't parse it, though we rely on NDJSON
-             }
+            const parts = [...partsBase];
+            if (Object.keys(accumulatedJson).length > 0) {
+              parts.push({
+                text: `\n\n--- PREVIOUSLY GENERATED SECTIONS ---\nYou have already generated the following sections. Do NOT generate them again. Continue logically from here:\n${JSON.stringify(accumulatedJson, null, 2)}`
+              });
+            }
+
+            parts.push({
+              text: `\n\n--- CURRENT TASK ---\nNow, generate ONLY the following sections matching the exact schema: ${chunkKeys.join(', ')}. Provide clean data without any conversational text or random markdown separators like "---" inside the fields.`
+            });
+
+            const stream = await gemini.models.generateContentStream({
+              model: modelName,
+              contents: [
+                { role: 'user', parts }
+              ],
+              config: {
+                systemInstruction: globalPersona + tool.systemPrompt,
+                responseMimeType: 'application/json',
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                responseSchema: chunkSchema as any,
+                temperature: 0.2,
+                topP: 0.8,
+                maxOutputTokens: 8192, // Max allowed for flash
+              }
+            });
+
+            let chunkJsonString = "";
+            for await (const chunk of stream) {
+              if (chunk.text) {
+                chunkJsonString += chunk.text;
+              }
+            }
+
+            try {
+              const parsedChunk = JSON.parse(chunkJsonString);
+              accumulatedJson = { ...accumulatedJson, ...parsedChunk };
+              // Send the merged JSON so far to the client, separated by NDJSON newline separator
+              controller.enqueue(encoder.encode(JSON.stringify(accumulatedJson) + "\n"));
+            } catch (err) {
+              console.error("Chunk parsing error:", err, "Raw:", chunkJsonString);
+              // If it fails, try to just enqueue the raw chunk if we can't parse it, though we rely on NDJSON
+            }
           }
-          
+
           controller.close();
         } catch (error: unknown) {
           console.error("Streaming error:", error);
