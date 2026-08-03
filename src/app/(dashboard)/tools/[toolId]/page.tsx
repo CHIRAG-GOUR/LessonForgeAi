@@ -357,9 +357,59 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     }
   };
 
+  // Utility: sanitize any runaway LLM looping text or hallucinated repetitive sentences
+  function sanitizeLoopingText(val: any): any {
+    if (val === null || val === undefined) return val;
+    if (typeof val === 'string') {
+      let str = val;
+      // 1. Detect runaway list patterns (e.g. "Or a ... Or a ... Or a ..." or "And a ...")
+      const listMatch = str.match(/((?:Or a|And a|Or an|And an|Or the|And the)\s+[^.!?]{1,35}){6,}/i);
+      if (listMatch && listMatch.index !== undefined) {
+        str = str.substring(0, listMatch.index).trim();
+      }
+
+      // 2. Detect runaway sentence repetition (e.g. "The teacher will also..." repeated 3+ times)
+      const sentences = str.split(/(?<=[.!?])\s+/);
+      const cleanedSentences: string[] = [];
+      const seenPrefixes = new Map<string, number>();
+
+      for (const sentence of sentences) {
+        const words = sentence.trim().split(/\s+/);
+        if (words.length >= 4) {
+          const prefix = words.slice(0, 4).join(' ').toLowerCase();
+          const count = (seenPrefixes.get(prefix) || 0) + 1;
+          seenPrefixes.set(prefix, count);
+          if (count > 2) {
+            // Stop at runaway sentence prefix repetition!
+            break;
+          }
+        }
+        cleanedSentences.push(sentence);
+      }
+      return cleanedSentences.join(' ').trim();
+    }
+
+    if (Array.isArray(val)) {
+      return val.map(item => sanitizeLoopingText(item));
+    }
+
+    if (typeof val === 'object') {
+      const cleanedObj: Record<string, any> = {};
+      for (const [k, v] of Object.entries(val)) {
+        cleanedObj[k] = sanitizeLoopingText(v);
+      }
+      return cleanedObj;
+    }
+
+    return val;
+  }
+
   // Utility: attempt to repair truncated JSON from streaming output
   function attemptJsonRepair(raw: string): any | null {
-    try { return JSON.parse(raw); } catch { /* continue */ }
+    try { 
+      const parsed = JSON.parse(raw);
+      return sanitizeLoopingText(parsed);
+    } catch { /* continue */ }
     try {
       let text = raw.trim();
       // Close open string
@@ -371,7 +421,6 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       }
       if (inString) text += '"';
       // Remove trailing incomplete key-value pairs and commas
-      // This handles truncation mid-property like: ,"imagePrompt":"some text that got cu
       text = text.replace(/,\s*"[^"]*"\s*:\s*"[^"]*$/, '');
       text = text.replace(/,\s*"[^"]*"\s*:\s*$/, '');
       text = text.replace(/,\s*"[^"]*$/, '');
@@ -390,7 +439,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       }
       for (let i = 0; i < brackets; i++) text += ']';
       for (let i = 0; i < braces; i++) text += '}';
-      return JSON.parse(text);
+      const parsed = JSON.parse(text);
+      return sanitizeLoopingText(parsed);
     } catch { return null; }
   }
 

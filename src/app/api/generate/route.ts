@@ -128,6 +128,12 @@ export async function POST(req: NextRequest) {
     - When the user submits a new prompt/refinement to edit an existing output, update or add ONLY to the specific target section/field requested.
     - PRESERVE all unaffected sections, questions, and content from the previous output exactly as they were, without unnecessarily rewriting or altering the rest of the document.
 
+    STRICT CONCISENESS & ANTI-LOOPING GUARDRAIL (CRITICAL):
+    - NEVER repeat phrases, loop repetitive sentence structures, or generate endless conversational/pop-culture filler text (e.g., NEVER repeat "The teacher will also..." or list endless random shows/items).
+    - Every section MUST be concise, focused, academically rigorous, and directly relevant to the curriculum topic.
+    - Limit long prose fields (like Independent Practice or Direct Instruction) to 2 to 4 well-structured, high-density paragraphs max. Do NOT write runaway endless essays.
+    - Immediately close the JSON schema structure upon finishing the requested sections.
+
     ACCURACY & FORMATTING:
     - If any images, PDFs, or links are attached or provided, thoroughly analyze them and align their insights with the user prompt.
     - Provide comprehensive details for every section, but be concise and direct. Use structured, highly informative bullet points where appropriate.
@@ -142,7 +148,7 @@ export async function POST(req: NextRequest) {
     // Gemini sends JSON text in chunks. We forward those raw chunks to the client.
     // The CLIENT is responsible for collecting all chunks and parsing the final JSON.
     // This prevents Vercel's 60-second 504 timeout.
-    // Use 2.5-pro for all tools to leverage the massive 2M context window and 65,536 token output
+    // Use 2.5-pro for all tools to leverage the massive 2M context window
     const modelName = 'gemini-2.5-pro';
 
     const encoder = new TextEncoder();
@@ -175,9 +181,9 @@ export async function POST(req: NextRequest) {
               systemInstruction: globalPersona + tool.systemPrompt,
               responseMimeType: 'application/json',
               responseSchema: tool.outputSchema,
-              temperature: 0.2,
+              temperature: 0.1,
               topP: 0.8,
-              maxOutputTokens: 65536,
+              maxOutputTokens: 16384,
             }
           });
 
