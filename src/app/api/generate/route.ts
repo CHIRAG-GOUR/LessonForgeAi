@@ -192,7 +192,7 @@ export async function POST(req: NextRequest) {
               responseSchema: tool.outputSchema,
               temperature: 0.1,
               topP: 0.8,
-              maxOutputTokens: 16384,
+              maxOutputTokens: 32768,
             }
           });
 

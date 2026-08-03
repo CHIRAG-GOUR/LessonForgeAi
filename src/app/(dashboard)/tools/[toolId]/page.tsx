@@ -362,27 +362,29 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     if (val === null || val === undefined) return val;
     if (typeof val === 'string') {
       let str = val;
-      // 1. Detect runaway list patterns (e.g. "Or a ... Or a ... Or a ..." or "And a ...")
-      const listMatch = str.match(/((?:Or a|And a|Or an|And an|Or the|And the)\s+[^.!?]{1,35}){6,}/i);
+      // 1. Detect extreme runaway list loops (e.g. "Or a ... Or a ..." repeated 12+ times)
+      const listMatch = str.match(/((?:Or a|And a|Or an|And an|Or the|And the)\s+[^.!?]{1,35}){12,}/i);
       if (listMatch && listMatch.index !== undefined) {
         str = str.substring(0, listMatch.index).trim();
       }
 
-      // 2. Detect runaway sentence repetition (e.g. "The teacher will also..." repeated 3+ times)
+      // 2. Detect EXACT consecutive sentence repetition (e.g. exact same sentence repeated 3+ times in a row)
       const sentences = str.split(/(?<=[.!?])\s+/);
       const cleanedSentences: string[] = [];
-      const seenPrefixes = new Map<string, number>();
+      let lastSentence = '';
+      let repeatCount = 0;
 
       for (const sentence of sentences) {
-        const words = sentence.trim().split(/\s+/);
-        if (words.length >= 4) {
-          const prefix = words.slice(0, 4).join(' ').toLowerCase();
-          const count = (seenPrefixes.get(prefix) || 0) + 1;
-          seenPrefixes.set(prefix, count);
-          if (count > 2) {
-            // Stop at runaway sentence prefix repetition!
+        const trimmed = sentence.trim();
+        if (trimmed === lastSentence && trimmed.length > 25) {
+          repeatCount++;
+          if (repeatCount >= 2) {
+            // Stop at exact consecutive duplicate sentence!
             break;
           }
+        } else {
+          lastSentence = trimmed;
+          repeatCount = 0;
         }
         cleanedSentences.push(sentence);
       }
@@ -648,14 +650,31 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
               )}
             </div>
             
-            {/* Chunk Loader - Shown at bottom when partial output exists but still loading */}
+            {/* Progress Bar Chunk Loader - Shown at bottom when partial output exists but still loading */}
             {(isLoading || isRefining) && (output || outline) && (
-              <div className="sticky bottom-0 left-0 right-0 bg-gradient-to-t from-white via-white to-transparent dark:from-slate-950 dark:via-slate-950 p-4 pt-12 flex justify-center pointer-events-none">
-                <div className="bg-white dark:bg-slate-800 shadow-lg border border-slate-200 dark:border-slate-700 rounded-full px-6 py-2 flex items-center gap-3">
-                  <div className="w-4 h-4 border-2 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
-                  <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                    Generating next section...
-                  </span>
+              <div className="sticky bottom-0 left-0 right-0 bg-gradient-to-t from-white via-white/90 to-transparent dark:from-slate-950 dark:via-slate-950/90 p-4 pt-8 flex justify-center pointer-events-none z-30">
+                <div className="bg-white dark:bg-slate-900 shadow-2xl border border-purple-200 dark:border-purple-900/60 rounded-2xl p-3 px-5 flex flex-col gap-2 min-w-[280px] max-w-sm pointer-events-auto backdrop-blur-md">
+                  <div className="flex items-center justify-between text-xs font-bold text-purple-700 dark:text-purple-300">
+                    <span className="flex items-center gap-2">
+                      <span className="relative flex h-2.5 w-2.5">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-purple-600"></span>
+                      </span>
+                      Generating next section...
+                    </span>
+                    <span className="text-[10px] bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-full font-mono font-semibold">
+                      AI Streaming
+                    </span>
+                  </div>
+                  {/* Glowing Animated Filling Progress Bar */}
+                  <div className="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden relative border border-slate-200/80 dark:border-slate-700/80">
+                    <div className="h-full bg-gradient-to-r from-purple-600 via-indigo-500 to-purple-400 rounded-full animate-[shimmer_1.5s_infinite] transition-all duration-300 w-full"
+                         style={{
+                           backgroundImage: 'linear-gradient(90deg, #9333ea 0%, #6366f1 50%, #c084fc 100%)',
+                           backgroundSize: '200% 100%'
+                         }}>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
