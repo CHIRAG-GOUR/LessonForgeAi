@@ -3,7 +3,7 @@
 import { useEffect, useState, use } from 'react';
 import { useSearchParams, notFound } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronLeft, Send, PanelLeftOpen, PanelLeftClose } from 'lucide-react';
+import { ChevronLeft, Send, PanelLeftOpen, PanelLeftClose, CheckCircle2 } from 'lucide-react';
 import { getToolConfig } from '@/config/tools';
 import { ToolConfig } from '@/types/engine';
 import DynamicForm from '@/components/engine/DynamicForm';
@@ -37,6 +37,9 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   const [tutorialStep, setTutorialStep] = useState(1);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>('apple-keynote');
+
+  const [streamCharCount, setStreamCharCount] = useState<number>(0);
+  const [generationCompleted, setGenerationCompleted] = useState<boolean>(false);
 
   const [mobileTab, setMobileTab] = useState<'form' | 'output'>('form');
 
@@ -114,6 +117,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
 
   const handleSubmit = async (data: any) => {
     setIsLoading(true);
+    setStreamCharCount(0);
+    setGenerationCompleted(false);
     setOutput(null);
     setLastInputs(data);
     try {
@@ -170,6 +175,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         if (done) break;
         
         fullText += decoder.decode(value, { stream: true });
+        setStreamCharCount(fullText.length);
         
         // Live JSON repair preview during stream
         const cleanText = fullText.trim();
@@ -192,6 +198,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       
       // Final flush
       fullText += decoder.decode();
+      setStreamCharCount(fullText.length);
       
       if (!fullText.trim()) {
         throw new Error('The AI returned an empty response. Please try again.');
@@ -217,6 +224,12 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       } else {
         setOutput(parsedOutput);
       }
+
+      // Trigger completion green tick state
+      setGenerationCompleted(true);
+      setTimeout(() => {
+        setGenerationCompleted(false);
+      }, 4500);
 
       // Auto-collapse sidebar when presentation or outline is generated
       if (isPresentationTool || isPresentationPro) {
@@ -270,6 +283,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     if (!promptToUse.trim() || !output) return;
 
     setIsRefining(true);
+    setStreamCharCount(0);
+    setGenerationCompleted(false);
     if (overridePrompt) setRefinementPrompt(overridePrompt);
     try {
       let preContext = "";
@@ -310,26 +325,41 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         }
       }
 
-      // Read streamed response
       const reader = response.body?.getReader();
       if (!reader) throw new Error('No response body');
+
       const decoder = new TextDecoder();
       let fullText = '';
+
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        fullText += decoder.decode(value, { stream: true });
-      }
-      fullText += decoder.decode();
 
-      let parsedOutput: any;
-      try {
-        parsedOutput = JSON.parse(fullText);
-      } catch {
-        parsedOutput = attemptJsonRepair(fullText);
-        if (!parsedOutput) {
-          throw new Error('Refinement output was cut off. Please try a simpler refinement request.');
+        fullText += decoder.decode(value, { stream: true });
+        setStreamCharCount(fullText.length);
+        const cleanText = fullText.trim();
+        if (cleanText.length > 20) {
+          try {
+            const liveParsed = JSON.parse(cleanText);
+            if (liveParsed && typeof liveParsed === 'object' && !liveParsed.error) {
+              setOutput(liveParsed);
+            }
+          } catch {
+            const liveRepaired = attemptJsonRepair(cleanText);
+            if (liveRepaired && typeof liveRepaired === 'object' && !liveRepaired.error) {
+              setOutput(liveRepaired);
+            }
+          }
         }
+      }
+
+      fullText += decoder.decode();
+      setStreamCharCount(fullText.length);
+      const cleanText = fullText.trim();
+      let parsedOutput = attemptJsonRepair(cleanText) || JSON.parse(cleanText);
+
+      if (!parsedOutput) {
+        throw new Error('Refinement output was cut off. Please try a simpler refinement request.');
       }
 
       if (parsedOutput && parsedOutput.error) {
@@ -338,6 +368,10 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
 
       setOutput(parsedOutput);
       setRefinementPrompt(""); // Clear the input after success
+      setGenerationCompleted(true);
+      setTimeout(() => {
+        setGenerationCompleted(false);
+      }, 4500);
 
       if (user && user.uid !== 'hardcoded-admin') {
         await saveGeneration({
