@@ -49,15 +49,15 @@ export const toolsConfig: ToolConfig[] = [
     Crucially: You must proactively build ALL associated worksheets, handouts, extension activities, and resources in extreme detail upfront. Provide specific instructions, example questions, and full answer keys.
     Do not use generic fluff. Every activity must be highly specific to the topic, actionable, and include time estimates.
     
-    IMPORTANT DIAGRAM INSTRUCTION: 
-    If the user requests a diagram, illustration, or drawing in the lesson plan, you MUST dynamically generate one using Markdown Image syntax and the Pollinations AI image generation URL. 
-    Format: ![Description of Image](https://image.pollinations.ai/prompt/{URL_ENCODED_DETAILED_PROMPT}?width=800&height=600&nologo=true)
+    IMPORTANT DIAGRAM & IMAGE INSTRUCTION: 
+    If the user requests a diagram, illustration, or drawing (or specifies image placement like '2 images on top and 2 on bottom'), you MUST dynamically generate them using Markdown Image syntax and the Pollinations AI image generation URL.
+    Format: ![Description](https://image.pollinations.ai/prompt/{URL_ENCODED_DETAILED_PROMPT}?width=800&height=600&nologo=true)
     Example: ![Water Cycle Diagram](https://image.pollinations.ai/prompt/scientific%20diagram%20of%20water%20cycle%20flat%20vector%20illustration?width=800&height=600&nologo=true)
-    Embed this image directly into the relevant string field in the JSON output where the drawing is needed.
+    CRITICAL: Place images exactly where specified by the user/blueprint. Do NOT print the prompt text or description as plain text lines below or above the image.
 
     IMPORTANT CUSTOM BLUEPRINT INSTRUCTION:
-    If the user provides a "customBlueprint" (or attaches files defining a blueprint/format), you MUST completely analyze their blueprint and adapt the required JSON schema fields to fulfill their requirements.
-    Ensure that the lesson layout, specific questions, or headings they asked for are intelligently distributed into the standard fields (like instructionalSequence, studentHandoutsAndWorksheets, etc). Do not break the JSON schema structure.`,
+    If the user provides a "customBlueprint" (or attaches files defining a blueprint/format), you MUST completely analyze their blueprint and follow their exact layout, question sequence, and image placements.
+    If no custom blueprint is provided, follow the standard balanced layout.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
