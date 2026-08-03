@@ -153,12 +153,12 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         }
       }
 
-      let parsedOutput: any = {};
+      let parsedOutput: any;
 
       // Automatically switch to output tab on mobile devices when generation starts streaming
       setMobileTab('output');
 
-      // Both APIs now stream raw JSON text (or NDJSON) — read chunks and parse progressively
+      // Both APIs stream raw JSON text — read all chunks and attempt live repair during stream
       const reader = response.body?.getReader();
       if (!reader) throw new Error('No response body');
       
@@ -171,26 +171,22 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         
         fullText += decoder.decode(value, { stream: true });
         
-        // Progressively parse NDJSON lines
-        const lines = fullText.split('\n');
-        for (const line of lines) {
-           const t = line.trim();
-           if (!t) continue;
+        // Live JSON repair preview during stream
+        const cleanText = fullText.trim();
+        if (cleanText.length > 20) {
            try {
-              const obj = JSON.parse(t);
-              parsedOutput = { ...parsedOutput, ...obj };
-           } catch(e) {
-              // Ignore incomplete lines during stream
+              const liveParsed = JSON.parse(cleanText);
+              if (liveParsed && typeof liveParsed === 'object' && !liveParsed.error) {
+                 if (isPresentationPro) setOutline(liveParsed);
+                 else setOutput(liveParsed);
+              }
+           } catch {
+              const liveRepaired = attemptJsonRepair(cleanText);
+              if (liveRepaired && typeof liveRepaired === 'object' && !liveRepaired.error) {
+                 if (isPresentationPro) setOutline(liveRepaired);
+                 else setOutput(liveRepaired);
+              }
            }
-        }
-        
-        // Update UI progressively
-        if (Object.keys(parsedOutput).length > 0) {
-            if (isPresentationPro) {
-                setOutline(parsedOutput);
-            } else {
-                setOutput(parsedOutput);
-            }
         }
       }
       
@@ -201,33 +197,22 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         throw new Error('The AI returned an empty response. Please try again.');
       }
       
-      // Final parse to catch any remaining complete or incomplete JSON
-      const lines = fullText.split('\n');
-      for (const line of lines) {
-         const t = line.trim();
-         if (!t) continue;
-         try {
-            const obj = JSON.parse(t);
-            parsedOutput = { ...parsedOutput, ...obj };
-         } catch(e) {
-            // Attempt to repair truncated JSON
-            const repaired = attemptJsonRepair(t);
-            if (repaired) {
-               parsedOutput = { ...parsedOutput, ...repaired };
-            }
-         }
+      const cleanText = fullText.trim();
+      try {
+        parsedOutput = JSON.parse(cleanText);
+      } catch (parseErr) {
+        console.error('JSON parse failed on', cleanText.length, 'chars. Attempting repair...');
+        parsedOutput = attemptJsonRepair(cleanText);
+        if (!parsedOutput) {
+          throw new Error('The AI generated content was incomplete. Please try again.');
+        }
       }
 
-      if (Object.keys(parsedOutput).length === 0) {
-          throw new Error('The AI generated content that was too long and got cut off. Please reduce the number of questions or simplify your request.');
-      }
-
-      if (parsedOutput.error) {
+      if (parsedOutput && parsedOutput.error) {
         throw new Error(parsedOutput.error);
       }
 
       if (isPresentationPro) {
-        // Outline is generated
         setOutline(parsedOutput);
       } else {
         setOutput(parsedOutput);

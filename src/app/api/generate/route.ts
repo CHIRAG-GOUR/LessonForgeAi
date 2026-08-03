@@ -123,121 +123,55 @@ export async function POST(req: NextRequest) {
     - Use a warm, professional, and encouraging tone.
     Strictly adhere to the following task instructions:\n\n`;
 
-    // ---- CHUNKED SEQUENTIAL STREAMING ARCHITECTURE ----
-    // Use gemini-2.5-pro for higher quality generation.
+    // ---- STREAMING ARCHITECTURE ----
+    // Use generateContentStream to keep the HTTP connection alive.
+    // Gemini sends JSON text in chunks. We forward those raw chunks to the client.
+    // The CLIENT is responsible for collecting all chunks and parsing the final JSON.
+    // This prevents Vercel's 60-second 504 timeout.
+    // Use 2.5-pro for all tools to leverage the massive 2M context window and 65,536 token output
     const modelName = 'gemini-2.5-pro';
 
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
         // Enqueue whitespace immediately to prevent Vercel's 25s initial response timeout.
+        // Whitespace before a JSON object is perfectly valid JSON.
         controller.enqueue(encoder.encode("  \n"));
 
         try {
-          const partsBase: { text?: string; inlineData?: { data: string; mimeType: string } }[] = [{ text: userPrompt }];
-          if (inlineImages.length > 0) {
-            for (const img of inlineImages) {
-              partsBase.push({
+          const parts: { text?: string; inlineData?: { data: string; mimeType: string } }[] = [{ text: userPrompt }];
+          if (inputs && inputs.inlineImages && Array.isArray(inputs.inlineImages)) {
+            for (const img of inputs.inlineImages) {
+              parts.push({
                 inlineData: {
                   data: img.data,
                   mimeType: img.mimeType
                 }
               });
             }
+            delete inputs.inlineImages;
           }
 
-          // Chunk the schema properties to avoid maxOutputTokens limits for huge outputs
-          const allKeys = Object.keys(tool.outputSchema.properties || {});
-          let chunks: string[][] = [];
+          const stream = await gemini.models.generateContentStream({
+            model: modelName,
+            contents: [
+              { role: 'user', parts }
+            ],
+            config: {
+              systemInstruction: globalPersona + tool.systemPrompt,
+              responseMimeType: 'application/json',
+              responseSchema: tool.outputSchema,
+              temperature: 0.2,
+              topP: 0.8,
+              maxOutputTokens: 65536,
+            }
+          });
 
-          // For Assessment Studio, sections and answerKey can be large, put them in their own chunks
-          if (tool.id === 'assessment-studio') {
-            chunks = [
-              ['title', 'instructions', 'totalAssessmentMarks'],
-              ['sections'],
-              ['answerKey']
-            ];
-          } else if (tool.id === 'lesson-forge') {
-            chunks = [
-              ['title', 'lessonOverview', 'essentialQuestions', 'standardsAddressed', 'learningObjectives'],
-              ['keyVocabulary', 'materialsAndResources', 'instructionalSequence'],
-              ['differentiationStrategies', 'assessmentMethods'],
-              ['studentHandoutsAndWorksheets']
-            ];
-          } else {
-            // Generic chunking: 3 properties per chunk
-            const chunkSize = 3;
-            for (let i = 0; i < allKeys.length; i += chunkSize) {
-              chunks.push(allKeys.slice(i, i + chunkSize));
+          for await (const chunk of stream) {
+            if (chunk.text) {
+              controller.enqueue(encoder.encode(chunk.text));
             }
           }
-
-          let accumulatedJson: Record<string, unknown> = {};
-
-          for (let i = 0; i < chunks.length; i++) {
-            const chunkKeys = chunks[i];
-
-            // Build sub-schema for this chunk
-            const chunkSchema = {
-              type: tool.outputSchema.type,
-              properties: {} as Record<string, unknown>,
-              required: [] as string[]
-            };
-
-            for (const key of chunkKeys) {
-              if (tool.outputSchema.properties[key]) {
-                chunkSchema.properties[key] = tool.outputSchema.properties[key];
-              }
-              if (tool.outputSchema.required?.includes(key)) {
-                chunkSchema.required.push(key);
-              }
-            }
-
-            const parts = [...partsBase];
-            if (Object.keys(accumulatedJson).length > 0) {
-              parts.push({
-                text: `\n\n--- PREVIOUSLY GENERATED SECTIONS ---\nYou have already generated the following sections. Do NOT generate them again. Continue logically from here:\n${JSON.stringify(accumulatedJson, null, 2)}`
-              });
-            }
-
-            parts.push({
-              text: `\n\n--- CURRENT TASK ---\nNow, generate ONLY the following sections matching the exact schema: ${chunkKeys.join(', ')}. Provide clean data without any conversational text or random markdown separators like "---" inside the fields.`
-            });
-
-            const stream = await gemini.models.generateContentStream({
-              model: modelName,
-              contents: [
-                { role: 'user', parts }
-              ],
-              config: {
-                systemInstruction: globalPersona + tool.systemPrompt,
-                responseMimeType: 'application/json',
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                responseSchema: chunkSchema as any,
-                temperature: 0.2,
-                topP: 0.8,
-                maxOutputTokens: 8192, // Max allowed for flash
-              }
-            });
-
-            let chunkJsonString = "";
-            for await (const chunk of stream) {
-              if (chunk.text) {
-                chunkJsonString += chunk.text;
-              }
-            }
-
-            try {
-              const parsedChunk = JSON.parse(chunkJsonString);
-              accumulatedJson = { ...accumulatedJson, ...parsedChunk };
-              // Send the merged JSON so far to the client, separated by NDJSON newline separator
-              controller.enqueue(encoder.encode(JSON.stringify(accumulatedJson) + "\n"));
-            } catch (err) {
-              console.error("Chunk parsing error:", err, "Raw:", chunkJsonString);
-              // If it fails, try to just enqueue the raw chunk if we can't parse it, though we rely on NDJSON
-            }
-          }
-
           controller.close();
         } catch (error: unknown) {
           console.error("Streaming error:", error);
@@ -260,7 +194,7 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     console.error('Generation Error:', error);
 
-    const errorMessage = error instanceof Error ? error.message : 'Unknown generation error';
+    const errorMessage = error instanceof Error ? error.message : '';
 
     if (errorMessage.includes('prepayment credits are depleted') || errorMessage.includes('RESOURCE_EXHAUSTED')) {
       return NextResponse.json({
