@@ -128,6 +128,11 @@ export async function POST(req: NextRequest) {
     - When the user submits a new prompt/refinement to edit an existing output, update or add ONLY to the specific target section/field requested.
     - PRESERVE all unaffected sections, questions, and content from the previous output exactly as they were, without unnecessarily rewriting or altering the rest of the document.
 
+    STRICT FULL-DOCUMENT GENERATION DIRECTIVE (MANDATORY):
+    - You MUST generate the ENTIRE document from start to finish without omitting, cutting off, or truncating any section.
+    - For large inputs (up to 75,000 characters), maintain high conceptual density in every field so that ALL sections (Overview, Essential Questions, Objectives, Key Vocabulary, 5E Lesson Plan, Student Worksheets, ALL 15 Questions, Teacher Answer Key with step-by-step howToSolve explanations, and 4-Point Analytic Rubric) are 100% completed.
+    - Never stop midway or leave sections ungenerated.
+
     STRICT CONCISENESS & ANTI-LOOPING GUARDRAIL (CRITICAL):
     - NEVER repeat phrases, loop repetitive sentence structures, or generate endless conversational/pop-culture filler text (e.g., NEVER repeat "The teacher will also..." or list endless random shows/items).
     - Every section MUST be concise, focused, academically rigorous, and directly relevant to the curriculum topic.
@@ -148,7 +153,7 @@ export async function POST(req: NextRequest) {
     // Gemini sends JSON text in chunks. We forward those raw chunks to the client.
     // The CLIENT is responsible for collecting all chunks and parsing the final JSON.
     // This prevents Vercel's 60-second 504 timeout.
-    // Use 2.5-pro for all tools to leverage the massive 2M context window
+    // Use 2.5-pro for all tools to leverage the massive 2M context window and 65,536 token output
     const modelName = 'gemini-2.5-pro';
 
     const encoder = new TextEncoder();
@@ -190,9 +195,9 @@ export async function POST(req: NextRequest) {
               systemInstruction: globalPersona + tool.systemPrompt,
               responseMimeType: 'application/json',
               responseSchema: tool.outputSchema,
-              temperature: 0.1,
-              topP: 0.8,
-              maxOutputTokens: 32768,
+              temperature: 0.2,
+              topP: 0.95,
+              maxOutputTokens: 65536,
             }
           });
 
