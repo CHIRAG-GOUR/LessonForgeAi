@@ -81,10 +81,11 @@ export async function POST(req: NextRequest) {
     if (previousOutput && refinementPrompt) {
       userPrompt += `\n\n--- PREVIOUS OUTPUT TO REFINE ---\n${JSON.stringify(previousOutput)}\n\n`;
       userPrompt += `--- USER REFINEMENT & TARGETED EDIT INSTRUCTIONS ---\n` +
-        `CRITICAL DIRECTIVE: The user wants to make a specific edit/addition: "${refinementPrompt}".\n` +
-        `1. TARGETED EDITS ONLY: Update, add to, or modify ONLY the specific section(s) or content requested by the user's prompt.\n` +
-        `2. PRESERVE UNTOUCHED SECTIONS: Keep all other sections, questions, text, and data from the PREVIOUS OUTPUT completely intact and unchanged. Do NOT rewrite or alter unaffected sections.\n` +
-        `3. Maintain the exact required JSON output schema format.\n`;
+        `CRITICAL MANDATORY DIRECTIVE: The user explicitly requested the following edit: "${refinementPrompt}".\n` +
+        `1. EXECUTE THE EDIT IN TARGET SECTION(S): You MUST apply the changes, additions, rewrites, or modifications requested in "${refinementPrompt}" directly to the specific target section(s).\n` +
+        `2. DO NOT IGNORE THE EDIT: The updated document MUST visibly contain the changes asked for in "${refinementPrompt}".\n` +
+        `3. PRESERVE UNTOUCHED SECTIONS: Keep all other unaffected sections, questions, text, and data from the PREVIOUS OUTPUT completely intact and verbatim without altering them.\n` +
+        `4. Maintain the exact required JSON output schema format.\n`;
     }
 
     // Extract URLs from userPrompt to perform live web-scraping
@@ -123,10 +124,10 @@ export async function POST(req: NextRequest) {
     - Middle School (Grade 6 to 8): Use clear explanations, engaging guided inquiry, and moderate conceptual depth.
     - High School & Above (Grade 9 to 12 / University): Use academic rigor, critical thinking, advanced terminology, and formal standards alignment.
     
-    TARGETED REFINEMENT & EDITS (STRICT REQUIREMENT):
+    TARGETED REFINEMENT & EDITS (STRICT MANDATORY REQUIREMENT):
     - Process comprehensive inputs (up to 75,000 characters) fully without truncating context.
-    - When the user submits a new prompt/refinement to edit an existing output, update or add ONLY to the specific target section/field requested.
-    - PRESERVE all unaffected sections, questions, and content from the previous output exactly as they were, without unnecessarily rewriting or altering the rest of the document.
+    - When the user submits a new prompt/refinement to edit an existing output, YOU MUST EXECUTE THAT EDIT directly in the target section specified.
+    - NEVER ignore a refinement prompt. The requested section MUST be updated to reflect the user's edit, while PRESERVING all unaffected sections, questions, and content from the previous output exactly as they were.
 
     STRICT FULL-DOCUMENT GENERATION DIRECTIVE (MANDATORY):
     - You MUST generate the ENTIRE document from start to finish without omitting, cutting off, or truncating any section.
