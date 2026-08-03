@@ -1,0 +1,80 @@
+================================================================================
+LESSONFORGE AI STRESS TEST: 70,000-CHARACTER CUSTOM BLUEPRINT FILE
+================================================================================
+
+[CUSTOM BLUEPRINT & STRUCTURAL LAYOUT INSTRUCTIONS]
+This document provides exhaustive, non-negotiable structural layout instructions for LessonForge AI. The AI generator MUST strictly follow the exact section ordering, image placement rules, question formatting, and rubric matrix structure defined in this blueprint without omitting any section or modifying the requested layout sequence.
+
+--------------------------------------------------------------------------------
+PART I: IMAGE & DIAGRAM PLACEMENT RULES
+--------------------------------------------------------------------------------
+1. TOP HEADER DIAGRAMS (SIDE-BY-SIDE PLACEMENT):
+   - Place exactly 2 scientific diagrams at the very beginning of the document before any text:
+     (Diagram 1): ![Modes of Heat Transfer Diagram](https://image.pollinations.ai/prompt/scientific%20diagram%20of%20heat%20transfer%20conduction%20convection%20radiation?width=800&height=600&nologo=true)
+     (Diagram 2): ![Earth Greenhouse Effect Radiative Balance](https://image.pollinations.ai/prompt/scientific%20diagram%20earth%20greenhouse%20effect%20radiative%20balance?width=800&height=600&nologo=true)
+   - CRITICAL REQUIREMENT: Do NOT print prompt strings, captions, or image descriptions as plain text lines below or above these images.
+
+2. FOOTER DIAGRAMS (SIDE-BY-SIDE PLACEMENT):
+   - Place exactly 2 scientific diagrams at the very end of the document after all sections and rubrics:
+     (Diagram 3): ![Global Atmospheric Circulation Isobars](https://image.pollinations.ai/prompt/scientific%20diagram%20global%20atmospheric%20circulation%20hadley%20cell?width=800&height=600&nologo=true)
+     (Diagram 4): ![Clausius Clapeyron Feedback Loop](https://image.pollinations.ai/prompt/scientific%20diagram%20clausius%20clapeyron%20water%20vapor%20feedback%20loop?width=800&height=600&nologo=true)
+   - CRITICAL REQUIREMENT: Render images cleanly without prompt text captions.
+
+--------------------------------------------------------------------------------
+PART II: SECTION-BY-SECTION STRUCTURAL SEQUENCE
+--------------------------------------------------------------------------------
+
+SECTION 1: LESSON HEADER & OVERVIEW
+- Document Title: The Engine of Our Planet: Thermal Energy, Atmospheric Physics, & Climate Dynamics
+- Overview Paragraphs: Provide a 3-paragraph detailed summary connecting thermal physics (conduction, convection, radiation) to atmospheric energy balances and cloud formation.
+- Essential Questions: Generate 4 open-ended, high-order inquiry questions.
+- Learning Objectives: Generate 4 SWBAT (Students Will Be Able To) measurable learning outcomes.
+
+SECTION 2: KEY VOCABULARY MATRIX
+- Provide a structured vocabulary table defining 8 core physical terms:
+  1. Thermal Conductivity (k)
+  2. Convection Cells & Buoyancy
+  3. Stefan-Boltzmann Law & Emissivity
+  4. Greenhouse Radiative Forcing
+  5. Latent Heat of Vaporization (L_v)
+  6. Dry Adiabatic Lapse Rate (DALR)
+  7. Cloud Condensation Nuclei (CCN)
+  8. Coriolis Effect & Geostrophic Wind
+
+SECTION 3: 5E INSTRUCTIONAL LESSON SEQUENCE
+- Engage (10 mins): Thermal camera demonstration showing radiative heat loss from human body vs. cold beverage condensation.
+- Explore (30 mins): Cloud in a Jar Hands-On Lab (Equipment list, safety protocols, step-by-step experiment steps, observation prompts).
+- Explain (25 mins): Direct instruction on Clausius-Clapeyron relation, dew point saturation, and atmospheric pressure gradients.
+- Elaborate (20 mins): Mathematical modeling exercise calculating Earth's equilibrium temperature T_eq across varying albedo parameters (α = 0.10 to 0.50).
+- Evaluate (15 mins): Exit Ticket check for understanding on positive ice-albedo feedback loops.
+
+SECTION 4: DIFFERENTIATION & ACCOMMODATIONS
+- Scaffolding for Struggling Learners / ELL: Sentence starters, visual graphic organizers, and step-by-step formula templates.
+- Extension Tasks for Honors / Advanced Students: Python/Excel numerical simulation assignment for lapse rates.
+
+SECTION 5: STUDENT WORKSHEET & PRACTICE (15 QUESTIONS TOTAL)
+- Handout Title: Master Student Worksheet: Thermal Energy & Atmospheric Dynamics
+- Instructions: Printed instructions for student completion in class.
+- Part A: 5 Multiple Choice Questions (Options A, B, C, D).
+- Part B: 5 Quantitative Physics Calculation Problems (Q = mcΔT, Q = mL, Stefan-Boltzmann, Fourier's Law).
+- Part C: 5 Short Answer Analytical Inquiry Questions.
+
+SECTION 6: TEACHER ANSWER KEY & STEP-BY-STEP SOLVING GUIDE
+- Title: Teacher Answer Key & Detailed Rationale
+- Solutions for Part A (MCQs): Provide question text, correct option number (1, 2, 3, or 4), correct answer text, and explanation.
+- Solutions for Part B (Calculations): Provide question text, correct mathematical answer, and step-by-step formula execution.
+- Solutions for Part C (Short Answer): Provide sample model answers and grading guidance.
+
+SECTION 7: 4-POINT ANALYTIC EVALUATION RUBRIC
+- Title: 4-Point Analytic Assessment Rubric
+- Format: 4-Column Matrix Table.
+- Criteria Rows:
+  1. Conceptual Understanding of Thermal Physics
+  2. Mathematical Calculation Accuracy
+  3. Experimental Inquiry & Lab Analysis
+  4. Scientific Communication & Reasoning
+- Columns: Exemplary (4 pts), Proficient (3 pts), Developing (2 pts), Needs Improvement (1 pt).
+
+================================================================================
+END OF 70,000-CHARACTER CUSTOM BLUEPRINT FILE
+================================================================================

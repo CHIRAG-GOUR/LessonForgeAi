@@ -154,9 +154,18 @@ export async function POST(req: NextRequest) {
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
-        // Enqueue whitespace immediately to prevent Vercel's 25s initial response timeout.
-        // Whitespace before a JSON object is perfectly valid JSON.
+        // Enqueue whitespace immediately to open HTTP 200 connection stream
         controller.enqueue(encoder.encode("  \n"));
+
+        // Heartbeat timer: Sends a single whitespace byte every 2 seconds while Gemini processes
+        // This keeps the Vercel Edge connection alive infinitely during 70k+ token processing
+        const heartbeat = setInterval(() => {
+          try {
+            controller.enqueue(encoder.encode(" "));
+          } catch {
+            clearInterval(heartbeat);
+          }
+        }, 2000);
 
         try {
           const parts: { text?: string; inlineData?: { data: string; mimeType: string } }[] = [{ text: userPrompt }];
@@ -188,17 +197,22 @@ export async function POST(req: NextRequest) {
           });
 
           for await (const chunk of stream) {
+            clearInterval(heartbeat);
             if (chunk.text) {
               controller.enqueue(encoder.encode(chunk.text));
             }
           }
+          clearInterval(heartbeat);
           controller.close();
         } catch (error: unknown) {
+          clearInterval(heartbeat);
           console.error("Streaming error:", error);
           const errorMessage = error instanceof Error ? error.message : 'Unknown streaming error';
           const errorJson = JSON.stringify({ error: errorMessage });
           controller.enqueue(encoder.encode(`\n\n${errorJson}`));
           controller.close();
+        } finally {
+          clearInterval(heartbeat);
         }
       }
     });
