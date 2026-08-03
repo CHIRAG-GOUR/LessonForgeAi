@@ -34,6 +34,31 @@ export const toolsConfig: ToolConfig[] = [
       { id: 'topic', label: 'Topic, Standard, or Objective:', type: 'textarea', placeholder: 'e.g., Topic: The Water Cycle. Goal: Students should be able to explain evaporation, condensation, and precipitation using real-world examples.', required: true },
       { id: 'additionalCriteria', label: 'Additional Criteria:', type: 'textarea', placeholder: 'e.g., Include a group work activity and a visual diagram component.' },
       { id: 'standards', label: 'Standards Set to Align to:', type: 'textarea', placeholder: 'e.g., CBSE Board, ICSE/IBSE Board, NGSS, or CCSS' },
+      {
+        id: 'outputLanguage', label: 'Output Language:', type: 'select', options: [
+          { label: 'English', value: 'English' },
+          { label: 'Hindi (हिंदी)', value: 'Hindi' },
+          { label: 'French (Français)', value: 'French' },
+          { label: 'German (Deutsch)', value: 'German' },
+          { label: 'Spanish (Español)', value: 'Spanish' },
+          { label: 'Sanskrit (संस्कृतम्)', value: 'Sanskrit' },
+          { label: 'Arabic (العربية)', value: 'Arabic' }
+        ]
+      },
+      {
+        id: 'bloomsLevel', label: 'Bloom\'s Taxonomy / Cognitive Depth:', type: 'select', options: [
+          { label: 'Remembering & Understanding (Level 1 - Recall & Concepts)', value: 'Remembering & Understanding (Recall & Basic Concepts)' },
+          { label: 'Applying & Analyzing (Level 2 - Problem Solving & Analysis)', value: 'Applying & Analyzing (Problem Solving & Critical Thinking)' },
+          { label: 'Evaluating & Creating (Level 3 - Innovation & Synthesis)', value: 'Evaluating & Creating (High Synthesis & Evaluation)' }
+        ]
+      },
+      {
+        id: 'diagramStyle', label: 'Diagram / Image Style:', type: 'select', options: [
+          { label: 'Textbook Vector Illustration', value: 'flat vector educational textbook illustration' },
+          { label: 'Black & White Printable Line Art', value: 'clean black and white line art vector diagram for printing' },
+          { label: 'Labeled Scientific Diagram', value: 'detailed labeled scientific infographic diagram' }
+        ]
+      },
       { id: 'customBlueprint', label: 'Custom Blueprint / Format (Optional):', type: 'textarea', placeholder: 'Attach a file below or type your custom format (e.g., 5 MCQs, then True/False). If provided, the AI strictly follows your layout.' }
     ],
     systemPrompt: `You are an elite, world-class educational curriculum designer. Your objective is to create a masterpiece lesson plan that vastly outperforms standard AI generators like MagicSchool. 
@@ -124,6 +149,20 @@ export const toolsConfig: ToolConfig[] = [
                   }
                 }
               }
+            }
+          }
+        },
+        analyticRubric: {
+          type: Type.ARRAY,
+          description: 'A 4-point grading rubric matrix evaluating student work (Exemplary, Proficient, Developing, Needs Improvement)',
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              criteria: { type: Type.STRING, description: 'Evaluation criteria (e.g. Conceptual Understanding, Problem Solving, Presentation)' },
+              exemplary: { type: Type.STRING, description: '4 Points / Mastery criteria' },
+              proficient: { type: Type.STRING, description: '3 Points / Competent criteria' },
+              developing: { type: Type.STRING, description: '2 Points / Basic criteria' },
+              needsImprovement: { type: Type.STRING, description: '1 Point / Initial criteria' }
             }
           }
         }

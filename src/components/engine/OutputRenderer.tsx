@@ -4,7 +4,7 @@ import {
   Copy, Download, Printer, FileText, ImagePlus, Plus, Trash2, Loader2,
   Bold, Italic, Underline, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
-  List, ListOrdered, Minus, Table, ChevronDown
+  List, ListOrdered, Minus, Table, ChevronDown, ChevronUp, EyeOff, Wand2, PlusCircle, RefreshCw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRef, useState, useCallback, useEffect, useMemo } from "react";
@@ -135,12 +135,13 @@ const EXPORT_STYLES = `
 `;
 
 // ---- The OutputRenderer Component ----
-export default function OutputRenderer({ data }: { data: any }) {
+export default function OutputRenderer({ data, onRefineSection }: { data: any; onRefineSection?: (prompt: string) => void }) {
+  const [localData, setLocalData] = useState<any>(data);
+  const [isStudentMode, setIsStudentMode] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const [showAddBlockMenu, setShowAddBlockMenu] = useState<string | null>(null);
   const [activeFormats, setActiveFormats] = useState<Record<string, boolean>>({});
   const [isExportingPptx, setIsExportingPptx] = useState(false);
-  const [localData, setLocalData] = useState(data);
   const [pptxTemplate, setPptxTemplate] = useState('professional');
   const [customColors, setCustomColors] = useState({ bg: '', title: '', text: '' });
   const [includeImages, setIncludeImages] = useState(true);
@@ -558,14 +559,60 @@ export default function OutputRenderer({ data }: { data: any }) {
     if (typeof val === "object") {
       return (
         <div className="mt-3 space-y-4">
-          {Object.entries(val).map(([k, v]) => (
-            <div key={k} className="mb-3">
-              <h4 className="text-[12px] uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400 mb-1.5">{formatKey(k)}</h4>
-              <div className="pl-0">
-                {renderValue(v)}
-              </div>
-            </div>
-          ))}
+          {Object.entries(val).map(([k, v]) => {
+            if (isStudentMode && (k === 'answerKey' || k === 'howToSolve')) return null;
+            if (k === 'analyticRubric' && Array.isArray(v)) {
+              return (
+                <div key={k} className="mb-6 print-page-break">
+                  <h4 className="text-[12px] uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400 mb-2">4-Point Analytic Assessment Rubric</h4>
+                  <div className="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+                          <th className="p-3 font-bold border-r border-slate-200 dark:border-slate-700 w-1/5">Criteria</th>
+                          <th className="p-3 font-bold border-r border-slate-200 dark:border-slate-700 w-1/5 text-emerald-600 dark:text-emerald-400">Exemplary (4 Points)</th>
+                          <th className="p-3 font-bold border-r border-slate-200 dark:border-slate-700 w-1/5 text-blue-600 dark:text-blue-400">Proficient (3 Points)</th>
+                          <th className="p-3 font-bold border-r border-slate-200 dark:border-slate-700 w-1/5 text-amber-600 dark:text-amber-400">Developing (2 Points)</th>
+                          <th className="p-3 font-bold text-rose-600 dark:text-rose-400 w-1/5">Needs Improvement (1 Point)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {v.map((row: any, i: number) => (
+                          <tr key={i} className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900/50">
+                            <td className="p-3 font-semibold text-slate-800 dark:text-slate-200 border-r border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/30">{row.criteria}</td>
+                            <td className="p-3 text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-700">{row.exemplary}</td>
+                            <td className="p-3 text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-700">{row.proficient}</td>
+                            <td className="p-3 text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-700">{row.developing}</td>
+                            <td className="p-3 text-slate-600 dark:text-slate-300">{row.needsImprovement}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            }
+
+            const isPageBreakSection = k === 'studentHandoutsAndWorksheets' || k === 'answerKey';
+            return (
+              <SectionBlock 
+                key={k} 
+                sectionKey={k} 
+                className={isPageBreakSection ? "print-page-break" : ""}
+                onInsertImage={handleInsertImage} 
+                onInsertTable={handleInsertTable} 
+                onInsertDivider={handleInsertDivider}
+                onRefineSection={onRefineSection}
+              >
+                <div className="mb-3">
+                  <h4 className="text-[12px] uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400 mb-1.5">{formatKey(k)}</h4>
+                  <div className="pl-0">
+                    {renderValue(v)}
+                  </div>
+                </div>
+              </SectionBlock>
+            );
+          })}
         </div>
       );
     }
@@ -581,6 +628,16 @@ export default function OutputRenderer({ data }: { data: any }) {
           {data.title || "Generated Document"}
         </h3>
         <div className="flex flex-wrap gap-1.5">
+          <Button
+            variant={isStudentMode ? "default" : "outline"}
+            size="sm"
+            onClick={() => setIsStudentMode(!isStudentMode)}
+            className={`text-xs h-8 ${isStudentMode ? "bg-emerald-600 text-white hover:bg-emerald-700 font-semibold" : "text-slate-600 border-slate-200 hover:bg-slate-50"}`}
+            title="Hide Answer Keys for Student Handout Printing"
+          >
+            <EyeOff className="w-3.5 h-3.5 mr-1.5" />
+            {isStudentMode ? "Student Mode (Active)" : "Student Mode"}
+          </Button>
           <Button variant="outline" size="sm" onClick={handlePrint} className="text-xs h-8 text-rose-600 border-rose-200 hover:bg-rose-50">
             <Printer className="w-3.5 h-3.5 mr-1.5" /> PDF
           </Button>
@@ -946,12 +1003,14 @@ export default function OutputRenderer({ data }: { data: any }) {
 // ═══════════════════════════════════════════════════
 // SectionBlock — wraps each section with hover controls
 // ═══════════════════════════════════════════════════
-function SectionBlock({ sectionKey, children, onInsertImage, onInsertTable, onInsertDivider }: {
+function SectionBlock({ sectionKey, className, children, onInsertImage, onInsertTable, onInsertDivider, onRefineSection }: {
   sectionKey: string;
+  className?: string;
   children: React.ReactNode;
   onInsertImage: () => void;
   onInsertTable: () => void;
   onInsertDivider: () => void;
+  onRefineSection?: (prompt: string) => void;
 }) {
   const [hovered, setHovered] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -963,8 +1022,19 @@ function SectionBlock({ sectionKey, children, onInsertImage, onInsertTable, onIn
     }
   };
 
+  const handleMoveUp = () => {
+    if (sectionRef.current && sectionRef.current.previousElementSibling) {
+      sectionRef.current.parentNode?.insertBefore(sectionRef.current, sectionRef.current.previousElementSibling);
+    }
+  };
+
+  const handleMoveDown = () => {
+    if (sectionRef.current && sectionRef.current.nextElementSibling) {
+      sectionRef.current.parentNode?.insertBefore(sectionRef.current.nextElementSibling, sectionRef.current);
+    }
+  };
+
   const insertAtEnd = (callback: () => void) => {
-    // Place cursor at end of section then insert
     if (sectionRef.current) {
       const range = document.createRange();
       const sel = window.getSelection();
@@ -981,6 +1051,7 @@ function SectionBlock({ sectionKey, children, onInsertImage, onInsertTable, onIn
     <div
       ref={sectionRef}
       id={`section-${sectionKey}`}
+      className={className}
       style={{ marginBottom: "4px", position: "relative" }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => { setHovered(false); setMenuOpen(false); }}
@@ -992,13 +1063,59 @@ function SectionBlock({ sectionKey, children, onInsertImage, onInsertTable, onIn
         data-no-export="true"
         contentEditable={false}
         className={`transition-opacity duration-150 ${hovered || menuOpen ? "opacity-100" : "opacity-0"}`}
-        style={{ position: "relative", height: "28px", display: "flex", alignItems: "center", justifyContent: "center", margin: "2px 0", userSelect: "none" }}
+        style={{ position: "relative", height: "32px", display: "flex", alignItems: "center", justifyContent: "center", margin: "4px 0", userSelect: "none" }}
       >
         {/* Faint line */}
         <div style={{ position: "absolute", left: 0, right: 0, top: "50%", height: "1px", background: "#e2e8f0" }} />
 
         {/* Controls */}
-        <div style={{ position: "relative", zIndex: 10, display: "flex", gap: "4px", background: "#fff", padding: "0 8px" }}>
+        <div style={{ position: "relative", zIndex: 10, display: "flex", gap: "6px", background: "#fff", padding: "0 8px" }} className="items-center">
+          {/* AI Quick Actions */}
+          <button
+            type="button"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRefineSection?.(`Make the section '${formatKey(sectionKey)}' 20% simpler for students to read.`); }}
+            title="Make section 20% simpler"
+            className="px-2 py-1 rounded border border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100 transition-all text-xs flex items-center gap-1 shadow-sm font-medium"
+          >
+            <Wand2 className="w-3 h-3 text-purple-600" /> Simplify 20%
+          </button>
+          <button
+            type="button"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRefineSection?.(`Add 2 more detailed items/questions to the section '${formatKey(sectionKey)}'.`); }}
+            title="Add 2 more items to section"
+            className="px-2 py-1 rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-all text-xs flex items-center gap-1 shadow-sm font-medium"
+          >
+            <PlusCircle className="w-3 h-3 text-blue-600" /> +2 Items
+          </button>
+          <button
+            type="button"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRefineSection?.(`Regenerate the section '${formatKey(sectionKey)}' with fresh creative ideas.`); }}
+            title="Regenerate this section"
+            className="px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-all text-xs flex items-center gap-1 shadow-sm font-medium"
+          >
+            <RefreshCw className="w-3 h-3 text-emerald-600" /> Regenerate
+          </button>
+
+          <div className="w-px h-4 bg-slate-200 mx-1" />
+
+          {/* Move Up / Down */}
+          <button
+            type="button"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleMoveUp(); }}
+            title="Move Section Up"
+            className="w-6 h-6 flex items-center justify-center rounded border border-slate-300 bg-white text-slate-500 hover:bg-slate-100 transition-all text-xs shadow-sm"
+          >
+            <ChevronUp className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleMoveDown(); }}
+            title="Move Section Down"
+            className="w-6 h-6 flex items-center justify-center rounded border border-slate-300 bg-white text-slate-500 hover:bg-slate-100 transition-all text-xs shadow-sm"
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+
           {/* + button */}
           <button
             type="button"

@@ -265,10 +265,12 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     }
   };
 
-  const handleRefine = async () => {
-    if (!refinementPrompt.trim() || !output) return;
+  const handleRefine = async (overridePrompt?: string) => {
+    const promptToUse = overridePrompt || refinementPrompt;
+    if (!promptToUse.trim() || !output) return;
 
     setIsRefining(true);
+    if (overridePrompt) setRefinementPrompt(overridePrompt);
     try {
       let preContext = "";
       let teacherName = "";
@@ -291,7 +293,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
           toolId: tool.id,
           inputs: lastInputs,
           previousOutput: output,
-          refinementPrompt: refinementPrompt,
+          refinementPrompt: promptToUse,
           preContext,
           teacherName,
           classesTaught
@@ -549,7 +551,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
                 className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1877F2]/50"
               />
               <button
-                onClick={handleRefine}
+                onClick={() => handleRefine()}
                 disabled={isRefining || !refinementPrompt.trim()}
                 className="bg-[#1877F2] text-white rounded-lg px-3 py-2 flex items-center justify-center hover:bg-[#166FE5] disabled:opacity-50 transition-colors"
               >
@@ -592,7 +594,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
               ) : isPresentationTool && output ? (
                 <PresentationRenderer data={output} generationId={generationId} />
               ) : (
-                <OutputRenderer data={output} />
+                <OutputRenderer data={output} onRefineSection={(prompt) => handleRefine(prompt)} />
               )}
             </div>
             
