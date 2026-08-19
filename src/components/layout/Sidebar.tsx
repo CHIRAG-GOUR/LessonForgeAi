@@ -62,13 +62,14 @@ export default function Sidebar() {
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Tools</p>
           </div>
           
-          {toolsConfig.map((tool, index) => {
+          {toolsConfig.map((tool) => {
             const isSuperAdmin = userData?.role === 'superadmin';
             let isAllowed = isSuperAdmin || (userData?.allowedTools && userData.allowedTools.includes(tool.id));
             
-            // Lock Presentation Pro exclusively for pa1@skillizee.io
+            // Lock Presentation Pro for superadmins / authorized accounts
             if (tool.id === 'presentation-pro') {
-              isAllowed = user?.email?.toLowerCase() === 'pa1@skillizee.io';
+              const allowedEmails = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
+              isAllowed = (user?.email && allowedEmails.includes(user.email.toLowerCase())) || userData?.role === 'superadmin';
             }
             
             if (!isAllowed) return null;

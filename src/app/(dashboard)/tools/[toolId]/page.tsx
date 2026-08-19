@@ -3,9 +3,8 @@
 import { useEffect, useState, use } from 'react';
 import { useSearchParams, notFound } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronLeft, Send, PanelLeftOpen, PanelLeftClose, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, Send, PanelLeftOpen, PanelLeftClose } from 'lucide-react';
 import { getToolConfig } from '@/config/tools';
-import { ToolConfig } from '@/types/engine';
 import DynamicForm from '@/components/engine/DynamicForm';
 import { getUserProfile } from '@/data/users';
 import OutputRenderer from '@/components/engine/OutputRenderer';
@@ -14,22 +13,20 @@ import PresentationRenderer from '@/components/engine/PresentationRenderer';
 import OutlineEditor from '@/components/presentation-pro/OutlineEditor';
 import PresentationProRenderer from '@/components/presentation-pro/PresentationProRenderer';
 import { ThemeId } from '@/lib/presentation-pro/themes';
+import { PresentationOutline } from '@/types/presentation-v2';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { saveGeneration, getGeneration } from '@/lib/firebase/firestore';
-import { db } from '@/lib/firebase/config';
-import { doc, getDoc } from 'firebase/firestore';
 
-export default function ToolPage({ params }: { params: Promise<{ toolId: string }> }) {
-  const { toolId } = use(params);
+function ToolView({ toolId }: { toolId: string }) {
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
-  const [tool, setTool] = useState<ToolConfig | null>(null);
-  const [userProfile, setUserProfile] = useState<any>(null);
+  const tool = getToolConfig(toolId);
+  const [userProfile, setUserProfile] = useState<Record<string, unknown> | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [output, setOutput] = useState<any>(null);
-  const [outline, setOutline] = useState<any>(null);
+  const [output, setOutput] = useState<Record<string, unknown> | null>(null);
+  const [outline, setOutline] = useState<PresentationOutline | null>(null);
   const [isGeneratingSlides, setIsGeneratingSlides] = useState(false);
-  const [lastInputs, setLastInputs] = useState<any>(null);
+  const [lastInputs, setLastInputs] = useState<Record<string, unknown> | null>(null);
   const [refinementPrompt, setRefinementPrompt] = useState("");
   const [isRefining, setIsRefining] = useState(false);
   const [generationId, setGenerationId] = useState<string | null>(null);
@@ -37,49 +34,46 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   const [tutorialStep, setTutorialStep] = useState(1);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>('apple-keynote');
-
-  const [streamCharCount, setStreamCharCount] = useState<number>(0);
-  const [generationCompleted, setGenerationCompleted] = useState<boolean>(false);
-
   const [mobileTab, setMobileTab] = useState<'form' | 'output'>('form');
-
-  // Load tool config
-  useEffect(() => {
-    const config = getToolConfig(toolId);
-    if (!config) {
-      notFound();
-    }
-    setTool(config);
-    setOutput(null);
-    setOutline(null);
-    setIsGeneratingSlides(false);
-    setMobileTab('form');
-  }, [toolId]);
 
   // Load user profile for default values
   useEffect(() => {
+    let isMounted = true;
     if (user?.uid) {
       if (user.uid === 'hardcoded-admin') {
-        setUserProfile(JSON.parse(localStorage.getItem('mock_admin_settings') || '{}'));
+        queueMicrotask(() => {
+          if (isMounted) {
+            try {
+              setUserProfile(JSON.parse(localStorage.getItem('mock_admin_settings') || '{}'));
+            } catch {
+              setUserProfile({});
+            }
+          }
+        });
       } else {
         getUserProfile(user.uid).then((data) => {
-          if (data) {
+          if (isMounted && data) {
             setUserProfile(data);
           }
         }).catch(e => console.error("Failed to fetch user profile", e));
       }
     }
+    return () => {
+      isMounted = false;
+    };
   }, [user]);
 
   // Check if user has seen tutorial before
   useEffect(() => {
-    if (tool && typeof window !== 'undefined') {
+    if (typeof window !== 'undefined') {
       const hasSeen = localStorage.getItem('hasSeenVideoTutorial');
       if (!hasSeen) {
-        setShowTutorial(true);
+        queueMicrotask(() => {
+          setShowTutorial(true);
+        });
       }
     }
-  }, [tool]);
+  }, [toolId]);
 
   // Load from history if historyId is present
   useEffect(() => {
@@ -87,17 +81,21 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     if (historyId) {
       getGeneration(historyId).then((doc) => {
         if (doc) {
-          setOutput(doc.output);
+          setOutput(doc.output as Record<string, unknown>);
           setGenerationId(doc.id || historyId);
         }
       });
     }
   }, [searchParams]);
 
-  if (!tool) return null;
+  if (!tool) {
+    notFound();
+  }
 
   if (!authLoading && tool.id === 'presentation-pro') {
-    if (user?.email?.toLowerCase() !== 'pa1@skillizee.io') {
+    const allowedEmails = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
+    const userEmail = user?.email?.toLowerCase();
+    if (!userEmail || !allowedEmails.includes(userEmail)) {
       return (
         <div className="flex flex-col items-center justify-center h-full w-full text-center p-8 bg-slate-50 dark:bg-slate-950">
           <div className="max-w-md">
@@ -115,10 +113,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   const isPresentationTool = tool.id === 'presentation-generator';
   const isPresentationPro = tool.id === 'presentation-pro';
 
-  const handleSubmit = async (data: any) => {
+  const handleSubmit = async (data: Record<string, unknown>) => {
     setIsLoading(true);
-    setStreamCharCount(0);
-    setGenerationCompleted(false);
     setOutput(null);
     setLastInputs(data);
     try {
@@ -126,14 +122,14 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       let teacherName = "";
       let classesTaught = "";
       if (user?.uid === 'hardcoded-admin') {
-        const data = JSON.parse(localStorage.getItem('mock_admin_settings') || '{}');
-        preContext = data.preContext || "";
-        teacherName = data.teacherName || "";
-        classesTaught = data.classesTaught || "";
+        const adminData = JSON.parse(localStorage.getItem('mock_admin_settings') || '{}');
+        preContext = adminData.preContext || "";
+        teacherName = adminData.teacherName || "";
+        classesTaught = adminData.classesTaught || "";
       } else if (userProfile) {
-        preContext = userProfile.preContext || "";
-        teacherName = userProfile.teacherName || "";
-        classesTaught = userProfile.classesTaught || "";
+        preContext = (userProfile.preContext as string) || "";
+        teacherName = (userProfile.teacherName as string) || "";
+        classesTaught = (userProfile.classesTaught as string) || "";
       }
 
       // Route presentation-generator to premium API
@@ -158,7 +154,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         }
       }
 
-      let parsedOutput: any;
+      let parsedOutput: Record<string, unknown> | null = null;
 
       // Automatically switch to output tab on mobile devices when generation starts streaming
       setMobileTab('output');
@@ -175,7 +171,6 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         if (done) break;
         
         fullText += decoder.decode(value, { stream: true });
-        setStreamCharCount(fullText.length);
         
         // Live JSON repair preview during stream
         const cleanText = fullText.trim();
@@ -183,13 +178,13 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
            try {
               const liveParsed = JSON.parse(cleanText);
               if (liveParsed && typeof liveParsed === 'object' && !liveParsed.error) {
-                 if (isPresentationPro) setOutline(liveParsed);
+                 if (isPresentationPro) setOutline(liveParsed as unknown as PresentationOutline);
                  else setOutput(liveParsed);
               }
            } catch {
               const liveRepaired = attemptJsonRepair(cleanText);
               if (liveRepaired && typeof liveRepaired === 'object' && !liveRepaired.error) {
-                 if (isPresentationPro) setOutline(liveRepaired);
+                 if (isPresentationPro) setOutline(liveRepaired as unknown as PresentationOutline);
                  else setOutput(liveRepaired);
               }
            }
@@ -198,7 +193,6 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       
       // Final flush
       fullText += decoder.decode();
-      setStreamCharCount(fullText.length);
       
       if (!fullText.trim()) {
         throw new Error('The AI returned an empty response. Please try again.');
@@ -207,7 +201,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       const cleanText = fullText.trim();
       try {
         parsedOutput = JSON.parse(cleanText);
-      } catch (parseErr) {
+      } catch {
         console.error('JSON parse failed on', cleanText.length, 'chars. Attempting repair...');
         parsedOutput = attemptJsonRepair(cleanText);
         if (!parsedOutput) {
@@ -216,20 +210,14 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       }
 
       if (parsedOutput && parsedOutput.error) {
-        throw new Error(parsedOutput.error);
+        throw new Error(String(parsedOutput.error));
       }
 
       if (isPresentationPro) {
-        setOutline(parsedOutput);
+        setOutline(parsedOutput as unknown as PresentationOutline);
       } else {
         setOutput(parsedOutput);
       }
-
-      // Trigger completion green tick state
-      setGenerationCompleted(true);
-      setTimeout(() => {
-        setGenerationCompleted(false);
-      }, 4500);
 
       // Auto-collapse sidebar when presentation or outline is generated
       if (isPresentationTool || isPresentationPro) {
@@ -283,22 +271,20 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     if (!promptToUse.trim() || !output) return;
 
     setIsRefining(true);
-    setStreamCharCount(0);
-    setGenerationCompleted(false);
     if (overridePrompt) setRefinementPrompt(overridePrompt);
     try {
       let preContext = "";
       let teacherName = "";
       let classesTaught = "";
       if (user?.uid === 'hardcoded-admin') {
-        const data = JSON.parse(localStorage.getItem('mock_admin_settings') || '{}');
-        preContext = data.preContext || "";
-        teacherName = data.teacherName || "";
-        classesTaught = data.classesTaught || "";
+        const adminData = JSON.parse(localStorage.getItem('mock_admin_settings') || '{}');
+        preContext = adminData.preContext || "";
+        teacherName = adminData.teacherName || "";
+        classesTaught = adminData.classesTaught || "";
       } else if (userProfile) {
-        preContext = userProfile.preContext || "";
-        teacherName = userProfile.teacherName || "";
-        classesTaught = userProfile.classesTaught || "";
+        preContext = (userProfile.preContext as string) || "";
+        teacherName = (userProfile.teacherName as string) || "";
+        classesTaught = (userProfile.classesTaught as string) || "";
       }
 
       const response = await fetch('/api/generate', {
@@ -336,7 +322,6 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
         if (done) break;
 
         fullText += decoder.decode(value, { stream: true });
-        setStreamCharCount(fullText.length);
         const cleanText = fullText.trim();
         if (cleanText.length > 20) {
           try {
@@ -354,31 +339,26 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       }
 
       fullText += decoder.decode();
-      setStreamCharCount(fullText.length);
       const cleanText = fullText.trim();
-      let parsedOutput = attemptJsonRepair(cleanText) || JSON.parse(cleanText);
+      const parsedOutput = attemptJsonRepair(cleanText) || JSON.parse(cleanText);
 
       if (!parsedOutput) {
         throw new Error('Refinement output was cut off. Please try a simpler refinement request.');
       }
 
       if (parsedOutput && parsedOutput.error) {
-        throw new Error(parsedOutput.error);
+        throw new Error(String(parsedOutput.error));
       }
 
       setOutput(parsedOutput);
       setRefinementPrompt(""); // Clear the input after success
-      setGenerationCompleted(true);
-      setTimeout(() => {
-        setGenerationCompleted(false);
-      }, 4500);
 
       if (user && user.uid !== 'hardcoded-admin') {
         await saveGeneration({
           userId: user.uid,
           toolId: tool.id,
           toolName: tool.name,
-          inputs: lastInputs,
+          inputs: lastInputs || {},
           output: parsedOutput,
           status: 'completed',
         });
@@ -392,7 +372,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   };
 
   // Utility: sanitize any runaway LLM looping text or hallucinated repetitive sentences
-  function sanitizeLoopingText(val: any): any {
+  function sanitizeLoopingText(val: unknown): unknown {
     if (val === null || val === undefined) return val;
     if (typeof val === 'string') {
       let str = val;
@@ -430,8 +410,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
     }
 
     if (typeof val === 'object') {
-      const cleanedObj: Record<string, any> = {};
-      for (const [k, v] of Object.entries(val)) {
+      const cleanedObj: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
         cleanedObj[k] = sanitizeLoopingText(v);
       }
       return cleanedObj;
@@ -441,10 +421,10 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
   }
 
   // Utility: attempt to repair truncated JSON from streaming output
-  function attemptJsonRepair(raw: string): any | null {
+  function attemptJsonRepair(raw: string): Record<string, unknown> | null {
     try { 
       const parsed = JSON.parse(raw);
-      return sanitizeLoopingText(parsed);
+      return sanitizeLoopingText(parsed) as Record<string, unknown>;
     } catch { /* continue */ }
     try {
       let text = raw.trim();
@@ -476,7 +456,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       for (let i = 0; i < brackets; i++) text += ']';
       for (let i = 0; i < braces; i++) text += '}';
       const parsed = JSON.parse(text);
-      return sanitizeLoopingText(parsed);
+      return sanitizeLoopingText(parsed) as Record<string, unknown>;
     } catch { return null; }
   }
 
@@ -538,9 +518,9 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       <div className={`border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col shrink-0 transition-all duration-300 ease-in-out overflow-hidden ${
         mobileTab === 'form' ? 'flex flex-1 md:flex-initial' : 'hidden md:flex'
       } ${
-        sidebarCollapsed ? 'md:w-0 md:min-w-0 md:border-r-0' : 'w-full md:w-[340px] lg:w-[380px]'
+        sidebarCollapsed ? 'md:w-0 md:min-w-0 md:border-r-0' : 'w-full md:w-85 lg:w-95'
       }`}>
-        <div className="p-5 overflow-y-auto flex-1 min-w-[340px]">
+        <div className="p-5 overflow-y-auto flex-1 min-w-85">
           <div className="flex items-center justify-between mb-4">
             <Link href="/dashboard" className="inline-flex items-center text-xs font-semibold text-slate-400 hover:text-[#1877F2] transition-colors">
               <ChevronLeft className="w-3.5 h-3.5 mr-0.5" /> Back
@@ -562,7 +542,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
               <details 
                 className="group overflow-visible" 
                 open={showTutorial && tutorialStep === 2 ? true : undefined}
-                onClick={(e) => {
+                onClick={() => {
                   if (showTutorial && tutorialStep === 1) {
                     setTutorialStep(2);
                   }
@@ -577,7 +557,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
                   
                   {/* Step 1 Tooltip */}
                   {showTutorial && tutorialStep === 1 && (
-                    <div className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-64 bg-[#1877F2] text-white text-sm font-medium p-3 rounded-lg shadow-xl text-center z-[60] animate-bounce">
+                    <div className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-64 bg-[#1877F2] text-white text-sm font-medium p-3 rounded-lg shadow-xl text-center z-60 animate-bounce">
                       <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-[#1877F2] rotate-45" />
                       Click here to see the explainer video!
                     </div>
@@ -598,7 +578,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
                   
                   {/* Step 2 Tooltip */}
                   {showTutorial && tutorialStep === 2 && (
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-[60]">
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-60">
                       <div className="bg-[#1877F2] text-white text-sm font-medium p-4 rounded-lg shadow-2xl text-center mb-16 animate-bounce border-2 border-white/20">
                         Now click Play to learn how to use this tool!
                         <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-[#1877F2] rotate-45 border-r-2 border-b-2 border-white/20" />
@@ -686,8 +666,8 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
             
             {/* Progress Bar Chunk Loader - Shown at bottom when partial output exists but still loading */}
             {(isLoading || isRefining) && (output || outline) && (
-              <div className="sticky bottom-0 left-0 right-0 bg-gradient-to-t from-white via-white/90 to-transparent dark:from-slate-950 dark:via-slate-950/90 p-4 pt-8 flex justify-center pointer-events-none z-30">
-                <div className="bg-white dark:bg-slate-900 shadow-2xl border border-purple-200 dark:border-purple-900/60 rounded-2xl p-3 px-5 flex flex-col gap-2 min-w-[280px] max-w-sm pointer-events-auto backdrop-blur-md">
+              <div className="sticky bottom-0 left-0 right-0 bg-linear-to-t from-white via-white/90 to-transparent dark:from-slate-950 dark:via-slate-950/90 p-4 pt-8 flex justify-center pointer-events-none z-30">
+                <div className="bg-white dark:bg-slate-900 shadow-2xl border border-purple-200 dark:border-purple-900/60 rounded-2xl p-3 px-5 flex flex-col gap-2 min-w-70 max-w-sm pointer-events-auto backdrop-blur-md">
                   <div className="flex items-center justify-between text-xs font-bold text-purple-700 dark:text-purple-300">
                     <span className="flex items-center gap-2">
                       <span className="relative flex h-2.5 w-2.5">
@@ -702,7 +682,7 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
                   </div>
                   {/* Glowing Animated Filling Progress Bar */}
                   <div className="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden relative border border-slate-200/80 dark:border-slate-700/80">
-                    <div className="h-full bg-gradient-to-r from-purple-600 via-indigo-500 to-purple-400 rounded-full animate-[shimmer_1.5s_infinite] transition-all duration-300 w-full"
+                    <div className="h-full bg-linear-to-r from-purple-600 via-indigo-500 to-purple-400 rounded-full animate-[shimmer_1.5s_infinite] transition-all duration-300 w-full"
                          style={{
                            backgroundImage: 'linear-gradient(90deg, #9333ea 0%, #6366f1 50%, #c084fc 100%)',
                            backgroundSize: '200% 100%'
@@ -717,4 +697,9 @@ export default function ToolPage({ params }: { params: Promise<{ toolId: string 
       </div>
     </div>
   );
+}
+
+export default function ToolPage({ params }: { params: Promise<{ toolId: string }> }) {
+  const { toolId } = use(params);
+  return <ToolView key={toolId} toolId={toolId} />;
 }

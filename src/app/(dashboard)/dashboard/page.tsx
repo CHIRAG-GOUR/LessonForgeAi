@@ -183,7 +183,7 @@ export default function DashboardPage() {
                 </p>
                 <div className={`${baseCardTheme.exampleBg} rounded-xl p-4 border relative mt-auto`}>
                   <p className={`text-[10px] font-bold ${baseCardTheme.exampleText} uppercase tracking-wider mb-2`}>Example Prompt</p>
-                  <p className="text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed line-clamp-3">"{promptText.trim()}"</p>
+                  <p className="text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed line-clamp-3">&quot;{promptText.trim()}&quot;</p>
                 </div>
               </div>
             );
