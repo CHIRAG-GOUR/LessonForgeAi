@@ -5,7 +5,8 @@ import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wan
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
-import { HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout, CardsLayout } from './layouts';
+import { HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout } from './layouts';
+import { ImageGenerationProgress } from '@/components/engine/ImageGenerationProgress';
 
 interface Props {
   outline: PresentationOutline;
@@ -23,6 +24,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const [fontScale, setFontScale] = useState(1);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const [imageProgressState, setImageProgressState] = useState<Record<number, { progress: number; stage: string; cached?: boolean; primaryTopic?: string }>>({});
 
   const [presentation, setPresentation] = useState<PresentationV2>({
     id: 'draft-' + Date.now(),
@@ -118,6 +120,26 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
   }, []); // Only run once on mount
 
   const generateSlideImage = async (index: number, prompt: string) => {
+    setImageProgressState(prev => ({
+      ...prev,
+      [index]: { progress: 12, stage: 'Searching School Asset Vault...' }
+    }));
+
+    // Start dynamic smooth progression
+    const interval = setInterval(() => {
+      setImageProgressState(prev => {
+        const current = prev[index]?.progress || 12;
+        if (current < 35) {
+          return { ...prev, [index]: { progress: Math.min(35, current + 4), stage: 'Synthesizing Visual Layout...' } };
+        } else if (current < 75) {
+          return { ...prev, [index]: { progress: Math.min(75, current + 3), stage: 'Rendering HD Imagery with Gemini...' } };
+        } else if (current < 92) {
+          return { ...prev, [index]: { progress: Math.min(92, current + 1.5), stage: 'Optimizing & Storing to Cloud Library...' } };
+        }
+        return prev;
+      });
+    }, 400);
+
     try {
       const response = await fetch('/api/generate-slide-image', {
         method: 'POST',
@@ -125,8 +147,20 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
         body: JSON.stringify({ prompt, artStyle: 'modern professional presentation' })
       });
 
+      clearInterval(interval);
+
       if (response.ok) {
         const result = await response.json();
+        setImageProgressState(prev => ({
+          ...prev,
+          [index]: {
+            progress: 100,
+            stage: result.cached ? 'Loaded from School Vault!' : 'Saved to Cloud Vault!',
+            cached: result.cached,
+            primaryTopic: result.primaryTopic
+          }
+        }));
+
         setPresentation(prev => {
           const newSlides = [...prev.slides];
           newSlides[index].content = {
@@ -140,7 +174,12 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
         throw new Error('Image generation failed');
       }
     } catch (err) {
+      clearInterval(interval);
       console.error('Failed to generate image:', err);
+      setImageProgressState(prev => ({
+        ...prev,
+        [index]: { progress: 0, stage: 'Image generation failed' }
+      }));
       setPresentation(prev => {
         const newSlides = [...prev.slides];
         newSlides[index].content = {
@@ -209,6 +248,14 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
               </div>
               <p className="font-medium text-slate-800 dark:text-slate-200 truncate">{slide.content.title}</p>
               <p className="text-xs text-slate-500 truncate">{slide.layoutComponent}</p>
+              {slide.content.isGeneratingImage && (
+                <div className="mt-2 w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-indigo-500 rounded-full transition-all duration-300 animate-pulse"
+                    style={{ width: `${imageProgressState[index]?.progress || 20}%` }}
+                  />
+                </div>
+              )}
             </button>
           ))}
         </div>
@@ -352,16 +399,29 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
               {(() => {
                 const variant = activeSlideIndex % 4; // 0, 1, 2, 3 for rotation
                 const hasMedia = activeSlide.content.isGeneratingImage || activeSlide.content.mediaUrl;
+                const progressInfo = imageProgressState[activeSlideIndex] || { progress: 15, stage: 'Synthesizing visual...' };
                 
                 const mediaComponent = hasMedia ? (
-                  <div className="w-full h-full relative bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
+                  <div className="w-full h-full relative bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden group">
                     {activeSlide.content.isGeneratingImage ? (
-                      <div className="flex flex-col items-center z-10">
-                        <Loader2 className="w-10 h-10 text-indigo-500 animate-spin mb-4" />
-                        <p className="text-sm font-medium text-slate-500">Generating Visual...</p>
-                      </div>
+                      <ImageGenerationProgress
+                        progress={progressInfo.progress}
+                        stage={progressInfo.stage}
+                        isCached={progressInfo.cached}
+                      />
                     ) : (
-                      <img src={activeSlide.content.mediaUrl!} alt="Slide Visual" className="w-full h-full object-cover" />
+                      <>
+                        <img src={activeSlide.content.mediaUrl!} alt="Slide Visual" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        {progressInfo.cached ? (
+                          <span className="absolute bottom-3 left-3 bg-emerald-950/80 backdrop-blur-md text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-full border border-emerald-500/30 flex items-center gap-1 shadow-lg pointer-events-none z-20">
+                            ⚡ Reused from School Vault
+                          </span>
+                        ) : (
+                          <span className="absolute bottom-3 left-3 bg-indigo-950/80 backdrop-blur-md text-indigo-300 text-[10px] font-bold px-2.5 py-1 rounded-full border border-indigo-500/30 flex items-center gap-1 shadow-lg pointer-events-none z-20">
+                            ✨ Saved to School Vault
+                          </span>
+                        )}
+                      </>
                     )}
                   </div>
                 ) : null;

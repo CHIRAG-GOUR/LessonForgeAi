@@ -3,6 +3,42 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Download, Plus, Trash2, Loader2, RefreshCw, Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight, Maximize2, Minimize2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ImageGenerationProgress } from "@/components/engine/ImageGenerationProgress";
+
+// ─── Slide Image Container with Dynamic Progress ───
+
+function SlideImageContainer({ slide, theme, className = "w-full h-full object-cover", isBackground = false }: { slide: any; theme: any; className?: string; isBackground?: boolean }) {
+  if (slide.isGeneratingImage) {
+    return (
+      <div className={`w-full h-full flex items-center justify-center bg-slate-100 dark:bg-slate-800 ${isBackground ? 'absolute inset-0' : ''}`}>
+        <ImageGenerationProgress
+          progress={slide.imageProgress || 20}
+          stage={slide.imageStage || 'Searching School Asset Vault...'}
+          isCached={slide.isCached}
+        />
+      </div>
+    );
+  }
+
+  if (slide.imageUrl && slide.imageUrl !== 'failed') {
+    return (
+      <div className="relative w-full h-full group overflow-hidden">
+        <img src={slide.imageUrl} alt="" className={className} />
+        {slide.isCached ? (
+          <span className="absolute bottom-3 left-3 bg-emerald-950/80 backdrop-blur-md text-emerald-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1 shadow-lg pointer-events-none z-20">
+            ⚡ Reused from School Vault
+          </span>
+        ) : (
+          <span className="absolute bottom-3 left-3 bg-indigo-950/80 backdrop-blur-md text-indigo-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-indigo-500/30 flex items-center gap-1 shadow-lg pointer-events-none z-20">
+            ✨ Saved to School Vault
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  return <div className="w-full h-full bg-slate-100 dark:bg-slate-800 opacity-60" style={{ background: isBackground ? theme.secondaryColor : undefined }} />;
+}
 
 // ─── Slide Layout Components ───
 
@@ -17,8 +53,8 @@ function HeroSlide({ slide, theme, template , onEdit }: { slide: any; theme: any
           <h1 className={`${isSplit ? 'text-5xl md:text-6xl' : 'text-4xl md:text-5xl'} font-black text-white mb-4 leading-tight drop-shadow-md`} style={{ fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
           {slide.subtitle && <p className="text-xl text-white/80 font-light" contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('subtitle', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.subtitle || '' }} />}
         </div>
-        <div className={`${isSplit ? 'w-1/2' : 'w-[60%]'} h-full relative`}>
-          {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <div className="absolute inset-0 bg-slate-100" />}
+        <div className={`${isSplit ? 'w-1/2' : 'w-[60%]'} h-full relative overflow-hidden`}>
+          <SlideImageContainer slide={slide} theme={theme} />
         </div>
       </div>
     );
@@ -28,8 +64,8 @@ function HeroSlide({ slide, theme, template , onEdit }: { slide: any; theme: any
     const isSplit = t === 'clean-split';
     return (
       <div className="absolute inset-0 flex bg-white">
-        <div className={`${isSplit ? 'w-1/2' : 'w-[60%]'} h-full relative`}>
-          {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <div className="absolute inset-0 bg-slate-100" />}
+        <div className={`${isSplit ? 'w-1/2' : 'w-[60%]'} h-full relative overflow-hidden`}>
+          <SlideImageContainer slide={slide} theme={theme} />
         </div>
         <div className={`${isSplit ? 'w-1/2' : 'w-[40%]'} h-full flex flex-col justify-center p-12 z-10 relative`} style={{ background: theme.primaryColor }}>
           <h1 className={`${isSplit ? 'text-5xl md:text-6xl' : 'text-4xl md:text-5xl'} font-black text-white mb-4 leading-tight drop-shadow-md text-right`} style={{ fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
@@ -43,8 +79,8 @@ function HeroSlide({ slide, theme, template , onEdit }: { slide: any; theme: any
     const isCard = ['elegant-card', 'magazine-card', 'floating-box'].includes(t);
     return (
       <div className="absolute inset-0 flex flex-col justify-end bg-slate-900">
-        <div className="absolute inset-0">
-          {slide.isGeneratingImage ? <div className="w-full h-full flex items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover opacity-80" /> : <div className="w-full h-full" style={{ background: theme.secondaryColor }} />}
+        <div className="absolute inset-0 overflow-hidden">
+          <SlideImageContainer slide={slide} theme={theme} isBackground={true} className="w-full h-full object-cover opacity-80" />
         </div>
         <div className={`relative z-10 w-full ${isCard ? 'bg-white/95 backdrop-blur-md p-12 m-8 rounded-2xl shadow-2xl max-w-4xl self-center text-center' : 'bg-white p-10 shadow-[0_-10px_40px_rgba(0,0,0,0.15)] h-[40%] flex flex-col justify-center'}`}>
           <h1 className={`${isCard ? 'text-5xl md:text-6xl text-center' : 'text-4xl md:text-5xl text-left'} font-black mb-4 leading-tight`} style={{ color: theme.primaryColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
@@ -57,8 +93,8 @@ function HeroSlide({ slide, theme, template , onEdit }: { slide: any; theme: any
   if (['top-bar', 'tech-hud', 'gallery', 'luxe-minimal'].includes(t)) {
     return (
       <div className="absolute inset-0 flex flex-col bg-slate-900">
-        <div className="absolute inset-0 top-[30%]">
-          {slide.isGeneratingImage ? <div className="w-full h-full flex items-center justify-center bg-slate-200"><Loader2 className="w-12 h-12 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover opacity-80" /> : <div className="w-full h-full" style={{ background: theme.secondaryColor }} />}
+        <div className="absolute inset-0 top-[30%] overflow-hidden">
+          <SlideImageContainer slide={slide} theme={theme} isBackground={true} className="w-full h-full object-cover opacity-80" />
         </div>
         <div className="relative z-10 w-full bg-white p-8 h-[30%] flex flex-col justify-center shadow-lg border-b-8" style={{ borderColor: theme.accentColor }}>
           <h1 className="text-4xl md:text-5xl font-black mb-2 leading-tight text-right" style={{ color: theme.primaryColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
@@ -69,12 +105,8 @@ function HeroSlide({ slide, theme, template , onEdit }: { slide: any; theme: any
   }
 
   return (
-    <div className="absolute inset-0 flex flex-col justify-center items-center text-center p-12" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}>
-      {slide.isGeneratingImage ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm z-0"><Loader2 className="w-12 h-12 text-white animate-spin mb-4" /></div>
-      ) : slide.imageUrl ? (
-        <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />
-      ) : null}
+    <div className="absolute inset-0 flex flex-col justify-center items-center text-center p-12 overflow-hidden" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}>
+      <SlideImageContainer slide={slide} theme={theme} isBackground={true} className="absolute inset-0 w-full h-full object-cover opacity-30" />
       <div className="relative z-10">
         <h1 className="text-5xl md:text-6xl font-black text-white mb-4 drop-shadow-lg leading-tight" style={{ fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         {slide.subtitle && <p className="text-xl md:text-2xl text-white/80 font-light" contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('subtitle', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.subtitle || '' }} />}
@@ -118,8 +150,8 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template , onEdit }
             </div>
           ))}
         </div>
-        <div className={`${isSplit ? 'w-1/2' : 'w-[65%]'} ${forceLeft ? 'order-2' : 'order-1'} bg-slate-100 flex items-center justify-center relative shadow-inner`}>
-          {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200/80 z-10"><Loader2 className="w-10 h-10 text-slate-500 animate-spin mb-3" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-10" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}></div>}
+        <div className={`${isSplit ? 'w-1/2' : 'w-[65%]'} ${forceLeft ? 'order-2' : 'order-1'} bg-slate-100 flex items-center justify-center relative shadow-inner overflow-hidden`}>
+          <SlideImageContainer slide={slide} theme={theme} />
         </div>
       </div>
     );
@@ -143,7 +175,7 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template , onEdit }
             ))}
           </div>
           <div className="w-1/2 relative rounded-2xl overflow-hidden shadow-2xl border-[6px] border-white bg-slate-100">
-            {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center"><Loader2 className="w-10 h-10 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-50" style={{ background: theme.primaryColor }}></div>}
+            <SlideImageContainer slide={slide} theme={theme} />
           </div>
         </div>
       </div>
@@ -156,8 +188,8 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template , onEdit }
       <div className="absolute inset-0 flex flex-col p-12" style={{ background: theme.backgroundColor }}>
         <h2 className="text-4xl font-black mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         <div className="flex flex-1 items-center gap-12">
-          <div className={`${isCircle ? 'w-1/2 aspect-square rounded-full' : 'w-[40%] h-full rounded-3xl'} overflow-hidden shadow-2xl relative`}>
-            {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200"><Loader2 className="w-10 h-10 text-slate-500 animate-spin" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-50" style={{ background: theme.primaryColor }}></div>}
+          <div className={`${isCircle ? 'w-1/2 aspect-square rounded-full' : 'w-[40%] h-full rounded-3xl'} overflow-hidden shadow-2xl relative bg-slate-100`}>
+            <SlideImageContainer slide={slide} theme={theme} />
           </div>
           <div className="flex-1 flex flex-col justify-center">
             {mainContent && <p className="text-lg mb-6 leading-relaxed" style={{ color: theme.mutedTextColor }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit(showDetailedMode ? 'detailedContent' : (slide.summaryContent ? 'summaryContent' : 'body'), e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: mainContent || '' }} />}
@@ -185,8 +217,8 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template , onEdit }
           </div>
         ))}
       </div>
-      <div className={`w-1/2 ${isRight ? 'order-2' : 'order-1'} bg-slate-100 flex items-center justify-center relative`}>
-        {slide.isGeneratingImage ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-200/80 z-10"><Loader2 className="w-10 h-10 text-slate-500 animate-spin mb-3" /></div> : slide.imageUrl ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full opacity-10" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}></div>}
+      <div className={`w-1/2 relative bg-slate-100 ${isRight ? 'order-2' : 'order-1'} overflow-hidden shadow-inner`}>
+        <SlideImageContainer slide={slide} theme={theme} />
       </div>
     </div>
   );
@@ -602,14 +634,34 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         for (let i = 0; i < updatedSlides.length; i++) {
           const slide = updatedSlides[i];
           if (slide.needsImage && !slide.imageUrl && !slide.isGeneratingImage) {
-            try {
-              // Mark as generating so UI can show loader if needed
+            // Mark as generating with initial progress
+            setLocalData((prev: any) => {
+              const newSlides = [...prev.slides];
+              newSlides[i] = {
+                ...newSlides[i],
+                isGeneratingImage: true,
+                imageProgress: 15,
+                imageStage: 'Searching School Asset Vault...'
+              };
+              return { ...prev, slides: newSlides };
+            });
+
+            const interval = setInterval(() => {
               setLocalData((prev: any) => {
                 const newSlides = [...prev.slides];
-                newSlides[i] = { ...newSlides[i], isGeneratingImage: true };
+                const current = newSlides[i]?.imageProgress || 15;
+                if (current < 35) {
+                  newSlides[i] = { ...newSlides[i], imageProgress: Math.min(35, current + 4), imageStage: 'Synthesizing Visual Layout...' };
+                } else if (current < 75) {
+                  newSlides[i] = { ...newSlides[i], imageProgress: Math.min(75, current + 3), imageStage: 'Rendering HD Imagery with Gemini...' };
+                } else if (current < 92) {
+                  newSlides[i] = { ...newSlides[i], imageProgress: Math.min(92, current + 1.5), imageStage: 'Optimizing & Caching to Cloud Library...' };
+                }
                 return { ...prev, slides: newSlides };
               });
+            }, 400);
 
+            try {
               const fallbackPrompt = `High quality presentation slide image about ${data.title || 'education'}`;
               const promptText = slide.imagePrompt || slide.title || fallbackPrompt;
 
@@ -619,12 +671,17 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                 body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle })
               });
 
+              clearInterval(interval);
+
               if (response.ok) {
                 const result = await response.json();
                 updatedSlides[i] = {
                   ...slide,
                   imageUrl: result.imageUrl,
-                  isGeneratingImage: false
+                  isGeneratingImage: false,
+                  imageProgress: 100,
+                  isCached: result.cached,
+                  imageStage: result.cached ? 'Loaded from School Vault!' : 'Saved to Cloud Vault!'
                 };
 
                 setLocalData((prev: any) => {
@@ -633,11 +690,12 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                   return { ...prev, slides: newSlides };
                 });
               } else {
-                // If it fails, mark it so it doesn't loop
                 updatedSlides[i] = { ...slide, isGeneratingImage: false, imageUrl: 'failed' };
               }
             } catch (err) {
+              clearInterval(interval);
               console.error("Failed to generate image for slide", i, err);
+              updatedSlides[i] = { ...slide, isGeneratingImage: false, imageUrl: 'failed' };
             }
           }
         }
