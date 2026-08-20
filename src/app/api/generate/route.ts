@@ -123,6 +123,7 @@ export async function POST(req: NextRequest) {
         "imagePrompt": "Detailed, vivid prompt describing a textbook-quality educational diagram, labeled scientific chart, or concept illustration on a clean white background"
       }
     - If 5 images are requested in a section, include an array of all 5 distinct image objects in that section.
+    - STRICT ZERO DUPLICATE IMAGES DIRECTIVE: Every single imagePrompt generated within a document MUST be 100% unique, distinct, and describe a completely different diagram, angle, or scenario. NEVER duplicate the same imagePrompt or generate generic identical image descriptions across multiple sections or within the same section.
     - NEVER dump raw markdown image tags or placeholder URLs into titles, headers, or plain text strings. Keep titles as pure clean text.
 
     STRICT GRADE-LEVEL & COGNITIVE CALIBRATION:

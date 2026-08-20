@@ -6,7 +6,7 @@ export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
-    const { prompt, artStyle, userEmail } = await req.json();
+    const { prompt, artStyle, userEmail, excludeUrls, forceNew } = await req.json();
 
     if (!prompt) {
       return NextResponse.json({ error: 'Missing prompt' }, { status: 400 });
@@ -14,22 +14,25 @@ export async function POST(req: NextRequest) {
 
     const cleanPrompt = prompt.trim();
     const cleanArtStyle = artStyle || 'modern professional presentation';
+    const excludedList = Array.isArray(excludeUrls) ? excludeUrls : [];
 
-    // 1. Check Shared Educational Asset Vault in Firebase Storage & Firestore
-    const cachedAsset = await findMatchingImage(cleanPrompt, cleanArtStyle);
-    if (cachedAsset && cachedAsset.storageUrl) {
-      return NextResponse.json({
-        imageUrl: cachedAsset.storageUrl,
-        cached: true,
-        reuseCount: cachedAsset.reuseCount,
-        primaryTopic: cachedAsset.primaryTopic,
-        possibleTopics: cachedAsset.possibleTopics
-      }, { status: 200 });
+    // 1. Check Shared Educational Asset Vault in Firebase Storage & Firestore (exact hash match only)
+    if (!forceNew) {
+      const cachedAsset = await findMatchingImage(cleanPrompt, cleanArtStyle, excludedList);
+      if (cachedAsset && cachedAsset.storageUrl && !excludedList.includes(cachedAsset.storageUrl)) {
+        return NextResponse.json({
+          imageUrl: cachedAsset.storageUrl,
+          cached: true,
+          reuseCount: cachedAsset.reuseCount,
+          primaryTopic: cachedAsset.primaryTopic,
+          possibleTopics: cachedAsset.possibleTopics
+        }, { status: 200 });
+      }
     }
 
-    // 2. Cache Miss: Generate fresh image with the active image model
+    // 2. Cache Miss or Excluded: Generate fresh unique image with Gemini 3.1 Flash
     const stylePrefix = cleanArtStyle ? `[Art Style: ${cleanArtStyle}] ` : '';
-    const finalPrompt = `${stylePrefix}${cleanPrompt}, educational visual, high quality, presentation slide ready, clean composition`;
+    const finalPrompt = `${stylePrefix}${cleanPrompt}, educational visual, high quality, presentation slide ready, clean composition, distinct unique details`;
 
     const response = await gemini.models.generateContent({
       model: 'gemini-3.1-flash-lite-image',

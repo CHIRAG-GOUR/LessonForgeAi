@@ -38,69 +38,30 @@ export function createPromptHash(prompt: string, artStyle: string = ''): string 
 }
 
 /**
- * Check if a matching educational image already exists in the Firestore asset vault
+ * Check if an exact matching educational image already exists in the Firestore asset vault
  */
 export async function findMatchingImage(
   topicOrPrompt: string,
-  artStyle: string = ''
+  artStyle: string = '',
+  excludeUrls: string[] = []
 ): Promise<SharedAssetRecord | null> {
   try {
-    const normalizedInput = normalizeTopic(topicOrPrompt);
     const hash = createPromptHash(topicOrPrompt, artStyle);
     const collectionRef = db.collection('lessonforge_shared_assets');
 
-    // 1. Direct hash match (Exact match)
+    // Only allow Exact hash match (same prompt + style)
     const exactDoc = await collectionRef.doc(hash).get();
     if (exactDoc.exists) {
       const data = exactDoc.data() as SharedAssetRecord;
+      // Do not reuse if already used in this same document output
+      if (data.storageUrl && excludeUrls.includes(data.storageUrl)) {
+        return null;
+      }
       await collectionRef.doc(hash).update({
         reuseCount: (data.reuseCount || 0) + 1,
         lastUsedAt: Date.now()
       });
       return { ...data, reuseCount: (data.reuseCount || 0) + 1 };
-    }
-
-    // 2. Search by possibleTopics match (array contains normalized topic)
-    if (normalizedInput.length > 3) {
-      const topicMatches = await collectionRef
-        .where('possibleTopics', 'array-contains', normalizedInput)
-        .limit(1)
-        .get();
-
-      if (!topicMatches.empty) {
-        const doc = topicMatches.docs[0];
-        const data = doc.data() as SharedAssetRecord;
-        await doc.ref.update({
-          reuseCount: (data.reuseCount || 0) + 1,
-          lastUsedAt: Date.now()
-        });
-        return { ...data, reuseCount: (data.reuseCount || 0) + 1 };
-      }
-    }
-
-    // 3. Keyword token matching across vault
-    const tokens = normalizedInput.split(' ').filter(t => t.length > 3);
-    if (tokens.length > 0) {
-      const primaryToken = tokens[0];
-      const keywordMatches = await collectionRef
-        .where('keywords', 'array-contains', primaryToken)
-        .limit(5)
-        .get();
-
-      for (const doc of keywordMatches.docs) {
-        const data = doc.data() as SharedAssetRecord;
-        // Check overlap with remaining tokens or possible topics
-        const hasTopicOverlap = data.possibleTopics?.some(pt => 
-          tokens.some(t => pt.includes(t))
-        );
-        if (hasTopicOverlap) {
-          await doc.ref.update({
-            reuseCount: (data.reuseCount || 0) + 1,
-            lastUsedAt: Date.now()
-          });
-          return { ...data, reuseCount: (data.reuseCount || 0) + 1 };
-        }
-      }
     }
 
     return null;

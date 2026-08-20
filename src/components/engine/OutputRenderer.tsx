@@ -408,10 +408,33 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
       }
     };
 
+    // Collect all existing image URLs in localData so we never duplicate an image in the same output
+    const collectExistingUrls = (node: unknown): string[] => {
+      const urls: string[] = [];
+      if (!node) return urls;
+      if (typeof node === "string") {
+        const matches = node.matchAll(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g);
+        for (const m of matches) {
+          if (m[1]) urls.push(m[1]);
+        }
+      } else if (Array.isArray(node)) {
+        node.forEach((item) => urls.push(...collectExistingUrls(item)));
+      } else if (typeof node === "object") {
+        const obj = node as Record<string, unknown>;
+        if (obj.imageUrl && typeof obj.imageUrl === "string" && obj.imageUrl !== "failed" && !obj.imageUrl.includes("pollinations.ai")) {
+          urls.push(obj.imageUrl);
+        }
+        Object.values(obj).forEach((val) => urls.push(...collectExistingUrls(val)));
+      }
+      return urls;
+    };
+
     const targets = findUngenerated(localData);
     if (targets.length === 0) return;
 
-    targets.forEach((target) => {
+    const usedUrls = new Set<string>(collectExistingUrls(localData));
+
+    targets.forEach((target, index) => {
       if (!target.isStringReplacement) {
         // Mark as generating
         setLocalData((prev) => {
@@ -425,18 +448,30 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: target.prompt,
-          artStyle: "clear educational textbook illustration, labeled scientific infographic, clean white background"
+          artStyle: "clear educational textbook illustration, labeled scientific infographic, clean white background",
+          excludeUrls: Array.from(usedUrls),
+          forceNew: index > 0 || usedUrls.size > 0
         })
       })
         .then((res) => res.json())
         .then((resData) => {
           if (resData.imageUrl) {
+            usedUrls.add(resData.imageUrl);
             setLocalData((prev) => {
               if (!prev) return prev;
               if (target.isStringReplacement && target.originalString) {
-                const replacedStr = target.originalString
-                  .replace(new RegExp(`!\\[${escapeRegex(target.prompt)}\\](?:\\([^)]*\\))?`, 'g'), `![${target.prompt}](${resData.imageUrl})`)
-                  .replace(new RegExp(`\\[Image of ${escapeRegex(target.prompt)}\\]`, 'gi'), `![${target.prompt}](${resData.imageUrl})`);
+                const placeholder1 = `![${target.prompt}]`;
+                const placeholder2 = `[Image of ${target.prompt}]`;
+                let replacedStr = target.originalString;
+                if (replacedStr.includes(placeholder1)) {
+                  replacedStr = replacedStr.replace(placeholder1, `![${target.prompt}](${resData.imageUrl})`);
+                } else if (replacedStr.includes(placeholder2)) {
+                  replacedStr = replacedStr.replace(placeholder2, `![${target.prompt}](${resData.imageUrl})`);
+                } else {
+                  replacedStr = replacedStr
+                    .replace(new RegExp(`!\\[${escapeRegex(target.prompt)}\\](?:\\([^)]*\\))?`), `![${target.prompt}](${resData.imageUrl})`)
+                    .replace(new RegExp(`\\[Image of ${escapeRegex(target.prompt)}\\]`, 'i'), `![${target.prompt}](${resData.imageUrl})`);
+                }
                 return updateNestedNode(prev, target.path, replacedStr) as Record<string, unknown>;
               } else {
                 return updateNestedNode(prev, target.path, {

@@ -946,7 +946,8 @@ export const toolsConfig: ToolConfig[] = [
 
     CRITICAL TITLE & VISUAL ASSET DIRECTIVE:
     - The "title" field MUST be a clean, plain text title ONLY (e.g., "The Amusement Park Challenge: Engineering with Forces"). NEVER embed markdown image tags or URLs inside "title".
-    - You MUST generate 1 to 3 rich visual aids, blueprint diagrams, or project models in "visualAidsAndDiagrams". For each visual, provide a clear "diagramTitle", an instructional "explanation", and a vivid, highly descriptive "imagePrompt" (e.g. "Detailed blueprint infographic of a roller coaster design illustrating kinetic and potential energy conversions, acceleration vectors, and safety loop geometry on a clean background").
+    - You MUST generate 1 to 3 rich visual aids, blueprint diagrams, or project models in "visualAidsAndDiagrams".
+    - STRICT UNIQUE IMAGES (NO DUPLICATES): Every visual aid in "visualAidsAndDiagrams" MUST illustrate a completely different concept, angle, or artifact (e.g., Image 1: System Engineering Blueprint, Image 2: Scientific Free-Body Force/Energy Diagram, Image 3: Student Prototype Testing & Public Showcase). NEVER repeat the same visual concept or prompt.
     Output strictly in the required JSON schema.`,
     outputSchema: {
       type: Type.OBJECT,
