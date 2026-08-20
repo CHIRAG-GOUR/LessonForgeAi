@@ -42,40 +42,44 @@ const renderTextToHTML = (val: string): string => {
     .replace(/^[-*]\s+(.*?)$/gm, "&bull; $1")
     // Replace valid markdown images
     .replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_match, alt, url) => {
+      const cleanAlt = extractCleanTitle(alt);
+      const showAlt = cleanAlt && cleanAlt !== 'Generated Document';
       if (url.includes("pollinations.ai")) {
         return `
           <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
-            <div style="font-size:22px;margin-bottom:6px;">🎨</div>
-            <h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 4px 0;">${alt || 'Educational Visual'}</h5>
-            <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Rendering High-Definition Visual with Gemini 3.1...</p>
+            ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${cleanAlt}</h5>` : ''}
+            <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Generating Visual with Gemini 3.1...</p>
           </div>
         `;
       }
       return `
         <div style="margin:20px 0;text-align:center;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;box-shadow:0 4px 14px rgba(0,0,0,0.04);page-break-inside:avoid;">
-          <img src="${url}" alt="${alt}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
-          ${alt ? `<p style="font-size:12.5px;color:#64748b;font-style:italic;margin:0;">${alt}</p>` : ''}
+          ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 10px 0;">${cleanAlt}</h5>` : ''}
+          <img src="${url}" alt="${cleanAlt || 'Visual'}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+          ${cleanAlt ? `<p style="font-size:12.5px;color:#64748b;font-style:italic;margin:0;">${cleanAlt}</p>` : ''}
         </div>
       `;
     })
     // Replace empty or broken markdown images
     .replace(/!\[([^\]]*)\](?:\(\s*\))?/g, (_match, alt) => {
       if (!alt.trim()) return '';
+      const cleanAlt = extractCleanTitle(alt);
+      const showAlt = cleanAlt && cleanAlt !== 'Generated Document';
       return `
         <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
-          <div style="font-size:22px;margin-bottom:6px;">🎨</div>
-          <h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 4px 0;">${alt}</h5>
-          <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Rendering High-Definition Visual with Gemini 3.1...</p>
+          ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${cleanAlt}</h5>` : ''}
+          <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Generating Visual with Gemini 3.1...</p>
         </div>
       `;
     })
     // Replace [Image of xyz] text
     .replace(/\[Image of ([^\]]+)\]/gi, (_match, alt) => {
+      const cleanAlt = extractCleanTitle(alt);
+      const showAlt = cleanAlt && cleanAlt !== 'Generated Document';
       return `
         <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
-          <div style="font-size:22px;margin-bottom:6px;">🎨</div>
-          <h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 4px 0;">${alt}</h5>
-          <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Rendering High-Definition Visual with Gemini 3.1...</p>
+          ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${cleanAlt}</h5>` : ''}
+          <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Generating Visual with Gemini 3.1...</p>
         </div>
       `;
     })
@@ -106,7 +110,9 @@ const buildValueHTML = (val: unknown): string => {
 
     // Handle visual aids / diagram items
     if ('diagramTitle' in obj || 'imagePrompt' in obj || 'imageUrl' in obj) {
-      const title = String(obj.diagramTitle || obj.title || 'Educational Visual Diagram');
+      const rawTitle = String(obj.diagramTitle || obj.title || '');
+      const cleanTitle = extractCleanTitle(rawTitle);
+      const showTitle = cleanTitle && cleanTitle !== 'Generated Document' && cleanTitle !== 'Educational Visual Diagram';
       const explanation = String(obj.explanation || obj.description || '');
       const imageUrl = obj.imageUrl ? String(obj.imageUrl) : '';
       const isGenerating = Boolean(obj.isGenerating);
@@ -114,21 +120,22 @@ const buildValueHTML = (val: unknown): string => {
       if (imageUrl && imageUrl !== 'failed') {
         return `
           <div style="margin:20px 0;text-align:center;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;box-shadow:0 4px 14px rgba(0,0,0,0.04);page-break-inside:avoid;">
-            <img src="${imageUrl}" alt="${title}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+            ${showTitle ? `<h4 style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 10px 0;">${cleanTitle}</h4>` : ''}
+            <img src="${imageUrl}" alt="${cleanTitle || 'Visual'}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
             ${explanation ? `<p style="font-size:12.5px;color:#64748b;font-style:italic;margin:0;line-height:1.5;">${explanation}</p>` : ''}
           </div>
         `;
       } else if (isGenerating) {
         return `
           <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
-            <div style="font-size:22px;margin-bottom:6px;">🎨</div>
-            <p style="font-size:13px;color:#6366f1;font-weight:600;margin:0;">Rendering Image with Gemini 3.1...</p>
+            ${showTitle ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${cleanTitle}</h5>` : ''}
+            <p style="font-size:13px;color:#6366f1;font-weight:600;margin:0;">Generating Visual with Gemini 3.1...</p>
           </div>
         `;
       } else if (obj.imagePrompt) {
         return `
           <div style="margin:20px 0;text-align:center;background:#f8fafc;padding:20px 16px;border-radius:12px;border:2px dashed #cbd5e1;page-break-inside:avoid;">
-            <div style="font-size:22px;margin-bottom:6px;">🖼️</div>
+            ${showTitle ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${cleanTitle}</h5>` : ''}
             <p style="font-size:13px;color:#64748b;margin:0;">Queued for Image Rendering...</p>
           </div>
         `;
