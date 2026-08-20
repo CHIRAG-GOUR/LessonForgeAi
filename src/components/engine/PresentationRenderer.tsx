@@ -1,13 +1,85 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import { Download, Plus, Trash2, Loader2, RefreshCw, Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight, Maximize2, Minimize2, ChevronLeft, ChevronRight, X } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import { Download, Plus, Trash2, Loader2, RefreshCw, Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight, Maximize2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImageGenerationProgress } from "@/components/engine/ImageGenerationProgress";
 
+// ─── Interfaces & Types ───
+
+export interface SlideStats {
+  value: string;
+  label: string;
+}
+
+export interface SlideTimelineItem {
+  year: string;
+  event: string;
+}
+
+export interface SlideProcessStep {
+  step?: string;
+  title: string;
+  description: string;
+}
+
+export interface SlideComparisonItem {
+  heading: string;
+  points?: string[];
+}
+
+export interface SlideItem {
+  layoutType: string;
+  title?: string;
+  subtitle?: string;
+  body?: string;
+  summaryContent?: string;
+  detailedContent?: string;
+  bullets?: string[];
+  imagePrompt?: string;
+  imageUrl?: string;
+  imagePosition?: string;
+  speakerNotes?: string;
+  isGeneratingImage?: boolean;
+  imageProgress?: number;
+  imageStage?: string;
+  isCached?: boolean;
+  needsImage?: boolean;
+  quoteText?: string;
+  quoteAttribution?: string;
+  stats?: SlideStats[];
+  timelineItems?: SlideTimelineItem[];
+  processSteps?: SlideProcessStep[];
+  comparisonItems?: SlideComparisonItem[];
+  [key: string]: unknown;
+}
+
+export interface PresentationTheme {
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  backgroundColor: string;
+  surfaceColor?: string;
+  textColor: string;
+  mutedTextColor: string;
+  fontFamily?: string;
+  headingFontFamily?: string;
+  mood?: string;
+  [key: string]: unknown;
+}
+
+export interface PresentationData {
+  title?: string;
+  artStyle?: string;
+  theme?: PresentationTheme;
+  template?: string;
+  slides?: SlideItem[];
+  [key: string]: unknown;
+}
+
 // ─── Slide Image Container with Dynamic Progress ───
 
-function SlideImageContainer({ slide, theme, className = "w-full h-full object-cover", isBackground = false }: { slide: any; theme: any; className?: string; isBackground?: boolean }) {
+function SlideImageContainer({ slide, theme, className = "w-full h-full object-cover", isBackground = false }: { slide: SlideItem; theme: PresentationTheme; className?: string; isBackground?: boolean }) {
   if (slide.isGeneratingImage) {
     return (
       <div className={`w-full h-full flex items-center justify-center bg-slate-100 dark:bg-slate-800 ${isBackground ? 'absolute inset-0' : ''}`}>
@@ -23,6 +95,7 @@ function SlideImageContainer({ slide, theme, className = "w-full h-full object-c
   if (slide.imageUrl && slide.imageUrl !== 'failed') {
     return (
       <div className="relative w-full h-full group overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={slide.imageUrl} alt="" className={className} />
         {slide.isCached ? (
           <span className="absolute bottom-3 left-3 bg-emerald-950/80 backdrop-blur-md text-emerald-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1 shadow-lg pointer-events-none z-20">
@@ -42,7 +115,7 @@ function SlideImageContainer({ slide, theme, className = "w-full h-full object-c
 
 // ─── Slide Layout Components ───
 
-function HeroSlide({ slide, theme, template , onEdit }: { slide: any; theme: any; template?: string ; onEdit?: (f: string, v: any) => void }) {
+function HeroSlide({ slide, theme, template, onEdit }: { slide: SlideItem; theme: PresentationTheme; template?: string; onEdit?: (field: string, val: unknown) => void }) {
   const t = template || 'default';
 
   if (['browser', 'split-screen', 'sidebar-left', 'creative-split', 'app-mockup', 'dashboard', 'photo-split'].includes(t)) {
@@ -115,7 +188,7 @@ function HeroSlide({ slide, theme, template , onEdit }: { slide: any; theme: any
   );
 }
 
-function SectionSlide({ slide, theme, template , onEdit }: { slide: any; theme: any; template?: string ; onEdit?: (f: string, v: any) => void }) {
+function SectionSlide({ slide, theme, template, onEdit }: { slide: SlideItem; theme: PresentationTheme; template?: string; onEdit?: (field: string, val: unknown) => void }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center p-12" style={{ background: template === 'split-screen' || template === 'browser' ? theme.secondaryColor : theme.primaryColor }}>
       <div className="text-center z-10 relative">
@@ -127,7 +200,7 @@ function SectionSlide({ slide, theme, template , onEdit }: { slide: any; theme: 
   );
 }
 
-function ContentImageSlide({ slide, theme, showDetailedMode, template , onEdit }: { slide: any; theme: any; showDetailedMode?: boolean; template?: string ; onEdit?: (f: string, v: any) => void }) {
+function ContentImageSlide({ slide, theme, showDetailedMode, template, onEdit }: { slide: SlideItem; theme: PresentationTheme; showDetailedMode?: boolean; template?: string; onEdit?: (field: string, val: unknown) => void }) {
   const isRight = slide.imagePosition !== 'left';
   const mainContent = showDetailedMode ? slide.detailedContent : (slide.summaryContent || slide.body);
   const t = template || 'default';
@@ -146,7 +219,7 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template , onEdit }
           {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
             <div key={i} className="flex items-start gap-3 mb-3">
               <div className="w-2 h-2 rounded-full mt-2 shrink-0" style={{ background: theme.accentColor }} />
-              <span style={{ color: theme.textColor }} className="text-sm font-medium" contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newBullets = [...slide.bullets]; newBullets[i] = e.currentTarget.innerHTML; onEdit('bullets', newBullets); } }} dangerouslySetInnerHTML={{ __html: b }} />
+              <span style={{ color: theme.textColor }} className="text-sm font-medium" contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit && slide.bullets) { const newBullets = [...slide.bullets]; newBullets[i] = e.currentTarget.innerHTML; onEdit('bullets', newBullets); } }} dangerouslySetInnerHTML={{ __html: b }} />
             </div>
           ))}
         </div>
@@ -170,11 +243,11 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template , onEdit }
             {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
               <div key={i} className="flex items-start gap-3 mb-3 bg-white p-4 shadow-sm rounded-xl border border-slate-100 transition-all hover:shadow-md">
                 <div className="w-3 h-3 rounded-sm mt-1 shrink-0" style={{ background: theme.primaryColor }} />
-                <span style={{ color: theme.textColor }} className="text-sm font-medium" contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newBullets = [...slide.bullets]; newBullets[i] = e.currentTarget.innerHTML; onEdit('bullets', newBullets); } }} dangerouslySetInnerHTML={{ __html: b }} />
+                <span style={{ color: theme.textColor }} className="text-sm font-medium" contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit && slide.bullets) { const newBullets = [...slide.bullets]; newBullets[i] = e.currentTarget.innerHTML; onEdit('bullets', newBullets); } }} dangerouslySetInnerHTML={{ __html: b }} />
               </div>
             ))}
           </div>
-          <div className="w-1/2 relative rounded-2xl overflow-hidden shadow-2xl border-[6px] border-white bg-slate-100">
+          <div className="w-1/2 relative rounded-2xl overflow-hidden shadow-2xl border-6 border-white bg-slate-100">
             <SlideImageContainer slide={slide} theme={theme} />
           </div>
         </div>
@@ -196,7 +269,7 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template , onEdit }
             {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
               <div key={i} className="flex items-center gap-4 mb-4">
                 <div className="w-4 h-4 rounded-full shrink-0" style={{ background: theme.primaryColor }} />
-                <span style={{ color: theme.textColor }} className="text-base font-semibold" contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newBullets = [...slide.bullets]; newBullets[i] = e.currentTarget.innerHTML; onEdit('bullets', newBullets); } }} dangerouslySetInnerHTML={{ __html: b }} />
+                <span style={{ color: theme.textColor }} className="text-base font-semibold" contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit && slide.bullets) { const newBullets = [...slide.bullets]; newBullets[i] = e.currentTarget.innerHTML; onEdit('bullets', newBullets); } }} dangerouslySetInnerHTML={{ __html: b }} />
               </div>
             ))}
           </div>
@@ -213,7 +286,7 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template , onEdit }
         {!showDetailedMode && slide.bullets?.map((b: string, i: number) => (
           <div key={i} className="flex items-start gap-3 mb-2">
             <div className="w-2 h-2 rounded-full mt-2 shrink-0" style={{ background: theme.accentColor }} />
-            <span style={{ color: theme.textColor }} className="text-sm" contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newBullets = [...slide.bullets]; newBullets[i] = e.currentTarget.innerHTML; onEdit('bullets', newBullets); } }} dangerouslySetInnerHTML={{ __html: b }} />
+            <span style={{ color: theme.textColor }} className="text-sm" contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit && slide.bullets) { const newBullets = [...slide.bullets]; newBullets[i] = e.currentTarget.innerHTML; onEdit('bullets', newBullets); } }} dangerouslySetInnerHTML={{ __html: b }} />
           </div>
         ))}
       </div>
@@ -224,7 +297,7 @@ function ContentImageSlide({ slide, theme, showDetailedMode, template , onEdit }
   );
 }
 
-function StatsSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit?: (f: string, v: any) => void }) {
+function StatsSlide({ slide, theme, onEdit }: { slide: SlideItem; theme: PresentationTheme; onEdit?: (field: string, val: unknown) => void }) {
   const stats = slide.stats || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
@@ -234,6 +307,7 @@ function StatsSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit
         </div>
       ) : slide.imageUrl ? (
         <div className="absolute inset-0 z-0 opacity-10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
         </div>
       ) : null}
@@ -241,7 +315,7 @@ function StatsSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit
         <h2 className="text-3xl font-bold mb-2 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         {slide.subtitle && <p className="text-center mb-8" style={{ color: theme.mutedTextColor }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('subtitle', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.subtitle || '' }} />}
         <div className="flex justify-center gap-8">
-          {stats.map((s: any, i: number) => (
+          {stats.map((s: SlideStats, i: number) => (
             <div key={i} className="text-center p-6 rounded-xl" style={{ background: theme.surfaceColor, minWidth: 150 }}>
               <div className="text-4xl font-black mb-2" style={{ color: theme.accentColor }} contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newStats = [...stats]; newStats[i].value = e.currentTarget.innerHTML; onEdit('stats', newStats); } }} dangerouslySetInnerHTML={{ __html: s.value || '' }} />
               <div className="text-sm font-medium" style={{ color: theme.mutedTextColor }} contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newStats = [...stats]; newStats[i].label = e.currentTarget.innerHTML; onEdit('stats', newStats); } }} dangerouslySetInnerHTML={{ __html: s.label || '' }} />
@@ -253,7 +327,7 @@ function StatsSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit
   );
 }
 
-function TimelineSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit?: (f: string, v: any) => void }) {
+function TimelineSlide({ slide, theme, onEdit }: { slide: SlideItem; theme: PresentationTheme; onEdit?: (field: string, val: unknown) => void }) {
   const items = slide.timelineItems || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
@@ -263,6 +337,7 @@ function TimelineSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onE
         </div>
       ) : slide.imageUrl ? (
         <div className="absolute inset-0 z-0 opacity-10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
         </div>
       ) : null}
@@ -270,7 +345,7 @@ function TimelineSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onE
         <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         <div className="flex items-center justify-center gap-0 relative">
           <div className="absolute top-1/2 left-[10%] right-[10%] h-0.5" style={{ background: theme.secondaryColor + '40' }} />
-          {items.map((item: any, i: number) => (
+          {items.map((item: SlideTimelineItem, i: number) => (
             <div key={i} className="flex flex-col items-center relative z-10 px-4" style={{ flex: 1 }}>
               <div className="w-4 h-4 rounded-full mb-3 border-4" style={{ borderColor: theme.accentColor, background: theme.backgroundColor }} />
               <div className="font-bold text-sm" style={{ color: theme.accentColor }} contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newItems = [...items]; newItems[i].year = e.currentTarget.innerHTML; onEdit('timelineItems', newItems); } }} dangerouslySetInnerHTML={{ __html: item.year || '' }} />
@@ -283,7 +358,7 @@ function TimelineSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onE
   );
 }
 
-function ComparisonSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit?: (f: string, v: any) => void }) {
+function ComparisonSlide({ slide, theme, onEdit }: { slide: SlideItem; theme: PresentationTheme; onEdit?: (field: string, val: unknown) => void }) {
   const items = slide.comparisonItems || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
@@ -293,13 +368,14 @@ function ComparisonSlide({ slide, theme , onEdit }: { slide: any; theme: any ; o
         </div>
       ) : slide.imageUrl ? (
         <div className="absolute inset-0 z-0 opacity-10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
         </div>
       ) : null}
       <div className="relative z-10 w-full h-full flex flex-col justify-center">
         <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         <div className="flex gap-6 justify-center">
-          {items.map((item: any, i: number) => (
+          {items.map((item: SlideComparisonItem, i: number) => (
             <div key={i} className="flex-1 max-w-70 p-6 rounded-xl border" style={{ background: theme.surfaceColor, borderColor: i === 0 ? theme.primaryColor : theme.secondaryColor }}>
               <h3 className="text-lg font-bold mb-4 pb-3 border-b" style={{ color: i === 0 ? theme.primaryColor : theme.secondaryColor, borderColor: theme.surfaceColor }} dangerouslySetInnerHTML={{ __html: item.heading || '' }} />
               {item.points?.map((p: string, j: number) => (
@@ -316,7 +392,7 @@ function ComparisonSlide({ slide, theme , onEdit }: { slide: any; theme: any ; o
   );
 }
 
-function ProcessSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit?: (f: string, v: any) => void }) {
+function ProcessSlide({ slide, theme, onEdit }: { slide: SlideItem; theme: PresentationTheme; onEdit?: (field: string, val: unknown) => void }) {
   const steps = slide.processSteps || [];
   return (
     <div className="absolute inset-0 flex flex-col justify-center p-12" style={{ background: theme.backgroundColor }}>
@@ -326,15 +402,16 @@ function ProcessSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEd
         </div>
       ) : slide.imageUrl ? (
         <div className="absolute inset-0 z-0 opacity-10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
         </div>
       ) : null}
       <div className="relative z-10 w-full h-full flex flex-col justify-center">
         <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         <div className="flex justify-center gap-4">
-          {steps.map((s: any, i: number) => (
+          {steps.map((s: SlideProcessStep, i: number) => (
             <div key={i} className="flex flex-col items-center text-center flex-1 max-w-45">
-              <div className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg mb-3" style={{ background: theme.accentColor }}>{s.step}</div>
+              <div className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg mb-3" style={{ background: theme.accentColor }}>{s.step || i + 1}</div>
               <div className="font-semibold text-sm mb-1" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: s.title || '' }} />
               <div className="text-xs" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: s.description || '' }} />
               {i < steps.length - 1 && <div className="hidden md:block absolute" />}
@@ -346,7 +423,7 @@ function ProcessSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEd
   );
 }
 
-function QuoteSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit?: (f: string, v: any) => void }) {
+function QuoteSlide({ slide, theme }: { slide: SlideItem; theme: PresentationTheme }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center p-16" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}15, ${theme.secondaryColor}15)`, backgroundColor: theme.backgroundColor }}>
       {slide.isGeneratingImage ? (
@@ -355,11 +432,12 @@ function QuoteSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit
         </div>
       ) : slide.imageUrl ? (
         <div className="absolute inset-0 z-0 opacity-10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
         </div>
       ) : null}
       <div className="relative z-10 max-w-2xl text-center">
-        <div className="text-6xl mb-4" style={{ color: theme.accentColor }}>"</div>
+        <div className="text-6xl mb-4" style={{ color: theme.accentColor }}>&ldquo;</div>
         <p className="text-2xl italic font-light leading-relaxed mb-6" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: slide.quoteText || slide.title || '' }} />
         {slide.quoteAttribution && <p className="text-sm font-semibold" style={{ color: theme.accentColor }} dangerouslySetInnerHTML={{ __html: `— ${slide.quoteAttribution}` }} />}
       </div>
@@ -367,7 +445,7 @@ function QuoteSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit
   );
 }
 
-function ImageFocusSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEdit?: (f: string, v: any) => void }) {
+function ImageFocusSlide({ slide, theme, onEdit }: { slide: SlideItem; theme: PresentationTheme; onEdit?: (field: string, val: unknown) => void }) {
   return (
     <div className="absolute inset-0" style={{ background: theme.primaryColor }}>
       {slide.isGeneratingImage ? (
@@ -376,6 +454,7 @@ function ImageFocusSlide({ slide, theme , onEdit }: { slide: any; theme: any ; o
           <p className="text-white font-bold tracking-widest uppercase text-sm">Generating Image...</p>
         </div>
       ) : slide.imageUrl ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
         <img src={slide.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
       ) : (
         <div className="absolute inset-0 opacity-50" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}></div>
@@ -388,7 +467,7 @@ function ImageFocusSlide({ slide, theme , onEdit }: { slide: any; theme: any ; o
   );
 }
 
-function ClosingSlide({ slide, theme, showDetailedMode , onEdit }: { slide: any; theme: any; showDetailedMode?: boolean ; onEdit?: (f: string, v: any) => void }) {
+function ClosingSlide({ slide, theme, showDetailedMode, onEdit }: { slide: SlideItem; theme: PresentationTheme; showDetailedMode?: boolean; onEdit?: (field: string, val: unknown) => void }) {
   const mainContent = showDetailedMode ? slide.detailedContent : (slide.summaryContent || slide.body);
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-12" style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}>
@@ -399,66 +478,45 @@ function ClosingSlide({ slide, theme, showDetailedMode , onEdit }: { slide: any;
   );
 }
 
-function GenericSlide({ slide, theme, showDetailedMode, template , onEdit }: { slide: any; theme: any; showDetailedMode?: boolean; template?: string ; onEdit?: (f: string, v: any) => void }) {
-  return <ContentImageSlide slide={slide} theme={theme} showDetailedMode={showDetailedMode} template={template} />;
+function GenericSlide({ slide, theme, showDetailedMode, template, onEdit }: { slide: SlideItem; theme: PresentationTheme; showDetailedMode?: boolean; template?: string; onEdit?: (field: string, val: unknown) => void }) {
+  return <ContentImageSlide slide={slide} theme={theme} showDetailedMode={showDetailedMode} template={template} onEdit={onEdit} />;
 }
 
 // ─── Template Overlay System ───
 const SLIDE_TEMPLATES: Record<string, { name: string; description: string }> = {
-  // Minimalist / Clean
   'default': { name: 'Clean Minimal', description: 'Classic center alignment' },
   'clean-split': { name: 'Clean Split', description: 'Edge-to-edge balanced split' },
   'bold-center': { name: 'Bold Center', description: 'Thick borders, centered focus' },
-
-  // Sidebars
   'sidebar-left': { name: 'Sidebar Left', description: 'Thick color block on left' },
   'sidebar-right': { name: 'Sidebar Right', description: 'Thick color block on right' },
   'corporate-right': { name: 'Corporate Right', description: 'Professional right aligned text' },
-
-  // Split Screens
   'split-screen': { name: 'Split Screen', description: '50/50 vertical division' },
   'creative-split': { name: 'Creative Split', description: 'Contrast 50/50 colors' },
   'photo-split': { name: 'Photo Split', description: 'Maximized photography' },
-
-  // Top / Bottom Bars
   'bottom-bar': { name: 'Bottom Bar', description: 'Solid block at the bottom' },
   'top-bar': { name: 'Top Bar', description: 'Solid block at the top' },
   'medical': { name: 'Clinical Bottom', description: 'White clean bottom panel' },
-
-  // Floating / Cards
   'elegant-card': { name: 'Elegant Card', description: 'Luxury floating text box' },
   'floating-box': { name: 'Floating Box', description: 'Soft shadowed center card' },
   'magazine-card': { name: 'Magazine Card', description: 'Editorial floating text' },
-
-  // Geometric / Shapes
   'diagonal': { name: 'Diagonal Cut', description: 'Sharp background splits' },
   'circle-mask': { name: 'Circle Focus', description: 'Circular image masking' },
   'magazine': { name: 'Editorial Circle', description: 'Creative circle layouts' },
   'tech-hud': { name: 'Tech HUD', description: 'Sci-fi floating panels' },
-
-  // Web / UI
   'browser': { name: 'Web Browser', description: 'Mock browser UI window' },
   'app-mockup': { name: 'App Mockup', description: 'Mobile style padding' },
   'dashboard': { name: 'Dashboard View', description: 'UI inspired panels' },
-
-  // Nature / Soft
   'organic-flow': { name: 'Organic Flow', description: 'Soft curved borders' },
   'nature-soft': { name: 'Nature Soft', description: 'Gentle opacity masks' },
-
-  // Dark / High Contrast
   'dark-mode': { name: 'Dark Mode', description: 'Deep backgrounds, bright text' },
   'neon-glow': { name: 'Neon Glow', description: 'Dark with bright accents' },
-
-  // Education / Fun
   'chalkboard': { name: 'Chalkboard', description: 'Academic dark styling' },
   'playful-blocks': { name: 'Playful Blocks', description: 'Offset colorful boxes' },
-
-  // Minimal Luxury
   'luxe-minimal': { name: 'Luxe Minimal', description: 'Extreme whitespace' },
   'gallery': { name: 'Gallery Display', description: 'Museum style presentation' },
 };
 
-function TemplateOverlay({ template, theme, isHero }: { template: string; theme: any; isHero: boolean }) {
+function TemplateOverlay({ template, theme, isHero }: { template: string; theme: PresentationTheme; isHero: boolean }) {
   if (template === 'default') return null;
   const ac = theme.accentColor;
   const pc = theme.primaryColor;
@@ -466,12 +524,10 @@ function TemplateOverlay({ template, theme, isHero }: { template: string; theme:
 
   if (template === 'browser') return (
     <div className="absolute inset-0 pointer-events-none z-30 border-10 rounded-xl overflow-hidden flex flex-col" style={{ borderColor: theme.backgroundColor }}>
-      {/* Browser Chrome Header */}
       <div className="h-10 w-full flex items-center px-4 gap-2" style={{ background: theme.surfaceColor || '#e2e8f0', borderBottom: `2px solid ${ac}20` }}>
         <div className="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E]" />
         <div className="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]" />
         <div className="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29]" />
-        {/* URL Bar */}
         <div className="ml-4 flex-1 max-w-sm h-6 rounded bg-white/60 border border-black/5 flex items-center px-2">
           <div className="w-3 h-3 rounded-sm opacity-30" style={{ background: ac }} />
         </div>
@@ -482,11 +538,8 @@ function TemplateOverlay({ template, theme, isHero }: { template: string; theme:
 
   if (template === 'diagonal') return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
-      {/* Top right diagonal block */}
       <div className="absolute top-0 right-0 w-[50%] h-[120%] opacity-10" style={{ background: ac, clipPath: 'polygon(30% 0, 100% 0, 100% 100%, 0% 100%)' }} />
-      {/* Bottom left accent */}
       {!isHero && <div className="absolute bottom-0 left-0 w-[15%] h-[20%] opacity-80" style={{ background: pc, clipPath: 'polygon(0 0, 0 100%, 100% 100%)' }} />}
-      {/* Header stripe */}
       <div className="absolute top-0 left-0 right-0 h-2 opacity-90" style={{ background: sc }} />
     </div>
   );
@@ -503,7 +556,6 @@ function TemplateOverlay({ template, theme, isHero }: { template: string; theme:
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
       <div className="absolute top-0 left-0 right-0 h-[10%] opacity-10" style={{ background: pc }} />
       <div className="absolute bottom-0 left-0 right-0 h-[12%] opacity-90" style={{ background: pc }} />
-      {/* Heartbeat pulse SVG line */}
       <div className="absolute bottom-[2%] left-10 right-10 h-10 opacity-70 flex items-center justify-center">
         <svg width="100%" height="40" preserveAspectRatio="none" viewBox="0 0 1000 40">
           <polyline points="0,20 300,20 310,5 325,35 340,10 350,20 1000,20" fill="none" stroke={theme.backgroundColor} strokeWidth="3" />
@@ -535,12 +587,20 @@ function TemplateOverlay({ template, theme, isHero }: { template: string; theme:
 }
 
 // ─── Layout Dispatcher ───
-function SlideContent({ slide, theme, showDetailedMode, template, onEdit }: { slide: any; theme: any; showDetailedMode?: boolean; template?: string; onEdit?: (f: string, v: any) => void }) {
-  const layouts: Record<string, any> = {
-    'hero': HeroSlide, 'section': SectionSlide, 'content-image': ContentImageSlide,
-    'stats': StatsSlide, 'timeline': TimelineSlide, 'comparison': ComparisonSlide,
-    'process': ProcessSlide, 'quote': QuoteSlide, 'case-study': ContentImageSlide,
-    'infographic': StatsSlide, 'image-focus': ImageFocusSlide, 'roadmap': ProcessSlide,
+function SlideContent({ slide, theme, showDetailedMode, template, onEdit }: { slide: SlideItem; theme: PresentationTheme; showDetailedMode?: boolean; template?: string; onEdit?: (field: string, val: unknown) => void }) {
+  const layouts: Record<string, React.ComponentType<{ slide: SlideItem; theme: PresentationTheme; showDetailedMode?: boolean; template?: string; onEdit?: (field: string, val: unknown) => void }>> = {
+    'hero': HeroSlide,
+    'section': SectionSlide,
+    'content-image': ContentImageSlide,
+    'stats': StatsSlide,
+    'timeline': TimelineSlide,
+    'comparison': ComparisonSlide,
+    'process': ProcessSlide,
+    'quote': QuoteSlide,
+    'case-study': ContentImageSlide,
+    'infographic': StatsSlide,
+    'image-focus': ImageFocusSlide,
+    'roadmap': ProcessSlide,
     'closing': ClosingSlide,
   };
   const Layout = layouts[slide.layoutType] || GenericSlide;
@@ -554,14 +614,24 @@ function SlideContent({ slide, theme, showDetailedMode, template, onEdit }: { sl
 }
 
 // ─── Main Renderer ───
-export default function PresentationRenderer({ data, generationId }: { data: any, generationId?: string | null }) {
-  const [localData, setLocalData] = useState(data);
+export default function PresentationRenderer({ data, generationId }: { data: PresentationData; generationId?: string | null }) {
+  const [localData, setLocalData] = useState<PresentationData>(data);
+  const prevDataPropRef = useRef(data);
+
   const [selectedSlide, setSelectedSlide] = useState(0);
   const [isExporting, setIsExporting] = useState(false);
   const [showDetailedMode, setShowDetailedMode] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState<string>('default');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenSlide, setFullscreenSlide] = useState(0);
+
+  // Synchronize state safely on data prop change
+  useEffect(() => {
+    if (prevDataPropRef.current !== data) {
+      prevDataPropRef.current = data;
+      setLocalData(data || {});
+    }
+  }, [data]);
 
   // Fullscreen keyboard navigation
   useEffect(() => {
@@ -581,13 +651,11 @@ export default function PresentationRenderer({ data, generationId }: { data: any
     return () => window.removeEventListener('keydown', handleKey);
   }, [isFullscreen, localData?.slides?.length]);
 
+  // Background enrichment and generation tasks
   useEffect(() => {
-    setLocalData(data);
-    // Set local data from props
     if (data?.slides) {
-      // Background task: Generate detailed content and speaker notes
       const enrichSlides = async () => {
-        let updatedSlides = [...data.slides];
+        const updatedSlides = [...data.slides!];
 
         for (let i = 0; i < updatedSlides.length; i++) {
           const slide = updatedSlides[i];
@@ -613,9 +681,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                   speakerNotes: result.output.speakerNotes
                 };
 
-                // Update state incrementally so UI shows progress
-                setLocalData((prev: any) => {
-                  const newSlides = [...prev.slides];
+                setLocalData((prev) => {
+                  const newSlides = [...(prev.slides || [])];
                   newSlides[i] = updatedSlides[i];
                   return { ...prev, slides: newSlides };
                 });
@@ -627,16 +694,14 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         }
       };
 
-      // Background task: Generate images for slides that need them
       const generateImages = async () => {
-        let updatedSlides = [...data.slides];
+        const updatedSlides = [...data.slides!];
 
         for (let i = 0; i < updatedSlides.length; i++) {
           const slide = updatedSlides[i];
           if (slide.needsImage && !slide.imageUrl && !slide.isGeneratingImage) {
-            // Mark as generating with initial progress
-            setLocalData((prev: any) => {
-              const newSlides = [...prev.slides];
+            setLocalData((prev) => {
+              const newSlides = [...(prev.slides || [])];
               newSlides[i] = {
                 ...newSlides[i],
                 isGeneratingImage: true,
@@ -647,8 +712,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
             });
 
             const interval = setInterval(() => {
-              setLocalData((prev: any) => {
-                const newSlides = [...prev.slides];
+              setLocalData((prev) => {
+                const newSlides = [...(prev.slides || [])];
                 const current = newSlides[i]?.imageProgress || 15;
                 if (current < 35) {
                   newSlides[i] = { ...newSlides[i], imageProgress: Math.min(35, current + 4), imageStage: 'Synthesizing Visual Layout...' };
@@ -684,8 +749,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
                   imageStage: result.cached ? 'Loaded from School Vault!' : 'Saved to Cloud Vault!'
                 };
 
-                setLocalData((prev: any) => {
-                  const newSlides = [...prev.slides];
+                setLocalData((prev) => {
+                  const newSlides = [...(prev.slides || [])];
                   newSlides[i] = updatedSlides[i];
                   return { ...prev, slides: newSlides };
                 });
@@ -701,7 +766,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         }
       };
 
-      const syncOutput = async (finalData: any) => {
+      const syncOutput = async (finalData: PresentationData) => {
         if (generationId) {
           try {
             const { updateGeneration } = await import('@/lib/firebase/firestore');
@@ -717,15 +782,17 @@ export default function PresentationRenderer({ data, generationId }: { data: any
             parsed.output = finalData;
             localStorage.setItem(`latest_gen_presentation-generator`, JSON.stringify(parsed));
           }
-        } catch (e) { }
+        } catch {
+          // ignore cache read failure
+        }
       };
 
       const runTasks = async () => {
         await enrichSlides();
-        setLocalData((prev: any) => { syncOutput(prev); return prev; });
+        setLocalData((prev) => { syncOutput(prev); return prev; });
 
         await generateImages();
-        setLocalData((prev: any) => { syncOutput(prev); return prev; });
+        setLocalData((prev) => { syncOutput(prev); return prev; });
       };
 
       runTasks();
@@ -734,7 +801,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
 
   if (!localData?.slides) return null;
 
-  const theme = localData.theme || {
+  const theme: PresentationTheme = localData.theme || {
     primaryColor: '#1A365D', secondaryColor: '#2D3748', accentColor: '#3182CE',
     backgroundColor: '#FFFFFF', surfaceColor: '#F7FAFC', textColor: '#1A202C',
     mutedTextColor: '#718096', fontFamily: 'Inter', headingFontFamily: 'Inter',
@@ -743,14 +810,14 @@ export default function PresentationRenderer({ data, generationId }: { data: any
   const slides = localData.slides;
   const currentSlide = slides[selectedSlide];
 
-  const updateSlide = (idx: number, field: string, val: any) => {
+  const updateSlide = (idx: number, field: string, val: unknown) => {
     const newSlides = [...slides];
     newSlides[idx] = { ...newSlides[idx], [field]: val };
     setLocalData({ ...localData, slides: newSlides });
   };
 
   const deleteSlide = (idx: number) => {
-    const newSlides = slides.filter((_: any, i: number) => i !== idx);
+    const newSlides = slides.filter((_, i: number) => i !== idx);
     setLocalData({ ...localData, slides: newSlides });
     if (selectedSlide >= newSlides.length) setSelectedSlide(Math.max(0, newSlides.length - 1));
   };
@@ -778,7 +845,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
   };
 
   const addSlide = () => {
-    const newSlide = { layoutType: 'content-image', title: 'New Slide', subtitle: '', bullets: ['Point 1'], imagePrompt: '', imageUrl: '', speakerNotes: '' };
+    const newSlide: SlideItem = { layoutType: 'content-image', title: 'New Slide', subtitle: '', bullets: ['Point 1'], imagePrompt: '', imageUrl: '', speakerNotes: '' };
     setLocalData({ ...localData, slides: [...slides, newSlide] });
     setSelectedSlide(slides.length);
   };
@@ -810,7 +877,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
 
   const regenerateSlideContent = async (idx: number) => {
     const s = slides[idx];
-    updateSlide(idx, 'isGeneratingImage', true); // Borrowing the loader flag for convenience
+    updateSlide(idx, 'isGeneratingImage', true);
     try {
       const response = await fetch('/api/generate-slide-enrichment', {
         method: 'POST',
@@ -824,8 +891,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
 
       if (response.ok) {
         const result = await response.json();
-        setLocalData((prev: any) => {
-          const newSlides = [...prev.slides];
+        setLocalData((prev) => {
+          const newSlides = [...(prev.slides || [])];
           newSlides[idx] = {
             ...newSlides[idx],
             summaryContent: result.output.expandedSummary || s.summaryContent,
@@ -850,7 +917,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
   const handleExportPptx = async (mode: 'download' | 'google-slides' = 'download') => {
     setIsExporting(true);
     
-    const stripHtml = (html: any) => {
+    const stripHtml = (html: unknown) => {
       if (typeof html !== 'string') return '';
       return html.replace(/<[^>]*>?/gm, '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/&nbsp;/g, ' ').trim();
     };
@@ -876,22 +943,27 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         const accentColor = theme.accentColor.replace('#', '');
 
         // Default Layout Configs
-        let titleX: any = isHeroOrClosing ? '10%' : '5%';
-        let titleY: any = isHeroOrClosing ? '30%' : '8%';
-        let titleW: any = isHeroOrClosing ? '80%' : '90%';
-        let titleAlign: any = isHeroOrClosing ? 'center' : 'left';
-        let subX: any = isHeroOrClosing ? '10%' : '5%';
-        let subY: any = isHeroOrClosing ? '45%' : '20%';
-        let subW: any = isHeroOrClosing ? '80%' : '90%';
-        let subAlign: any = isHeroOrClosing ? 'center' : 'left';
-        let contentX: any = '5%';
-        let contentY: any = slide.subtitle ? '22%' : '18%';
-        let contentW: any = slide.layoutType === 'content-image' ? '40%' : '90%';
-        let bulletX: any = '5%';
-        let bulletY: any = slide.summaryContent ? '50%' : '25%';
-        let bulletW: any = slide.layoutType === 'content-image' ? '40%' : '90%';
+        let titleX: string | number = isHeroOrClosing ? '10%' : '5%';
+        let titleY: string | number = isHeroOrClosing ? '30%' : '8%';
+        let titleW: string | number = isHeroOrClosing ? '80%' : '90%';
+        let titleAlign: 'left' | 'center' | 'right' = isHeroOrClosing ? 'center' : 'left';
+        let subX: string | number = isHeroOrClosing ? '10%' : '5%';
+        let subY: string | number = isHeroOrClosing ? '45%' : '20%';
+        let subW: string | number = isHeroOrClosing ? '80%' : '90%';
+        let subAlign: 'left' | 'center' | 'right' = isHeroOrClosing ? 'center' : 'left';
+        let contentX: string | number = '5%';
+        let contentY: string | number = slide.subtitle ? '22%' : '18%';
+        let contentW: string | number = slide.layoutType === 'content-image' ? '40%' : '90%';
+        let bulletX: string | number = '5%';
+        let bulletY: string | number = slide.summaryContent ? '50%' : '25%';
+        let bulletW: string | number = slide.layoutType === 'content-image' ? '40%' : '90%';
 
-        let imgX: any = 0, imgY: any = 0, imgW: any = '100%', imgH: any = '100%', imgSizeW: any = 10, imgSizeH: any = 5.63;
+        let imgX: string | number = 0;
+        let imgY: string | number = 0;
+        let imgW: string | number = '100%';
+        let imgH: string | number = '100%';
+        let imgSizeW = 10;
+        let imgSizeH = 5.63;
 
         if (['content-image', 'case-study'].includes(slide.layoutType)) {
           imgX = '50%'; imgW = '50%'; imgSizeW = 5;
@@ -974,24 +1046,25 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         if (slide.imageUrl && !slide.imageUrl.includes('failed') && !slide.isGeneratingImage) {
           try {
             const isBase64 = slide.imageUrl.startsWith('data:');
-            const imgConfig: any = { x: imgX, y: imgY, w: imgW, h: imgH, sizing: { type: 'cover', w: imgSizeW, h: imgSizeH } };
+            const imgConfig: Record<string, unknown> = { x: imgX as unknown as number, y: imgY as unknown as number, w: imgW as unknown as number, h: imgH as unknown as number, sizing: { type: 'cover', w: imgSizeW, h: imgSizeH } };
             if (isBase64) imgConfig.data = slide.imageUrl;
             else imgConfig.path = slide.imageUrl;
 
             if (['hero', 'image-focus', 'content-image', 'case-study'].includes(slide.layoutType)) {
-              s.addImage(imgConfig);
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              s.addImage(imgConfig as any);
             }
-          } catch (e) { /* image failed */ }
+          } catch { /* image failed */ }
         } else if (slide.isGeneratingImage || !slide.imageUrl || slide.imageUrl.includes('failed')) {
           if (['hero', 'image-focus', 'content-image', 'case-study'].includes(slide.layoutType)) {
-            s.addShape(pptx.ShapeType.rect, { x: imgX, y: imgY, w: imgW, h: imgH, fill: { color: 'F1F5F9' } });
-            s.addText(slide.isGeneratingImage ? 'IMAGE STILL GENERATING' : 'IMAGE PLACEHOLDER', { x: imgX, y: imgY, w: imgW, h: imgH, align: 'center', color: '94A3B8', fontSize: 12, bold: true });
+            s.addShape(pptx.ShapeType.rect, { x: imgX as unknown as number, y: imgY as unknown as number, w: imgW as unknown as number, h: imgH as unknown as number, fill: { color: 'F1F5F9' } });
+            s.addText(slide.isGeneratingImage ? 'IMAGE STILL GENERATING' : 'IMAGE PLACEHOLDER', { x: imgX as unknown as number, y: imgY as unknown as number, w: imgW as unknown as number, h: imgH as unknown as number, align: 'center', color: '94A3B8', fontSize: 12, bold: true });
           }
         }
 
         // Title
         s.addText(stripHtml(slide.title || ''), {
-          x: titleX, y: titleY, w: titleW, h: '15%', fontSize: isHeroOrClosing ? 36 : 28,
+          x: titleX as unknown as number, y: titleY as unknown as number, w: titleW as unknown as number, h: '15%', fontSize: isHeroOrClosing ? 36 : 28,
           bold: true, color: textColor,
           align: titleAlign, fontFace: theme.headingFontFamily || 'Segoe UI',
         });
@@ -999,7 +1072,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         // Subtitle
         if (slide.subtitle) {
           s.addText(stripHtml(slide.subtitle), {
-            x: subX, y: subY, w: subW, h: '10%', fontSize: isHeroOrClosing ? 20 : 16,
+            x: subX as unknown as number, y: subY as unknown as number, w: subW as unknown as number, h: '10%', fontSize: isHeroOrClosing ? 20 : 16,
             color: mutedColor,
             align: subAlign, fontFace: theme.fontFamily || 'Segoe UI',
           });
@@ -1008,21 +1081,21 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         // Summary Content
         if (slide.summaryContent) {
           s.addText(stripHtml(slide.summaryContent), {
-            x: contentX, y: contentY, w: contentW, fontSize: 14, color: textColor, fontFace: theme.fontFamily || 'Segoe UI'
+            x: contentX as unknown as number, y: contentY as unknown as number, w: contentW as unknown as number, fontSize: 14, color: textColor, fontFace: theme.fontFamily || 'Segoe UI'
           });
         }
 
         // Bullets
         if (slide.bullets?.length) {
           s.addText(slide.bullets.map(stripHtml).join('\n'), {
-            x: bulletX, y: bulletY, w: bulletW, h: '45%', fontSize: 14, color: textColor,
+            x: bulletX as unknown as number, y: bulletY as unknown as number, w: bulletW as unknown as number, h: '45%', fontSize: 14, color: textColor,
             bullet: { code: '2022' }, fontFace: theme.fontFamily || 'Segoe UI', lineSpacing: 22,
           });
         }
 
         // Stats
         if (slide.stats?.length) {
-          slide.stats.forEach((st: any, i: number) => {
+          slide.stats.forEach((st: SlideStats, i: number) => {
             const xPos = 0.5 + i * 2.5;
             s.addText(stripHtml(st.value), { x: xPos, y: 2.5, w: 2, h: 0.8, fontSize: 32, bold: true, color: accentColor, align: 'center', fontFace: theme.headingFontFamily || 'Segoe UI' });
             s.addText(stripHtml(st.label), { x: xPos, y: 3.3, w: 2, h: 0.5, fontSize: 11, color: mutedColor, align: 'center', fontFace: theme.fontFamily || 'Segoe UI' });
@@ -1032,8 +1105,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         // Timeline
         if (slide.timelineItems?.length) {
           s.addShape(pptx.ShapeType.line, { x: 1, y: 3.5, w: 8, h: 0, line: { color: accentColor, width: 2 } });
-          slide.timelineItems.forEach((item: any, i: number) => {
-            const x = 1.5 + (i * (7 / slide.timelineItems.length));
+          slide.timelineItems.forEach((item: SlideTimelineItem, i: number) => {
+            const x = 1.5 + (i * (7 / slide.timelineItems!.length));
             s.addShape(pptx.ShapeType.ellipse, { x: x - 0.1, y: 3.4, w: 0.2, h: 0.2, fill: { color: accentColor } });
             s.addText(stripHtml(item.year), { x: x - 0.5, y: 3.7, w: 1, align: 'center', color: accentColor, bold: true, fontSize: 12 });
             s.addText(stripHtml(item.event), { x: x - 0.8, y: 4.0, w: 1.6, align: 'center', color: mutedColor, fontSize: 11 });
@@ -1042,8 +1115,8 @@ export default function PresentationRenderer({ data, generationId }: { data: any
 
         // Process
         if (slide.processSteps?.length) {
-          slide.processSteps.forEach((step: any, i: number) => {
-            const x = 1 + (i * (8 / slide.processSteps.length));
+          slide.processSteps.forEach((step: SlideProcessStep, i: number) => {
+            const x = 1 + (i * (8 / slide.processSteps!.length));
             s.addShape(pptx.ShapeType.ellipse, { x: x, y: 2.5, w: 0.8, h: 0.8, fill: { color: accentColor } });
             s.addText(stripHtml(step.step || String(i + 1)), { x: x, y: 2.5, w: 0.8, h: 0.8, align: 'center', color: 'FFFFFF', bold: true });
             s.addText(stripHtml(step.title), { x: x - 0.5, y: 3.5, w: 1.8, align: 'center', color: textColor, bold: true, fontSize: 14 });
@@ -1054,10 +1127,10 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         // Comparison
         if (slide.comparisonItems?.length === 2) {
           [0, 1].forEach((i: number) => {
-            const item = slide.comparisonItems[i];
+            const item = slide.comparisonItems![i];
             const x = i === 0 ? 1 : 5.5;
             const color = i === 0 ? theme.primaryColor.replace('#', '') : theme.secondaryColor.replace('#', '');
-            s.addShape(pptx.ShapeType.rect, { x: x, y: 2.0, w: 3.5, h: 3.0, fill: { color: theme.surfaceColor.replace('#', '') }, line: { color, width: 2 } });
+            s.addShape(pptx.ShapeType.rect, { x: x, y: 2.0, w: 3.5, h: 3.0, fill: { color: (theme.surfaceColor || '#FFFFFF').replace('#', '') }, line: { color, width: 2 } });
             s.addText(stripHtml(item.heading), { x: x, y: 2.2, w: 3.5, align: 'center', color: color, bold: true, fontSize: 18 });
             if (item.points) {
               s.addText(item.points.map(stripHtml).join('\n'), { x: x + 0.2, y: 2.8, w: 3.1, h: 2.0, bullet: true, color: textColor, fontSize: 12 });
@@ -1067,7 +1140,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
 
         // Quote
         if (slide.quoteText) {
-          s.addText('"', { x: 0.5, y: 1.5, w: 9, align: 'center', color: accentColor, fontSize: 60 });
+          s.addText('&ldquo;', { x: 0.5, y: 1.5, w: 9, align: 'center', color: accentColor, fontSize: 60 });
           s.addText(stripHtml(slide.quoteText), { x: 1, y: 2.5, w: 8, align: 'center', color: textColor, italic: true, fontSize: 24 });
           if (slide.quoteAttribution) {
             s.addText(stripHtml(`— ${slide.quoteAttribution}`), { x: 1, y: 4.5, w: 8, align: 'center', color: accentColor, bold: true, fontSize: 16 });
@@ -1080,7 +1153,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
 
         // Template decorative shapes for PPTX
         if (activeTemplate === 'browser') {
-          s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.3, fill: { color: theme.surfaceColor.replace('#', '') } });
+          s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.3, fill: { color: (theme.surfaceColor || '#e2e8f0').replace('#', '') } });
           s.addShape(pptx.ShapeType.ellipse, { x: 0.1, y: 0.08, w: 0.15, h: 0.15, fill: { color: 'FF5F56' } });
           s.addShape(pptx.ShapeType.ellipse, { x: 0.3, y: 0.08, w: 0.15, h: 0.15, fill: { color: 'FFBD2E' } });
           s.addShape(pptx.ShapeType.ellipse, { x: 0.5, y: 0.08, w: 0.15, h: 0.15, fill: { color: '27C93F' } });
@@ -1116,8 +1189,6 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         }
 
         const { url } = await response.json();
-
-        // Open the temporary direct link in Google Docs viewer which automatically allows importing to Google Slides
         window.open(`https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=false`, '_blank');
       } else {
         await pptx.writeFile({ fileName: (localData.title || 'Presentation').replace(/ /g, '_') + '.pptx' });
@@ -1138,7 +1209,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         <div className="flex items-center justify-between px-4 py-2 gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="font-bold text-sm truncate" style={{ color: theme.textColor }}>{localData.title}</h3>
-            <p className="text-[10px] text-slate-500">{slides.length} slides · {theme.mood}</p>
+            <p className="text-[10px] text-slate-500">{slides.length} slides · {theme.mood || 'Custom Theme'}</p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <Button
@@ -1224,7 +1295,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
       <div className="flex flex-1 overflow-hidden">
         {/* Slide Filmstrip */}
         <div className="w-48 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 overflow-y-auto p-3 space-y-2 shrink-0">
-          {slides.map((slide: any, idx: number) => (
+          {slides.map((slide: SlideItem, idx: number) => (
             <button key={idx} onClick={() => setSelectedSlide(idx)}
               className={`w-full aspect-video rounded-lg overflow-hidden border-2 transition-all relative group ${selectedSlide === idx ? 'border-blue-500 shadow-lg' : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'}`}>
               <div className="absolute inset-0 flex items-center justify-center p-2" style={{ background: ['hero', 'section', 'closing'].includes(slide.layoutType) ? theme.primaryColor : theme.backgroundColor, fontSize: '6px' }}>
@@ -1360,7 +1431,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           const rect = e.currentTarget.getBoundingClientRect();
           const clickX = e.clientX - rect.left;
           if (clickX < rect.width / 3) setFullscreenSlide(prev => Math.max(prev - 1, 0));
-          else if (clickX > rect.width * 2 / 3) setFullscreenSlide(prev => Math.min(prev + 1, localData.slides.length - 1));
+          else if (clickX > rect.width * 2 / 3) setFullscreenSlide(prev => Math.min(prev + 1, localData.slides!.length - 1));
         }}>
           {/* Close button */}
           <button
@@ -1387,7 +1458,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           )}
           {fullscreenSlide < localData.slides.length - 1 && (
             <button
-              onClick={(e) => { e.stopPropagation(); setFullscreenSlide(prev => Math.min(prev + 1, localData.slides.length - 1)); }}
+              onClick={(e) => { e.stopPropagation(); setFullscreenSlide(prev => Math.min(prev + 1, localData.slides!.length - 1)); }}
               className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all hover:scale-110"
             >
               <ChevronRight className="w-8 h-8" />
@@ -1405,7 +1476,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
 
           {/* Slide filmstrip at bottom */}
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 px-4 py-2 rounded-xl bg-black/50 backdrop-blur-sm max-w-[80vw] overflow-x-auto">
-            {localData.slides.map((_: any, idx: number) => (
+            {localData.slides.map((_, idx: number) => (
               <button
                 key={idx}
                 onClick={(e) => { e.stopPropagation(); setFullscreenSlide(idx); }}

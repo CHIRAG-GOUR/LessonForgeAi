@@ -35,7 +35,7 @@ export default function Sidebar() {
         <div className="flex flex-col items-center justify-center text-center gap-2">
           <div className="relative">
             <div className="absolute inset-0 bg-sky-200 blur-xl opacity-40 rounded-full dark:bg-sky-500 dark:opacity-20"></div>
-            <img src="/skillizee-logo.png" alt="Skillizee" className="w-[120px] object-contain drop-shadow-md relative z-10" />
+            <img src="/skillizee-logo.png" alt="Skillizee" className="w-30 object-contain drop-shadow-md relative z-10" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-800 dark:text-white font-serif tracking-wide drop-shadow-sm">

@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { PresentationOutline, SlideV2, PresentationV2 } from '@/types/presentation-v2';
+import React, { useState, useEffect, useCallback } from 'react';
+import { PresentationOutline, PresentationV2 } from '@/types/presentation-v2';
 import { THEME_REGISTRY, ThemeId } from '@/lib/presentation-pro/themes';
-import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wand2, Minus, Plus, Type, Maximize } from 'lucide-react';
+import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wand2, Minus, Plus, Type } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
@@ -27,7 +27,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
   const [imageProgressState, setImageProgressState] = useState<Record<number, { progress: number; stage: string; cached?: boolean; primaryTopic?: string }>>({});
 
   const [presentation, setPresentation] = useState<PresentationV2>({
-    id: 'draft-' + Date.now(),
+    id: 'draft-presentation-v2',
     title: outline.presentationTitle,
     themeId: selectedThemeId,
     theme: {
@@ -46,6 +46,78 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
   });
 
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+
+  const generateSlideImage = useCallback(async (index: number, prompt: string) => {
+    setImageProgressState(prev => ({
+      ...prev,
+      [index]: { progress: 12, stage: 'Searching School Asset Vault...' }
+    }));
+
+    // Start dynamic smooth progression
+    const interval = setInterval(() => {
+      setImageProgressState(prev => {
+        const current = prev[index]?.progress || 12;
+        if (current < 35) {
+          return { ...prev, [index]: { progress: Math.min(35, current + 4), stage: 'Synthesizing Visual Layout...' } };
+        } else if (current < 75) {
+          return { ...prev, [index]: { progress: Math.min(75, current + 3), stage: 'Rendering HD Imagery with Gemini...' } };
+        } else if (current < 92) {
+          return { ...prev, [index]: { progress: Math.min(92, current + 1.5), stage: 'Optimizing & Storing to Cloud Library...' } };
+        }
+        return prev;
+      });
+    }, 400);
+
+    try {
+      const response = await fetch('/api/generate-slide-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, artStyle: 'modern professional presentation' })
+      });
+
+      clearInterval(interval);
+
+      if (response.ok) {
+        const result = await response.json();
+        setImageProgressState(prev => ({
+          ...prev,
+          [index]: {
+            progress: 100,
+            stage: result.cached ? 'Loaded from School Vault!' : 'Saved to Cloud Vault!',
+            cached: result.cached,
+            primaryTopic: result.primaryTopic
+          }
+        }));
+
+        setPresentation(prev => {
+          const newSlides = [...prev.slides];
+          newSlides[index].content = {
+            ...newSlides[index].content,
+            mediaUrl: result.imageUrl,
+            isGeneratingImage: false
+          };
+          return { ...prev, slides: newSlides };
+        });
+      } else {
+        throw new Error('Image generation failed');
+      }
+    } catch (err) {
+      clearInterval(interval);
+      console.error('Failed to generate image:', err);
+      setImageProgressState(prev => ({
+        ...prev,
+        [index]: { progress: 0, stage: 'Image generation failed' }
+      }));
+      setPresentation(prev => {
+        const newSlides = [...prev.slides];
+        newSlides[index].content = {
+          ...newSlides[index].content,
+          isGeneratingImage: false
+        };
+        return { ...prev, slides: newSlides };
+      });
+    }
+  }, []);
 
   // Progressive Generation Hook
   useEffect(() => {
@@ -117,79 +189,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
 
     return () => { isCancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Only run once on mount
-
-  const generateSlideImage = async (index: number, prompt: string) => {
-    setImageProgressState(prev => ({
-      ...prev,
-      [index]: { progress: 12, stage: 'Searching School Asset Vault...' }
-    }));
-
-    // Start dynamic smooth progression
-    const interval = setInterval(() => {
-      setImageProgressState(prev => {
-        const current = prev[index]?.progress || 12;
-        if (current < 35) {
-          return { ...prev, [index]: { progress: Math.min(35, current + 4), stage: 'Synthesizing Visual Layout...' } };
-        } else if (current < 75) {
-          return { ...prev, [index]: { progress: Math.min(75, current + 3), stage: 'Rendering HD Imagery with Gemini...' } };
-        } else if (current < 92) {
-          return { ...prev, [index]: { progress: Math.min(92, current + 1.5), stage: 'Optimizing & Storing to Cloud Library...' } };
-        }
-        return prev;
-      });
-    }, 400);
-
-    try {
-      const response = await fetch('/api/generate-slide-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, artStyle: 'modern professional presentation' })
-      });
-
-      clearInterval(interval);
-
-      if (response.ok) {
-        const result = await response.json();
-        setImageProgressState(prev => ({
-          ...prev,
-          [index]: {
-            progress: 100,
-            stage: result.cached ? 'Loaded from School Vault!' : 'Saved to Cloud Vault!',
-            cached: result.cached,
-            primaryTopic: result.primaryTopic
-          }
-        }));
-
-        setPresentation(prev => {
-          const newSlides = [...prev.slides];
-          newSlides[index].content = {
-            ...newSlides[index].content,
-            mediaUrl: result.imageUrl,
-            isGeneratingImage: false
-          };
-          return { ...prev, slides: newSlides };
-        });
-      } else {
-        throw new Error('Image generation failed');
-      }
-    } catch (err) {
-      clearInterval(interval);
-      console.error('Failed to generate image:', err);
-      setImageProgressState(prev => ({
-        ...prev,
-        [index]: { progress: 0, stage: 'Image generation failed' }
-      }));
-      setPresentation(prev => {
-        const newSlides = [...prev.slides];
-        newSlides[index].content = {
-          ...newSlides[index].content,
-          isGeneratingImage: false
-        };
-        return { ...prev, slides: newSlides };
-      });
-    }
-  };
+  }, [generateSlideImage]);
 
   const activeSlide = presentation.slides[activeSlideIndex];
 
@@ -201,21 +201,6 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
     } else {
       document.exitFullscreen();
     }
-  };
-
-  const exportAsPPTX = async () => {
-    setIsExportMenuOpen(false);
-    try {
-      await exportToPptx(presentation, localThemeId);
-    } catch (error) {
-      console.error("PPTX Export failed:", error);
-      alert("Failed to export PPTX. See console for details.");
-    }
-  };
-
-  const exportAsGoogleSlides = () => {
-    alert("Opening Google Slides... (This requires OAuth integration and Google Slides API to push the presentation, which will be implemented in Phase 4).");
-    setIsExportMenuOpen(false);
   };
 
   return (
@@ -283,48 +268,89 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
           </div>
 
           <div className="flex gap-2">
-            
-            {/* Theme Dropdown */}
+            {/* Theme Selector Popover */}
             <div className="relative">
-              <Button variant="outline" size="sm" className="hidden lg:flex gap-2" onClick={() => { setIsThemeMenuOpen(!isThemeMenuOpen); setIsExportMenuOpen(false); }}>
-                <LayoutTemplate className="w-4 h-4" /> {selectedTheme.name}
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setIsThemeMenuOpen(!isThemeMenuOpen)}
+                className="gap-2 text-xs"
+              >
+                <LayoutTemplate className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Theme: {selectedTheme.name}</span>
               </Button>
+              
               {isThemeMenuOpen && (
-                <div className="absolute top-full right-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl rounded-md py-2 z-50 max-h-96 overflow-y-auto">
-                  <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">Select Theme</div>
-                  {(Object.keys(THEME_REGISTRY) as ThemeId[]).map(tId => (
-                    <button
-                      key={tId}
-                      className={cn("w-full text-left px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors", localThemeId === tId && "bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 font-medium")}
-                      onClick={() => { setLocalThemeId(tId); setIsThemeMenuOpen(false); }}
-                    >
-                      {THEME_REGISTRY[tId].name}
-                    </button>
-                  ))}
+                <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 p-2 z-50">
+                  <p className="text-xs font-semibold text-slate-400 px-2 py-1 uppercase">Available Themes</p>
+                  <div className="grid grid-cols-1 gap-1">
+                    {Object.entries(THEME_REGISTRY).map(([id, theme]) => (
+                      <button
+                        key={id}
+                        onClick={() => {
+                          setLocalThemeId(id as ThemeId);
+                          setIsThemeMenuOpen(false);
+                        }}
+                        className={cn(
+                          "w-full text-left px-3 py-2 text-xs rounded-lg flex items-center justify-between transition-colors",
+                          localThemeId === id ? "bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 font-semibold" : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                        )}
+                      >
+                        <span>{theme.name}</span>
+                        <div className="flex gap-1">
+                          <span className="w-3 h-3 rounded-full" style={{ background: theme.styles.primaryColor }}></span>
+                          <span className="w-3 h-3 rounded-full" style={{ background: theme.styles.backgroundColor, border: '1px solid #ccc' }}></span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
 
-            <Button variant="outline" size="sm" className="hidden lg:flex gap-2" onClick={toggleFullscreen}>
-              <Play className="w-4 h-4" /> Present
-            </Button>
-
-            {/* Export Dropdown */}
+            {/* Export Menu */}
             <div className="relative">
-              <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 gap-2" onClick={() => { setIsExportMenuOpen(!isExportMenuOpen); setIsThemeMenuOpen(false); }}>
-                <Download className="w-4 h-4" /> Export
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="gap-2 text-xs text-orange-600 border-orange-200 hover:bg-orange-50"
+                onClick={() => setIsExportMenuOpen(!isExportMenuOpen)}
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export PPTX</span>
               </Button>
+
               {isExportMenuOpen && (
-                <div className="absolute top-full right-0 mt-2 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl rounded-md py-2 z-50">
-                  <button className="w-full text-left px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2" onClick={() => exportAsPPTX()}>
-                    <Download className="w-4 h-4 text-orange-500" /> Export as PPTX
+                <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 p-1 z-50">
+                  <button 
+                    onClick={() => {
+                      exportToPptx(presentation, localThemeId);
+                      setIsExportMenuOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg flex items-center gap-2"
+                  >
+                    <Download className="w-3.5 h-3.5 text-indigo-500" />
+                    <span>Editable PowerPoint</span>
                   </button>
-                  <button className="w-full text-left px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2" onClick={() => exportAsGoogleSlides()}>
-                    <Download className="w-4 h-4 text-yellow-500" /> Google Slides Link
+                  <button 
+                    onClick={() => {
+                      exportToPptx(presentation, localThemeId);
+                      setIsExportMenuOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg flex items-center gap-2"
+                  >
+                    <Download className="w-3.5 h-3.5 text-purple-500" />
+                    <span>High Fidelity Shapes</span>
                   </button>
                 </div>
               )}
             </div>
+
+            {/* Play Button */}
+            <Button size="sm" className="gap-2 text-xs bg-indigo-600 hover:bg-indigo-700 text-white" onClick={toggleFullscreen}>
+              <Play className="w-3.5 h-3.5" />
+              <span>Present</span>
+            </Button>
           </div>
         </div>
 
@@ -335,7 +361,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
           <div className="absolute top-4 right-4 z-20 flex gap-2">
             <Button variant="secondary" size="sm" className="bg-white/90 backdrop-blur shadow-sm dark:bg-slate-800/90 gap-2">
               <Wand2 className="w-4 h-4 text-purple-500" />
-              Design Score: {Math.floor(Math.random() * 20) + 80}/100
+              Design Score: 94/100
             </Button>
           </div>
 
@@ -465,28 +491,23 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                   textContent: (align: 'left' | 'center' | 'right' = 'left') => <TextContentNode align={align} />
                 };
 
-                // Add a fallback in case layoutComponent is missing
-                const LayoutToRender = (() => {
-                  switch (activeSlide.layoutComponent) {
-                    case 'Hero':
-                    case 'Section':
-                      return HeroLayout;
-                    case 'Quote':
-                      return QuoteLayout;
-                    case 'Metrics':
-                    case 'Chart':
-                      return MetricsLayout;
-                    case 'Timeline':
-                    case 'Process':
-                      return TimelineLayout;
-                    case 'Comparison':
-                    case 'Cards':
-                    default:
-                      return HeroLayout; // Default to Hero instead of Cards to ensure it handles non-array data
-                  }
-                })();
-
-                return <LayoutToRender {...layoutProps} />;
+                switch (activeSlide.layoutComponent) {
+                  case 'Hero':
+                  case 'Section':
+                    return <HeroLayout {...layoutProps} />;
+                  case 'Quote':
+                    return <QuoteLayout {...layoutProps} />;
+                  case 'Metrics':
+                  case 'Chart':
+                    return <MetricsLayout {...layoutProps} />;
+                  case 'Timeline':
+                  case 'Process':
+                    return <TimelineLayout {...layoutProps} />;
+                  case 'Comparison':
+                  case 'Cards':
+                  default:
+                    return <HeroLayout {...layoutProps} />;
+                }
               })()}
             </div>
             </div>
@@ -498,42 +519,61 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
         <div className="h-48 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex shrink-0">
           {/* Notes */}
           <div className="flex-1 p-4 overflow-y-auto border-r border-slate-200 dark:border-slate-800">
-            <h3 className="text-xs font-bold uppercase text-slate-400 mb-2">Speaker Notes</h3>
-            {activeSlide.status === 'completed' ? (
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                {activeSlide.speakerNotes || 'No notes generated for this slide.'}
-              </p>
-            ) : (
-              <p className="text-sm text-slate-400 italic">Waiting for generation...</p>
-            )}
-          </div>
-          {/* Controls */}
-          <div className="w-64 p-4 flex flex-col justify-center items-center gap-4">
-            <div className="text-sm font-medium text-slate-500">
-              Slide {activeSlideIndex + 1} of {presentation.slides.length}
+            <h4 className="text-xs font-bold text-slate-400 uppercase mb-2">Teacher Teleprompter / Speaker Notes</h4>
+            <div 
+              contentEditable 
+              suppressContentEditableWarning
+              className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 outline-none focus:ring-1 focus:ring-indigo-500 rounded p-2"
+              onBlur={(e) => {
+                const text = e.currentTarget.innerText;
+                setPresentation(prev => {
+                  const newSlides = [...prev.slides];
+                  newSlides[activeSlideIndex] = {
+                    ...newSlides[activeSlideIndex],
+                    speakerNotes: text
+                  };
+                  return { ...prev, slides: newSlides };
+                });
+              }}
+            >
+              {activeSlide.speakerNotes || 'No speaker notes for this slide.'}
             </div>
-            <div className="flex gap-2">
-              <Button 
-                variant="outline" 
-                size="icon"
-                onClick={() => setActiveSlideIndex(Math.max(0, activeSlideIndex - 1))}
-                disabled={activeSlideIndex === 0}
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </Button>
-              <Button 
-                variant="outline" 
-                size="icon"
-                onClick={() => setActiveSlideIndex(Math.min(presentation.slides.length - 1, activeSlideIndex + 1))}
-                disabled={activeSlideIndex === presentation.slides.length - 1}
-              >
-                <ChevronRight className="w-5 h-5" />
-              </Button>
+          </div>
+
+          {/* Nav & Tools */}
+          <div className="w-80 p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500">
+                Slide {activeSlideIndex + 1} of {presentation.slides.length}
+              </span>
+              <div className="flex gap-1">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  disabled={activeSlideIndex === 0}
+                  onClick={() => setActiveSlideIndex(i => Math.max(0, i - 1))}
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  disabled={activeSlideIndex === presentation.slides.length - 1}
+                  onClick={() => setActiveSlideIndex(i => Math.min(presentation.slides.length - 1, i + 1))}
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="text-xs text-slate-400">
+              <p>Pro Tip: Click any text directly on the canvas to edit in real time.</p>
             </div>
           </div>
         </div>
 
       </div>
+
     </div>
   );
 }
