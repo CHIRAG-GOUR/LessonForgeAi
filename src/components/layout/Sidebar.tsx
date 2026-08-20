@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { toolsConfig } from '@/config/tools';
 import { useAuth } from '@/lib/firebase/AuthContext';
@@ -35,7 +36,7 @@ export default function Sidebar() {
         <div className="flex flex-col items-center justify-center text-center gap-2">
           <div className="relative">
             <div className="absolute inset-0 bg-sky-200 blur-xl opacity-40 rounded-full dark:bg-sky-500 dark:opacity-20"></div>
-            <img src="/skillizee-logo.png" alt="Skillizee" className="w-30 object-contain drop-shadow-md relative z-10" />
+            <Image src="/skillizee-logo.png" alt="Skillizee" width={120} height={40} className="w-30 h-auto object-contain drop-shadow-md relative z-10" priority />
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-800 dark:text-white font-serif tracking-wide drop-shadow-sm">
@@ -138,7 +139,7 @@ export default function Sidebar() {
         <div className="flex items-center justify-between px-2">
           <div className="flex items-center min-w-0">
             {user?.photoURL ? (
-              <img src={user.photoURL} alt="" className="w-9 h-9 rounded-full shrink-0 border border-slate-300 dark:border-slate-600" />
+              <Image src={user.photoURL} alt="" width={36} height={36} className="w-9 h-9 rounded-full shrink-0 border border-slate-300 dark:border-slate-600 object-cover" unoptimized />
             ) : (
               <div className="w-9 h-9 rounded-full bg-sky-100 dark:bg-sky-900/30 flex items-center justify-center text-sky-600 dark:text-sky-400 font-bold shrink-0 border border-sky-200 dark:border-sky-800">
                 {user?.displayName?.[0] || 'T'}

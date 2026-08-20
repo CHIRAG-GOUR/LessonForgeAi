@@ -182,8 +182,8 @@ export async function POST(req: NextRequest) {
 
         try {
           const parts: { text?: string; inlineData?: { data: string; mimeType: string } }[] = [{ text: userPrompt }];
-          if (inputs && inputs.inlineImages && Array.isArray(inputs.inlineImages)) {
-            for (const img of inputs.inlineImages) {
+          if (inlineImages && inlineImages.length > 0) {
+            for (const img of inlineImages) {
               parts.push({
                 inlineData: {
                   data: img.data,
@@ -191,7 +191,6 @@ export async function POST(req: NextRequest) {
                 }
               });
             }
-            delete inputs.inlineImages;
           }
 
           const stream = await gemini.models.generateContentStream({

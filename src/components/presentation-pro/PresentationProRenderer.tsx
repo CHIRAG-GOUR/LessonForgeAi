@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { PresentationOutline, PresentationV2 } from '@/types/presentation-v2';
 import { THEME_REGISTRY, ThemeId } from '@/lib/presentation-pro/themes';
 import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wand2, Minus, Plus, Type } from 'lucide-react';
@@ -437,7 +438,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                       />
                     ) : (
                       <>
-                        <img src={activeSlide.content.mediaUrl!} alt="Slide Visual" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        <Image src={activeSlide.content.mediaUrl!} alt="Slide Visual" width={800} height={600} unoptimized className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                         {progressInfo.cached ? (
                           <span className="absolute bottom-3 left-3 bg-emerald-950/80 backdrop-blur-md text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-full border border-emerald-500/30 flex items-center gap-1 shadow-lg pointer-events-none z-20">
                             ⚡ Reused from School Vault

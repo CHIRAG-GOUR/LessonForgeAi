@@ -17,6 +17,11 @@ const formatKey = (key: string): string => {
     .trim();
 };
 
+// Helper: escape regex characters
+const escapeRegex = (string: string): string => {
+  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+};
+
 // Helper: clean title without any markdown tags or symbols
 export const extractCleanTitle = (raw: unknown): string => {
   if (typeof raw !== "string") return "Generated Document";
@@ -257,7 +262,7 @@ interface SlideItem {
 }
 
 // ---- The OutputRenderer Component ----
-export default function OutputRenderer({ data, onRefineSection }: { 
+export default function OutputRenderer({ data, onRefineSection: _onRefineSection }: { 
   data: Record<string, unknown> | null | undefined; 
   onRefineSection?: (prompt: string) => void;
 }) {
@@ -468,11 +473,6 @@ export default function OutputRenderer({ data, onRefineSection }: {
         });
     });
   }, [localData]);
-
-  // Helper function to escape regex characters
-  function escapeRegex(string: string) {
-    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  }
 
   // ---- Inject HTML into contentEditable div when data changes (non-slides only) ----
   useEffect(() => {
