@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     const finalPrompt = `${stylePrefix}${cleanPrompt}, educational visual, high quality, presentation slide ready, clean composition`;
 
     const response = await gemini.models.generateContent({
-      model: 'gemini-3.1-flash-image',
+      model: 'gemini-3.1-flash-lite-image',
       contents: finalPrompt,
       config: {
         responseModalities: ["IMAGE"]

@@ -778,7 +778,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
   };
 
   const addSlide = () => {
-    const newSlide = { layoutType: 'content-image', title: 'New Slide', subtitle: '', bullets: ['Point 1'], imagePrompt: 'abstract presentation background', imageUrl: 'https://image.pollinations.ai/prompt/abstract%20professional%20background?width=1200&height=675&nologo=true', speakerNotes: '' };
+    const newSlide = { layoutType: 'content-image', title: 'New Slide', subtitle: '', bullets: ['Point 1'], imagePrompt: '', imageUrl: '', speakerNotes: '' };
     setLocalData({ ...localData, slides: [...slides, newSlide] });
     setSelectedSlide(slides.length);
   };

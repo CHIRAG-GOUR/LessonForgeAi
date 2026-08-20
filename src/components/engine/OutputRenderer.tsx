@@ -402,9 +402,8 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
           slide.addShape(pptx.ShapeType.rect, { x: '85%', y: 0, w: '15%', h: '100%', fill: { color: 'D946EF' } });
         }
 
-        // Add Dynamic AI Image for every slide
-        const query = encodeURIComponent(`${localData.title || ''} ${slideData.slideTitle || ''} illustration presentation`.trim().substring(0, 100));
-        const imgUrl = `https://image.pollinations.ai/prompt/${query}?width=800&height=600&nologo=true`;
+        // Add AI Image for slide if available
+        const imgUrl = slideData.imageUrl || slideData.image || '';
         
         let textX: any = '10%';
         let textW: any = '80%';
@@ -832,8 +831,7 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
 
             <div className="space-y-10">
               {slidesArray.map((slide: any, idx: number) => {
-                const query = encodeURIComponent(`${localData.title || ''} ${slide.slideTitle || ''} illustration presentation`.trim().substring(0, 100));
-                const imgUrl = `https://image.pollinations.ai/prompt/${query}?width=800&height=600&nologo=true`;
+                const imgUrl = slide.imageUrl || slide.image || '';
 
                 const handleUpdateSlide = (field: string, val: any) => {
                   const newSlides = [...slidesArray];

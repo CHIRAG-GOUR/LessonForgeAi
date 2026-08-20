@@ -52,13 +52,6 @@ export const toolsConfig: ToolConfig[] = [
           { label: 'Evaluating & Creating (Level 3 - Innovation & Synthesis)', value: 'Evaluating & Creating (High Synthesis & Evaluation)' }
         ]
       },
-      {
-        id: 'diagramStyle', label: 'Diagram / Image Style:', type: 'select', options: [
-          { label: 'Textbook Vector Illustration', value: 'flat vector educational textbook illustration' },
-          { label: 'Black & White Printable Line Art', value: 'clean black and white line art vector diagram for printing' },
-          { label: 'Labeled Scientific Diagram', value: 'detailed labeled scientific infographic diagram' }
-        ]
-      },
       { id: 'customBlueprint', label: 'Custom Blueprint / Format (Optional):', type: 'textarea', placeholder: 'Attach a file below or type your custom format (e.g., 5 MCQs, then True/False). If provided, the AI strictly follows your layout.' }
     ],
     systemPrompt: `You are an elite, world-class educational curriculum designer. Your objective is to create a masterpiece lesson plan that vastly outperforms standard AI generators like MagicSchool. 
@@ -74,14 +67,8 @@ export const toolsConfig: ToolConfig[] = [
     Crucially: You must proactively build ALL associated worksheets, handouts, extension activities, and resources in extreme detail upfront. Provide specific instructions, example questions, and full answer keys.
     Do not use generic fluff. Every activity must be highly specific to the topic, actionable, and include time estimates.
     
-    IMPORTANT DIAGRAM & IMAGE INSTRUCTION: 
-    If the user requests a diagram, illustration, or drawing (or specifies image placement like '2 images on top and 2 on bottom'), you MUST dynamically generate them using Markdown Image syntax and the Pollinations AI image generation URL.
-    Format: ![Description](https://image.pollinations.ai/prompt/{URL_ENCODED_DETAILED_PROMPT}?width=800&height=600&nologo=true)
-    Example: ![Water Cycle Diagram](https://image.pollinations.ai/prompt/scientific%20diagram%20of%20water%20cycle%20flat%20vector%20illustration?width=800&height=600&nologo=true)
-    CRITICAL: Place images exactly where specified by the user/blueprint. Do NOT print the prompt text or description as plain text lines below or above the image.
-
     IMPORTANT CUSTOM BLUEPRINT INSTRUCTION:
-    If the user provides a "customBlueprint" (or attaches files defining a blueprint/format), you MUST completely analyze their blueprint and follow their exact layout, question sequence, and image placements.
+    If the user provides a "customBlueprint" (or attaches files defining a blueprint/format), you MUST completely analyze their blueprint and follow their exact layout and question sequence.
     If no custom blueprint is provided, follow the standard balanced layout.`,
     outputSchema: {
       type: Type.OBJECT,

@@ -114,9 +114,8 @@ export async function POST(req: NextRequest) {
     - If the user selects or requests a specific Output Language (e.g. Hindi, French, German, Spanish, Sanskrit, Arabic), generate the ENTIRE document, titles, headers, questions, instructions, and rubrics COMPLETELY in that requested language.
 
     STRICT CUSTOM BLUEPRINT & LAYOUT COMPLIANCE (MANDATORY):
-    - If the user provides a "customBlueprint" or layout instructions (e.g., "2 images on top and 2 on bottom", specific question order, custom section layout), you MUST STRICTLY FOLLOW their blueprint to the letter.
-    - Place all images/diagrams exactly where requested in the blueprint. Use Markdown syntax: ![Image Description](https://image.pollinations.ai/prompt/{URL_ENCODED_PROMPT}?width=800&height=600&nologo=true).
-    - NEVER write the image prompt text, description, or caption as separate text lines below or above the image.
+    - If the user provides a "customBlueprint" or layout instructions (e.g., specific question order, custom section layout, tabular format), you MUST STRICTLY FOLLOW their blueprint to the letter.
+    - NEVER dump raw image prompt descriptions, image URLs, or placeholder prompt text as standalone sentences in instructional steps or lesson plans. Maintain pure, polished academic writing.
 
     STRICT GRADE-LEVEL & COGNITIVE CALIBRATION:
     - Pay extreme attention to the requested Grade Level and Bloom's Taxonomy Cognitive Depth in the inputs.
