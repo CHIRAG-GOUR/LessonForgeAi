@@ -4,7 +4,7 @@ import {
   Copy, Download, Printer, FileText, ImagePlus, Plus, Trash2, Loader2,
   Bold, Italic, Underline, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
-  List, ListOrdered, Minus, Table, ChevronDown, ChevronUp, EyeOff, Wand2, PlusCircle, RefreshCw
+  List, ListOrdered, Minus, Table, ChevronDown, ChevronUp, EyeOff, Wand2, PlusCircle, RefreshCw, Sparkles, X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRef, useState, useEffect } from "react";
@@ -43,7 +43,46 @@ const buildValueHTML = (val: unknown): string => {
     return `<ul style="list-style-type:disc;padding-left:20px;margin:6px 0 14px 0;color:#334155;font-size:15px">${items}</ul>`;
   }
   if (typeof val === "object" && val !== null) {
-    const entries = Object.entries(val);
+    const obj = val as Record<string, unknown>;
+
+    // Handle visual aids / diagram items
+    if ('diagramTitle' in obj || 'imagePrompt' in obj || 'imageUrl' in obj) {
+      const title = String(obj.diagramTitle || obj.title || 'Educational Visual Diagram');
+      const explanation = String(obj.explanation || obj.description || '');
+      const imageUrl = obj.imageUrl ? String(obj.imageUrl) : '';
+      const isGenerating = Boolean(obj.isGenerating);
+
+      if (imageUrl && imageUrl !== 'failed') {
+        return `
+          <div style="margin:24px 0;text-align:center;background:#f8fafc;padding:20px;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,0.04);page-break-inside:avoid;">
+            <div style="display:inline-block;padding:4px 12px;background:#e0e7ff;color:#4338ca;border-radius:9999px;font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:10px;">✨ Educational Visual & Diagram</div>
+            <h4 style="font-size:16px;font-weight:700;color:#0f172a;margin:0 0 12px 0;">${title}</h4>
+            <img src="${imageUrl}" alt="${title}" style="max-width:100%;max-height:480px;border-radius:10px;margin:0 auto 12px auto;display:block;box-shadow:0 6px 20px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+            ${explanation ? `<p style="font-size:13.5px;color:#475569;margin:0;line-height:1.6;font-style:italic;max-width:680px;margin-left:auto;margin-right:auto;">${explanation}</p>` : ''}
+          </div>
+        `;
+      } else if (isGenerating) {
+        return `
+          <div style="margin:24px 0;text-align:center;background:#f1f5f9;padding:28px 20px;border-radius:14px;border:2px dashed #818cf8;page-break-inside:avoid;">
+            <div style="font-size:24px;margin-bottom:8px;">🎨</div>
+            <h4 style="font-size:15px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${title}</h4>
+            <p style="font-size:13px;color:#6366f1;font-weight:600;margin:0 0 10px 0;">Rendering High-Definition Visual with Gemini 3.1...</p>
+            <div style="display:inline-block;padding:6px 16px;background:#4f46e5;color:#ffffff;border-radius:9999px;font-size:12px;font-weight:600;">Generating Visual Aid...</div>
+          </div>
+        `;
+      } else if (obj.imagePrompt) {
+        return `
+          <div style="margin:24px 0;text-align:center;background:#f8fafc;padding:24px 20px;border-radius:14px;border:2px dashed #cbd5e1;page-break-inside:avoid;">
+            <div style="font-size:24px;margin-bottom:8px;">📐</div>
+            <h4 style="font-size:15px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${title}</h4>
+            <p style="font-size:13px;color:#64748b;margin:0 0 12px 0;">Preparing AI Diagram...</p>
+            <div style="display:inline-block;padding:6px 16px;background:#64748b;color:#ffffff;border-radius:9999px;font-size:12px;font-weight:600;">Queued for Visual Rendering</div>
+          </div>
+        `;
+      }
+    }
+
+    const entries = Object.entries(obj);
     if (entries.length === 0) return "";
     const parts = entries.map(([k, v]) => {
       const content = buildValueHTML(v);
@@ -179,12 +218,68 @@ export default function OutputRenderer({ data, onRefineSection }: {
   const lastInjectedRef = useRef<string>("");
   const prevDataPropRef = useRef(data);
 
+  // AI Diagram Modal State
+  const [isAiImageModalOpen, setIsAiImageModalOpen] = useState(false);
+  const [aiImagePrompt, setAiImagePrompt] = useState("");
+  const [aiImageStyle, setAiImageStyle] = useState("clear educational textbook illustration and labeled infographic");
+  const [isGeneratingAiImage, setIsGeneratingAiImage] = useState(false);
+
   useEffect(() => {
     if (prevDataPropRef.current !== data) {
       prevDataPropRef.current = data;
       setLocalData(data || null);
     }
   }, [data]);
+
+  // ---- Auto-generate visual diagrams in the background when document has visualAidsAndDiagrams ----
+  useEffect(() => {
+    if (!localData) return;
+
+    const visualList = (localData.visualAidsAndDiagrams || localData.visualAids || localData.diagrams) as Array<Record<string, unknown>> | undefined;
+
+    if (Array.isArray(visualList)) {
+      visualList.forEach((item, idx) => {
+        if (item && item.imagePrompt && !item.imageUrl && !item.isGenerating) {
+          item.isGenerating = true;
+
+          fetch('/api/generate-slide-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: item.imagePrompt,
+              artStyle: 'clear educational textbook illustration, labeled scientific infographic, clean white background'
+            })
+          })
+          .then(res => res.json())
+          .then(resData => {
+            if (resData.imageUrl) {
+              setLocalData(prev => {
+                if (!prev) return prev;
+                const updated = { ...prev };
+                const list = [...((updated.visualAidsAndDiagrams || updated.visualAids || updated.diagrams) as Array<Record<string, unknown>> || [])];
+                if (list[idx]) {
+                  list[idx] = {
+                    ...list[idx],
+                    imageUrl: resData.imageUrl,
+                    isGenerating: false,
+                    isCached: resData.cached
+                  };
+                  if (updated.visualAidsAndDiagrams) updated.visualAidsAndDiagrams = list;
+                  else if (updated.visualAids) updated.visualAids = list;
+                  else if (updated.diagrams) updated.diagrams = list;
+                }
+                return updated;
+              });
+            }
+          })
+          .catch(err => {
+            console.error('Failed to auto-generate diagram:', err);
+            item.isGenerating = false;
+          });
+        }
+      });
+    }
+  }, [localData]);
 
   // ---- Inject HTML into contentEditable div when data changes (non-slides only) ----
   useEffect(() => {
@@ -211,9 +306,13 @@ export default function OutputRenderer({ data, onRefineSection }: {
     </div>
   );
 
-  const docTitle = (typeof localData.title === 'string' ? localData.title : "LessonForge_Document").replace(/ /g, "_");
+  // ---- Formatting commands ----
+  const execCmd = (cmd: string, value: string | undefined = undefined) => {
+    document.execCommand(cmd, false, value);
+    contentRef.current?.focus();
+    updateActiveFormats();
+  };
 
-  // ---- Track active formatting state ----
   const updateActiveFormats = () => {
     setActiveFormats({
       bold: document.queryCommandState("bold"),
@@ -229,214 +328,197 @@ export default function OutputRenderer({ data, onRefineSection }: {
     });
   };
 
-  // ---- Toolbar commands ----
-  const execCmd = (cmd: string, value?: string) => {
-    document.execCommand(cmd, false, value);
-    contentRef.current?.focus();
-    updateActiveFormats();
-  };
-
   const setBlockType = (tag: string) => {
-    document.execCommand("formatBlock", false, tag);
+    if (tag === "p") {
+      document.execCommand("formatBlock", false, "<p>");
+    } else if (tag.startsWith("h")) {
+      document.execCommand("formatBlock", false, `<${tag}>`);
+    } else if (tag === "blockquote") {
+      document.execCommand("formatBlock", false, "<blockquote>");
+    }
     contentRef.current?.focus();
   };
 
-  // ---- Get clean export HTML (strip out buttons/toolbars) ----
-  const getExportHTML = (): string => {
-    if (!contentRef.current) return "";
-    const clone = contentRef.current.cloneNode(true) as HTMLElement;
-    // Remove all non-export elements
-    clone.querySelectorAll(".img-insert-btn, .add-block-bar, [data-no-export]").forEach(el => el.remove());
-    return clone.innerHTML;
-  };
-
-  // ---- Copy text to clipboard ----
+  // ---- Copy to clipboard ----
   const handleCopy = () => {
-    const el = contentRef.current;
-    if (el) navigator.clipboard.writeText(el.innerText);
-    else navigator.clipboard.writeText(JSON.stringify(data, null, 2));
-    alert("Copied to clipboard!");
+    if (contentRef.current) {
+      const text = contentRef.current.innerText;
+      navigator.clipboard.writeText(text);
+      alert("Document text copied to clipboard!");
+    }
   };
 
-  // ---- PDF: open a clean print window with full content ----
+  // ---- Print / Export to PDF ----
   const handlePrint = () => {
-    const cleanHTML = getExportHTML();
-    const printWindow = window.open("", "_blank", "width=800,height=900");
-    if (!printWindow) { window.print(); return; }
-
-    printWindow.document.write(`<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>${typeof localData.title === 'string' ? localData.title : "LessonForge Document"}</title>
-<style>${EXPORT_STYLES}</style>
-</head>
-<body>${cleanHTML}</body>
-</html>`);
-    printWindow.document.close();
-
-    // Wait for images to load then print
-    printWindow.onload = () => {
-      setTimeout(() => {
-        printWindow.focus();
-        printWindow.print();
-        printWindow.close();
-      }, 300);
-    };
-    // Fallback if onload doesn't fire (no images)
-    setTimeout(() => {
-      if (!printWindow.closed) {
-        printWindow.focus();
-        printWindow.print();
-        printWindow.close();
-      }
-    }, 1500);
-  };
-
-  // ---- Word: clean standalone HTML ----
-  const handleExportWord = () => {
-    const cleanHTML = getExportHTML();
-    const fullDoc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-<head>
-<meta charset='utf-8'>
-<title>${typeof localData.title === 'string' ? localData.title : "LessonForge Export"}</title>
-<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->
-<style>${EXPORT_STYLES}</style>
-</head>
-<body>${cleanHTML}</body>
-</html>`;
-
-    const blob = new Blob(["\ufeff" + fullDoc], { type: "application/msword" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = docTitle + ".doc";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
-  // ---- TXT export ----
-  const handleExportTxt = () => {
-    let txt = "";
-    if (typeof localData.title === 'string') {
-      txt += localData.title.toUpperCase() + "\n";
-      txt += "=".repeat(localData.title.length) + "\n\n";
-    }
-    const processVal = (val: unknown, indent = ""): string => {
-      let s = "";
-      if (typeof val === "string" || typeof val === "number") return indent + val + "\n";
-      if (Array.isArray(val)) {
-        for (const item of val) s += indent + "• " + processVal(item, indent + "  ").trim() + "\n";
-        return s;
-      }
-      if (typeof val === "object" && val !== null) {
-        for (const [k, v] of Object.entries(val)) {
-          s += "\n" + indent + formatKey(k) + ":\n";
-          s += processVal(v, indent + "  ");
-        }
-        return s;
-      }
-      return s;
-    };
-    for (const [key, value] of Object.entries(localData)) {
-      if (key === "title") continue;
-      txt += formatKey(key).toUpperCase() + "\n";
-      txt += "-".repeat(formatKey(key).length) + "\n";
-      txt += processVal(value) + "\n";
-    }
-    const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = docTitle + ".txt";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
-  // ---- Get template styles for preview and export ----
-  const getTemplateStyles = (templateId: string) => {
-    let bgColor = '#FFFFFF';
-    let titleColor = '#1E293B';
-    let textColor = '#334155';
-    
-    switch (templateId) {
-      case 'colorful': bgColor = '#FDF2F8'; titleColor = '#BE185D'; textColor = '#831843'; break;
-      case 'kids': bgColor = '#FFFBEB'; titleColor = '#D97706'; textColor = '#92400E'; break;
-      case 'dark': bgColor = '#0F172A'; titleColor = '#F8FAFC'; textColor = '#CBD5E1'; break;
-      case 'minimalist': bgColor = '#FFFFFF'; titleColor = '#000000'; textColor = '#555555'; break;
-      case 'creative': bgColor = '#EEF2FF'; titleColor = '#4338CA'; textColor = '#3730A3'; break;
-      case 'modern-business': bgColor = '#F0FDFA'; titleColor = '#0F766E'; textColor = '#115E59'; break;
-      case 'medical': bgColor = '#ECFEFF'; titleColor = '#0369A1'; textColor = '#0C4A6E'; break;
-      case 'corporate': bgColor = '#1A1A1A'; titleColor = '#FCA5A5'; textColor = '#F3F4F6'; break;
-      case 'creative-agency': bgColor = '#FDF4FF'; titleColor = '#C026D3'; textColor = '#701A75'; break;
-    }
-    return { bgColor, titleColor, textColor };
-  };
-
-  const activeTheme = {
-    bgColor: customColors.bg || getTemplateStyles(pptxTemplate).bgColor,
-    titleColor: customColors.title || getTemplateStyles(pptxTemplate).titleColor,
-    textColor: customColors.text || getTemplateStyles(pptxTemplate).textColor,
-  };
-
-  // Robustly find slides array regardless of Gemini casing
-  const slidesArray = (localData?.slides || localData?.Slides || localData?.presentationSlides || 
-    (localData ? Object.values(localData).find((val: unknown) => 
-      Array.isArray(val) && val.length > 0 && typeof val[0] === 'object' && val[0] !== null && 
-      ('slideTitle' in val[0] || 'bulletPoints' in val[0] || 'speakerNotes' in val[0])
-    ) : null)) as SlideItem[] | null;
-
-  // ---- PPTX Export (Gamma-style) ----
-  const handleExportPptx = async () => {
-    if (!slidesArray || !Array.isArray(slidesArray)) {
-      alert("This document does not contain slides.");
+    if (!contentRef.current) return;
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      alert("Please allow popups to export PDF.");
       return;
     }
+
+    let bodyHTML = contentRef.current.innerHTML;
+
+    // Student Mode: Hide Answer Keys
+    if (isStudentMode) {
+      const tempDiv = document.createElement("div");
+      tempDiv.innerHTML = bodyHTML;
+      const answerKeySection = tempDiv.querySelector('[id*="answerKey"], [id*="AnswerKey"], [id*="answer_key"]');
+      if (answerKeySection) {
+        answerKeySection.remove();
+      }
+      bodyHTML = tempDiv.innerHTML;
+    }
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>${typeof localData.title === 'string' ? localData.title : "LessonForge Document"}</title>
+          <style>${EXPORT_STYLES}</style>
+        </head>
+        <body>
+          ${bodyHTML}
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+      printWindow.close();
+    }, 400);
+  };
+
+  // ---- Export to Word (.doc) ----
+  const handleExportWord = () => {
+    if (!contentRef.current) return;
+
+    let bodyHTML = contentRef.current.innerHTML;
+
+    // Student Mode: Hide Answer Keys
+    if (isStudentMode) {
+      const tempDiv = document.createElement("div");
+      tempDiv.innerHTML = bodyHTML;
+      const answerKeySection = tempDiv.querySelector('[id*="answerKey"], [id*="AnswerKey"], [id*="answer_key"]');
+      if (answerKeySection) {
+        answerKeySection.remove();
+      }
+      bodyHTML = tempDiv.innerHTML;
+    }
+
+    const docContent = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:w="urn:schemas-microsoft-com:office:word"
+            xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="utf-8">
+          <title>${typeof localData.title === 'string' ? localData.title : "LessonForge Document"}</title>
+          <style>${EXPORT_STYLES}</style>
+        </head>
+        <body>
+          ${bodyHTML}
+        </body>
+      </html>
+    `;
+
+    const blob = new Blob(["\ufeff" + docContent], { type: "application/msword" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(typeof localData.title === 'string' ? localData.title : "LessonForge Document").replace(/[^a-zA-Z0-9_-]/g, "_")}.doc`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  // ---- Export to TXT ----
+  const handleExportTxt = () => {
+    if (!contentRef.current) return;
+    const text = contentRef.current.innerText;
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(typeof localData.title === 'string' ? localData.title : "LessonForge Document").replace(/[^a-zA-Z0-9_-]/g, "_")}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  // ---- Interactive PPTX Generation ----
+  const slidesArray = (
+    localData?.slides ||
+    localData?.Slides ||
+    localData?.presentationSlides ||
+    Object.values(localData).find((val: unknown) => 
+      Array.isArray(val) && val.length > 0 && typeof val[0] === 'object' && val[0] !== null &&
+      ('slideTitle' in val[0] || 'bulletPoints' in val[0] || 'speakerNotes' in val[0])
+    )
+  ) as SlideItem[] | undefined;
+
+  const handleExportPptx = async () => {
+    if (!slidesArray) return;
     setIsExportingPptx(true);
-    
-    const stripHtml = (html: unknown) => {
-      if (typeof html !== 'string') return '';
-      return html.replace(/<[^>]*>?/gm, '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/&nbsp;/g, ' ').trim();
-    };
-
     try {
-      const PptxGenJS = (await import("pptxgenjs")).default;
-      const pptx = new PptxGenJS();
-      pptx.layout = 'LAYOUT_16x9';
+      const pptxgen = (await import("pptxgenjs")).default;
+      const pptx = new pptxgen();
+      pptx.layout = "LAYOUT_16x9";
+      
+      const docTitle = typeof localData.title === 'string' ? localData.title : "Presentation";
+      pptx.title = docTitle;
+      
+      const stripHtml = (html: unknown) => {
+        if (typeof html !== 'string') return '';
+        return html.replace(/<[^>]*>?/gm, '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/&nbsp;/g, ' ').trim();
+      };
 
-      for (let i = 0; i < slidesArray.length; i++) {
-        const slideData = slidesArray[i];
+      const titleFontSize = 24;
+      let bgColor = 'FFFFFF';
+      let titleColor = '1E293B';
+      let textColor = '475569';
+
+      if (pptxTemplate === 'colorful') {
+        bgColor = 'F8FAFC'; titleColor = '4F46E5'; textColor = '334155';
+      } else if (pptxTemplate === 'kids') {
+        bgColor = 'FEF3C7'; titleColor = 'D97706'; textColor = '78350F';
+      } else if (pptxTemplate === 'dark') {
+        bgColor = '0F172A'; titleColor = '38BDF8'; textColor = '94A3B8';
+      } else if (pptxTemplate === 'minimalist') {
+        bgColor = 'FFFFFF'; titleColor = '000000'; textColor = '404040';
+      } else if (pptxTemplate === 'creative') {
+        bgColor = 'FAF5FF'; titleColor = '9333EA'; textColor = '581C87';
+      } else if (pptxTemplate === 'modern-business') {
+        bgColor = 'F0FDFA'; titleColor = '0F766E'; textColor = '134E4A';
+      } else if (pptxTemplate === 'medical') {
+        bgColor = 'F0F9FF'; titleColor = '0284C7'; textColor = '0C4A6E';
+      } else if (pptxTemplate === 'corporate') {
+        bgColor = '171717'; titleColor = 'EF4444'; textColor = 'F8FAFC';
+      } else if (pptxTemplate === 'creative-agency') {
+        bgColor = 'FDF4FF'; titleColor = 'D946EF'; textColor = '4A044E';
+      }
+
+      if (customColors.bg) bgColor = customColors.bg.replace('#', '');
+      if (customColors.title) titleColor = customColors.title.replace('#', '');
+      if (customColors.text) textColor = customColors.text.replace('#', '');
+
+      for (const slideData of slidesArray) {
         const slide = pptx.addSlide();
-        
-        const bgColor = activeTheme.bgColor.replace('#', '');
-        const titleColor = activeTheme.titleColor.replace('#', '');
-        const textColor = activeTheme.textColor.replace('#', '');
-        const titleFontSize = pptxTemplate === 'kids' ? 32 : 28;
-
         slide.background = { color: bgColor };
 
-        // Add some shapes/designs based on template
-        if (pptxTemplate === 'professional') {
-          slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '5%', h: '100%', fill: { color: '1877F2' } });
-        } else if (pptxTemplate === 'colorful') {
-          slide.addShape(pptx.ShapeType.ellipse, { x: '-10%', y: '-20%', w: '40%', h: '60%', fill: { color: 'FBCFE8' } });
-          slide.addShape(pptx.ShapeType.ellipse, { x: '80%', y: '70%', w: '30%', h: '50%', fill: { color: 'F9A8D4' } });
+        // Background / decorative graphics
+        if (pptxTemplate === 'colorful') {
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: '2%', fill: { color: '4F46E5' } });
         } else if (pptxTemplate === 'kids') {
-          slide.addShape(pptx.ShapeType.roundRect, { x: 0, y: '85%', w: '100%', h: '15%', fill: { color: 'FCD34D' }, rectRadius: 0.1 });
-        } else if (pptxTemplate === 'dark') {
-          slide.addShape(pptx.ShapeType.rect, { x: '5%', y: '90%', w: '90%', h: 0.05, fill: { color: '38BDF8' } });
-        } else if (pptxTemplate === 'creative') {
-          slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '50%', h: '100%', fill: { color: 'E0E7FF' } });
+          slide.addShape(pptx.ShapeType.ellipse, { x: '-5%', y: '-10%', w: '25%', h: '40%', fill: { color: 'FDE68A' } });
         } else if (pptxTemplate === 'modern-business') {
-          slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '25%', h: '100%', fill: { color: '0F766E' } });
-          slide.addShape(pptx.ShapeType.rect, { x: '25%', y: '80%', w: '75%', h: '20%', fill: { color: '14B8A6' } });
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '20%', h: '100%', fill: { color: '0F766E' } });
+          slide.addShape(pptx.ShapeType.rect, { x: '20%', y: 0, w: '2%', h: '100%', fill: { color: '14B8A6' } });
         } else if (pptxTemplate === 'medical') {
-          slide.addShape(pptx.ShapeType.rect, { x: 0, y: '10%', w: '100%', h: '15%', fill: { color: '0284C7' } });
-          slide.addShape(pptx.ShapeType.rect, { x: 0, y: '85%', w: '100%', h: '15%', fill: { color: '38BDF8' } });
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: '15%', fill: { color: '0284C7' } });
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: '90%', w: '100%', h: '10%', fill: { color: '0C4A6E' } });
         } else if (pptxTemplate === 'corporate') {
           slide.addShape(pptx.ShapeType.rect, { x: '5%', y: '5%', w: '90%', h: '90%', fill: { color: '262626' } });
           slide.addShape(pptx.ShapeType.rect, { x: 0, y: '95%', w: '100%', h: '5%', fill: { color: 'EF4444' } });
@@ -446,7 +528,7 @@ export default function OutputRenderer({ data, onRefineSection }: {
         }
 
         // Add AI Image for slide if available
-        const imgUrl = slideData.imageUrl || slideData.image || '';
+        const imgUrl = (slideData.imageUrl || slideData.image || '') as string;
         
         let textX: string | number = '10%';
         let textW: string | number = '80%';
@@ -482,10 +564,13 @@ export default function OutputRenderer({ data, onRefineSection }: {
 
         if (includeImages && imgUrl) {
           try {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             slide.addImage({ path: imgUrl, x: imgX as any, y: imgY as any, w: imgW as any, h: imgH as any, sizing: { type: 'cover', w: imgW as any, h: imgH as any } });
           } catch(e) {
             console.warn("Could not add image", e);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             slide.addShape(pptx.ShapeType.rect, { x: imgX as any, y: imgY as any, w: imgW as any, h: imgH as any, fill: { color: 'E2E8F0' } });
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             slide.addText('Image Placeholder', { x: imgX as any, y: imgY as any, w: imgW as any, h: imgH as any, color: '64748B', align: 'center', valign: 'middle' });
           }
         }
@@ -493,6 +578,7 @@ export default function OutputRenderer({ data, onRefineSection }: {
         // Title
         if (slideData.slideTitle) {
           slide.addText(stripHtml(slideData.slideTitle), {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             x: textX as any, y: titleY as any, w: textW as any, h: '15%', 
             fontSize: titleFontSize, bold: true, color: titleColor, align: 'left', fontFace: 'Segoe UI',
             valign: 'middle', breakLine: true
@@ -502,6 +588,7 @@ export default function OutputRenderer({ data, onRefineSection }: {
         // Bullet points
         if (slideData.bulletPoints && Array.isArray(slideData.bulletPoints)) {
           slide.addText(slideData.bulletPoints.map(stripHtml).join('\n'), {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             x: textX as any, y: bodyY as any, w: textW as any, h: '60%',
             fontSize: 16, color: textColor, bullet: { code: '2022' }, align: 'left', valign: 'top', fontFace: 'Segoe UI',
             breakLine: true, lineSpacing: 24
@@ -558,6 +645,47 @@ export default function OutputRenderer({ data, onRefineSection }: {
     contentRef.current?.focus();
   };
 
+  // ---- Generate AI Visual Diagram via Modal ----
+  const handleGenerateCustomVisual = async () => {
+    if (!aiImagePrompt.trim()) return;
+    setIsGeneratingAiImage(true);
+    try {
+      const res = await fetch('/api/generate-slide-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: aiImagePrompt.trim(),
+          artStyle: aiImageStyle
+        })
+      });
+
+      if (res.ok) {
+        const result = await res.json();
+        if (result.imageUrl) {
+          const imgHtml = `
+            <div style="margin:24px 0;text-align:center;background:#f8fafc;padding:20px;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,0.04);page-break-inside:avoid;">
+              <div style="display:inline-block;padding:4px 12px;background:#e0e7ff;color:#4338ca;border-radius:9999px;font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:10px;">✨ Educational Visual & Diagram</div>
+              <h4 style="font-size:16px;font-weight:700;color:#0f172a;margin:0 0 12px 0;">${aiImagePrompt.trim()}</h4>
+              <img src="${result.imageUrl}" alt="${aiImagePrompt.trim()}" style="max-width:100%;max-height:480px;border-radius:10px;margin:0 auto 12px auto;display:block;box-shadow:0 6px 20px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+              <p style="font-size:13.5px;color:#475569;margin:0;line-height:1.6;font-style:italic;">Visual diagram generated with Gemini 3.1</p>
+            </div>
+          `;
+          document.execCommand("insertHTML", false, imgHtml);
+          contentRef.current?.focus();
+          setIsAiImageModalOpen(false);
+          setAiImagePrompt("");
+        }
+      } else {
+        alert("Failed to generate image. Please try a different prompt.");
+      }
+    } catch (err) {
+      console.error("AI image generation error:", err);
+      alert("Error generating image.");
+    } finally {
+      setIsGeneratingAiImage(false);
+    }
+  };
+
   return (
     <div className="h-full flex flex-col">
 
@@ -566,7 +694,22 @@ export default function OutputRenderer({ data, onRefineSection }: {
         <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300 truncate max-w-75">
           {typeof localData.title === 'string' ? localData.title : "Generated Document"}
         </h3>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5 items-center">
+          {/* AI Diagram Generator Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setAiImagePrompt(typeof localData.title === 'string' ? `Educational infographic diagram of ${localData.title} with clear labeled steps on a clean background` : '');
+              setIsAiImageModalOpen(true);
+            }}
+            className="text-xs h-8 text-indigo-600 border-indigo-200 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-400 font-semibold"
+            title="Generate custom visual diagram with Gemini 3.1"
+          >
+            <Sparkles className="w-3.5 h-3.5 mr-1.5 text-indigo-600" />
+            AI Diagram / Visual
+          </Button>
+
           <Button
             variant={isStudentMode ? "default" : "outline"}
             size="sm"
@@ -724,11 +867,20 @@ export default function OutputRenderer({ data, onRefineSection }: {
             <Plus className="w-3.5 h-3.5" /> Add Block
           </button>
           {showAddBlockMenu === "toolbar" && (
-            <div className="fixed mt-1 w-52 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl py-1" style={{ zIndex: 9999 }}>
+            <div className="fixed mt-1 w-56 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl py-1" style={{ zIndex: 9999 }}>
+              <button type="button" onClick={() => {
+                setAiImagePrompt(typeof localData.title === 'string' ? `Educational visual diagram of ${localData.title}` : '');
+                setIsAiImageModalOpen(true);
+                setShowAddBlockMenu(null);
+              }}
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950 font-medium">
+                <Sparkles className="w-4 h-4 text-indigo-600" />
+                <div className="text-left"><div className="font-semibold">AI Visual Diagram</div><div className="text-xs text-indigo-400">Generate with Gemini 3.1</div></div>
+              </button>
               <button type="button" onClick={() => { handleInsertImage(); setShowAddBlockMenu(null); }}
                 className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
                 <ImagePlus className="w-4 h-4 text-indigo-500" />
-                <div className="text-left"><div className="font-medium">Image</div><div className="text-xs text-slate-400">Upload or embed an image</div></div>
+                <div className="text-left"><div className="font-medium">Upload Image</div><div className="text-xs text-slate-400">Embed local picture</div></div>
               </button>
               <button type="button" onClick={() => { handleInsertTable(); setShowAddBlockMenu(null); }}
                 className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
@@ -758,145 +910,109 @@ export default function OutputRenderer({ data, onRefineSection }: {
         style={{ fontFamily: "'Segoe UI', Calibri, Arial, sans-serif", fontSize: "11pt", lineHeight: "1.7" }}
       >
         {slidesArray ? (
-          <div className="max-w-5xl mx-auto" contentEditable={false}>
-            {/* Theme controls */}
-            <div className="flex flex-wrap gap-4 mb-8 bg-white dark:bg-slate-800 p-4 rounded-lg shadow-sm items-center border border-slate-200 dark:border-slate-700">
-               <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Live Slide Editor</span>
-               <div className="w-px h-5 bg-slate-300 dark:bg-slate-600" />
-               <label className="text-xs font-medium text-slate-600 dark:text-slate-400 flex items-center gap-2">Bg: <input type="color" className="w-6 h-6 p-0 border-0 rounded cursor-pointer" value={activeTheme.bgColor} onChange={e => setCustomColors(prev => ({...prev, bg: e.target.value}))}/></label>
-               <label className="text-xs font-medium text-slate-600 dark:text-slate-400 flex items-center gap-2">Title: <input type="color" className="w-6 h-6 p-0 border-0 rounded cursor-pointer" value={activeTheme.titleColor} onChange={e => setCustomColors(prev => ({...prev, title: e.target.value}))}/></label>
-               <label className="text-xs font-medium text-slate-600 dark:text-slate-400 flex items-center gap-2">Text: <input type="color" className="w-6 h-6 p-0 border-0 rounded cursor-pointer" value={activeTheme.textColor} onChange={e => setCustomColors(prev => ({...prev, text: e.target.value}))}/></label>
-               <Button variant="ghost" size="sm" className="h-7 text-xs ml-auto" onClick={() => setCustomColors({bg: '', title: '', text: ''})}>Reset Colors</Button>
-            </div>
-
-            <div className="space-y-10">
-              {slidesArray.map((slide: SlideItem, idx: number) => {
-                const imgUrl = slide.imageUrl || slide.image || '';
-
+          <div className="max-w-4xl mx-auto space-y-6">
+            <div className="grid grid-cols-1 gap-6">
+              {slidesArray.map((slide: SlideItem, index: number) => {
                 const handleUpdateSlide = (field: string, val: unknown) => {
-                  const newSlides = [...slidesArray];
-                  newSlides[idx] = { ...newSlides[idx], [field]: val };
-                  
+                  const updatedSlides = [...slidesArray];
+                  updatedSlides[index] = { ...updatedSlides[index], [field]: val };
                   const updatedData: Record<string, unknown> = { ...localData };
-                  if (localData.slides) updatedData.slides = newSlides;
-                  else if (localData.Slides) updatedData.Slides = newSlides;
-                  else if (localData.presentationSlides) updatedData.presentationSlides = newSlides;
+                  if (localData.slides) updatedData.slides = updatedSlides;
+                  else if (localData.Slides) updatedData.Slides = updatedSlides;
+                  else if (localData.presentationSlides) updatedData.presentationSlides = updatedSlides;
                   else {
                     const arrayKey = Object.keys(localData).find(k => Array.isArray(localData[k]) && (localData[k] as unknown[]).length > 0 && typeof (localData[k] as unknown[])[0] === 'object');
-                    if (arrayKey) updatedData[arrayKey] = newSlides;
+                    if (arrayKey) updatedData[arrayKey] = updatedSlides;
                   }
-                  
+                  setLocalData(updatedData);
+                };
+
+                const handleDeleteSlide = () => {
+                  const updatedSlides = slidesArray.filter((_, i) => i !== index);
+                  const updatedData: Record<string, unknown> = { ...localData };
+                  if (localData.slides) updatedData.slides = updatedSlides;
+                  else if (localData.Slides) updatedData.Slides = updatedSlides;
+                  else if (localData.presentationSlides) updatedData.presentationSlides = updatedSlides;
+                  else {
+                    const arrayKey = Object.keys(localData).find(k => Array.isArray(localData[k]) && (localData[k] as unknown[]).length > 0 && typeof (localData[k] as unknown[])[0] === 'object');
+                    if (arrayKey) updatedData[arrayKey] = updatedSlides;
+                  }
                   setLocalData(updatedData);
                 };
 
                 return (
-                  <div key={idx} className="relative group">
-                    <div className="absolute -left-10 top-0 text-slate-400 font-bold text-xl">{idx + 1}</div>
-                    
-                    {/* Presentation Slide View */}
-                    <div className="aspect-video w-full relative rounded-xl overflow-hidden shadow-xl border border-slate-300 dark:border-slate-700 transition-all" style={{ backgroundColor: activeTheme.bgColor }}>
-                      
-                      {/* Shapes */}
-                      {pptxTemplate === 'professional' && <div className="absolute left-0 top-0 bottom-0 w-[5%] bg-[#1877F2]" />}
-                      {pptxTemplate === 'colorful' && (
-                          <>
-                            <div className="absolute left-[-10%] top-[-20%] w-[40%] h-[60%] rounded-full bg-[#FBCFE8] opacity-50" />
-                            <div className="absolute left-[80%] top-[70%] w-[30%] h-[50%] rounded-full bg-[#F9A8D4] opacity-50" />
-                          </>
-                      )}
-                      {pptxTemplate === 'kids' && <div className="absolute left-0 bottom-0 w-full h-[15%] bg-[#FCD34D]" />}
-                      {pptxTemplate === 'dark' && <div className="absolute left-[5%] bottom-[5%] w-[90%] h-[2%] bg-[#38BDF8]" />}
-                      {pptxTemplate === 'creative' && <div className="absolute left-0 top-0 bottom-0 w-[50%] bg-[#E0E7FF]" />}
-                      {pptxTemplate === 'modern-business' && (
-                        <>
-                          <div className="absolute left-0 top-0 bottom-0 w-[25%] bg-[#0F766E]" />
-                          <div className="absolute left-[25%] bottom-0 w-[75%] h-[20%] bg-[#14B8A6]" />
-                        </>
-                      )}
-                      {pptxTemplate === 'medical' && (
-                        <>
-                          <div className="absolute left-0 top-[10%] w-full h-[15%] bg-[#0284C7]" />
-                          <div className="absolute left-0 bottom-0 w-full h-[15%] bg-[#38BDF8]" />
-                        </>
-                      )}
-                      {pptxTemplate === 'corporate' && (
-                        <>
-                          <div className="absolute left-[5%] top-[5%] w-[90%] h-[90%] bg-[#262626]" />
-                          <div className="absolute left-0 bottom-0 w-full h-[5%] bg-[#EF4444]" />
-                        </>
-                      )}
-                      {pptxTemplate === 'creative-agency' && (
-                        <>
-                          <div className="absolute left-[-10%] top-[-10%] w-[40%] h-[60%] rounded-full bg-[#F0ABFC] opacity-70" />
-                          <div className="absolute right-0 top-0 w-[15%] h-full bg-[#D946EF]" />
-                        </>
-                      )}
+                  <div key={index} className="bg-white dark:bg-slate-800 rounded-xl shadow-md border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col md:flex-row">
+                    {/* Visual Slide Representation */}
+                    <div className="w-full md:w-1/2 aspect-video bg-slate-900 border-r border-slate-200 dark:border-slate-700 relative p-6 flex flex-col justify-between" style={{
+                      backgroundColor: customColors.bg || (pptxTemplate === 'dark' ? '#0F172A' : (pptxTemplate === 'colorful' ? '#F8FAFC' : (pptxTemplate === 'kids' ? '#FEF3C7' : '#FFFFFF'))),
+                      color: customColors.text || (pptxTemplate === 'dark' ? '#94A3B8' : (pptxTemplate === 'kids' ? '#78350F' : '#475569'))
+                    }}>
+                      <div className="flex justify-between items-start gap-4">
+                        <input 
+                          type="text" 
+                          value={slide.slideTitle || ''} 
+                          onChange={(e) => handleUpdateSlide('slideTitle', e.target.value)}
+                          placeholder="Slide Title"
+                          className="w-full bg-transparent text-lg font-bold border-none outline-none focus:ring-1 ring-indigo-500 rounded p-1"
+                          style={{ color: customColors.title || (pptxTemplate === 'colorful' ? '#4F46E5' : (pptxTemplate === 'kids' ? '#D97706' : (pptxTemplate === 'dark' ? '#38BDF8' : '#1E293B'))) }}
+                        />
+                        <span className="text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0 font-medium">#{index + 1}</span>
+                      </div>
 
-                      {/* Image */}
-                      {includeImages && imgUrl ? (
-                        pptxTemplate === 'creative' ? (
-                            <img src={imgUrl} className="absolute right-0 top-0 w-[50%] h-full object-cover" alt="Slide Art" />
-                        ) : pptxTemplate === 'modern-business' ? (
-                            <img src={imgUrl} className="absolute right-[5%] top-[10%] w-[35%] h-[65%] object-cover shadow-lg" alt="Slide Art" />
-                        ) : pptxTemplate === 'creative-agency' ? (
-                            <img src={imgUrl} className="absolute right-[20%] top-[20%] w-[35%] h-[60%] object-cover rounded-xl shadow-xl" alt="Slide Art" />
-                        ) : (pptxTemplate === 'professional' || pptxTemplate === 'dark' || pptxTemplate === 'corporate') ? (
-                            <img src={imgUrl} className="absolute right-[5%] top-[20%] w-[35%] h-[60%] object-cover rounded-2xl shadow-lg" alt="Slide Art" />
-                        ) : (
-                            <img src={imgUrl} className="absolute right-[5%] top-[20%] w-[30%] h-[40%] object-cover shadow-md" alt="Slide Art" />
-                        )
-                      ) : (
-                        <div className={`absolute border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 flex items-center justify-center ${
-                             pptxTemplate === 'creative' ? 'right-0 top-0 w-[50%] h-full' :
-                             pptxTemplate === 'modern-business' ? 'right-[5%] top-[10%] w-[35%] h-[65%] shadow-lg' :
-                             pptxTemplate === 'creative-agency' ? 'right-[20%] top-[20%] w-[35%] h-[60%] rounded-xl shadow-xl' :
-                             (pptxTemplate === 'professional' || pptxTemplate === 'dark' || pptxTemplate === 'corporate') ? 'right-[5%] top-[20%] w-[35%] h-[60%] rounded-2xl shadow-lg' :
-                             'right-[5%] top-[20%] w-[30%] h-[40%] shadow-md'
-                         }`}>
-                           <span className="text-slate-400 font-medium text-sm">Image Placeholder</span>
-                         </div>
-                      )}
+                      <div className="my-auto space-y-2 overflow-y-auto max-h-36 pr-1">
+                        {slide.bulletPoints?.map((bp: string, bpIdx: number) => (
+                          <div key={bpIdx} className="flex items-start gap-2 group">
+                            <span className="text-indigo-500 font-bold leading-none select-none">•</span>
+                            <textarea
+                              rows={1}
+                              value={bp}
+                              onChange={(e) => {
+                                const newBullets = [...(slide.bulletPoints || [])];
+                                newBullets[bpIdx] = e.target.value;
+                                handleUpdateSlide('bulletPoints', newBullets);
+                              }}
+                              className="w-full bg-transparent resize-none border-none outline-none focus:ring-1 ring-indigo-500 rounded p-0.5 text-xs text-inherit"
+                            />
+                            <button 
+                              onClick={() => {
+                                const newBullets = (slide.bulletPoints || []).filter((_, i) => i !== bpIdx);
+                                handleUpdateSlide('bulletPoints', newBullets);
+                              }}
+                              className="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-700 p-0.5"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          onClick={() => {
+                            const newBullets = [...(slide.bulletPoints || []), "New bullet point"];
+                            handleUpdateSlide('bulletPoints', newBullets);
+                          }}
+                          className="text-[10px] text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 font-medium flex items-center gap-1 mt-1"
+                        >
+                          <Plus className="w-3 h-3" /> Add bullet
+                        </button>
+                      </div>
 
-                      {/* Text Overlays */}
-                      <div className="absolute inset-0 p-8 md:p-12 flex flex-col z-10" 
-                           style={{ 
-                             left: (pptxTemplate === 'professional' || pptxTemplate === 'corporate') ? '5%' : pptxTemplate === 'modern-business' ? '25%' : '0', 
-                             top: pptxTemplate === 'medical' ? '20%' : '0',
-                             width: pptxTemplate === 'creative' ? '50%' : pptxTemplate === 'modern-business' ? '40%' : pptxTemplate === 'creative-agency' ? '65%' : '60%' 
-                           }}>
-                          <input 
-                            value={slide.slideTitle || ''} 
-                            onChange={(e) => handleUpdateSlide('slideTitle', e.target.value)}
-                            style={{ color: activeTheme.titleColor }}
-                            className="bg-transparent text-3xl md:text-4xl font-bold border-none outline-none focus:ring-2 ring-indigo-500/50 rounded px-2 -ml-2"
-                            placeholder="Slide Title..."
-                          />
-                          <textarea 
-                            value={slide.bulletPoints ? slide.bulletPoints.join('\n') : ''}
-                            onChange={(e) => handleUpdateSlide('bulletPoints', e.target.value.split('\n'))}
-                            style={{ color: activeTheme.textColor }}
-                            className="bg-transparent text-lg md:text-xl flex-1 mt-6 resize-none border-none outline-none focus:ring-2 ring-indigo-500/50 rounded px-2 -ml-2 leading-relaxed whitespace-pre-wrap"
-                            placeholder="• Bullet point 1&#10;• Bullet point 2"
-                          />
+                      <div className="flex justify-between items-center text-[10px] opacity-70 border-t border-slate-200 dark:border-slate-700/50 pt-2 mt-2">
+                        <span>LessonForge Slides</span>
+                        <span>{typeof localData?.title === 'string' ? localData.title : 'Presentation'}</span>
                       </div>
                     </div>
 
-                    {/* Speaker Notes */}
-                    <div className="mt-3 bg-white dark:bg-slate-800 p-4 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm relative">
-                      <div className="font-bold mb-2 text-xs uppercase tracking-wider text-slate-500 flex justify-between">
-                        Speaker Notes
-                        <button onClick={() => {
-                          const newSlides = slidesArray.filter((_: unknown, i: number) => i !== idx);
-                          const updatedData: Record<string, unknown> = { ...localData };
-                          if (localData.slides) updatedData.slides = newSlides;
-                          else if (localData.Slides) updatedData.Slides = newSlides;
-                          else if (localData.presentationSlides) updatedData.presentationSlides = newSlides;
-                          else {
-                            const arrayKey = Object.keys(localData).find(k => Array.isArray(localData[k]) && (localData[k] as unknown[]).length > 0 && typeof (localData[k] as unknown[])[0] === 'object');
-                            if (arrayKey) updatedData[arrayKey] = newSlides;
-                          }
-                          setLocalData(updatedData);
-                        }} className="text-red-500 hover:text-red-700 flex items-center gap-1"><Trash2 className="w-3 h-3"/> Delete Slide</button>
+                    {/* Editor Panel & Speaker Notes */}
+                    <div className="w-full md:w-1/2 p-4 flex flex-col justify-between bg-white dark:bg-slate-800">
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Speaker Notes & Meta</span>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={handleDeleteSlide}
+                          className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 h-7 text-xs px-2"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete Slide
+                        </Button>
                       </div>
                       <textarea 
                         value={slide.speakerNotes || ''}
@@ -933,6 +1049,96 @@ export default function OutputRenderer({ data, onRefineSection }: {
           null /* Content is injected via ref in useEffect — see buildDocumentHTML */
         )}
       </div>
+
+      {/* ═══ AI Diagram / Visual Generator Modal ═══ */}
+      {isAiImageModalOpen && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-9999 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between mb-4 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950 flex items-center justify-center text-indigo-600">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-800 dark:text-slate-200 text-base">Generate AI Educational Diagram</h3>
+                  <p className="text-xs text-slate-500">Powered by Gemini 3.1 Flash Image Engine</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => !isGeneratingAiImage && setIsAiImageModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  Visual Diagram / Illustration Prompt:
+                </label>
+                <textarea
+                  value={aiImagePrompt}
+                  onChange={(e) => setAiImagePrompt(e.target.value)}
+                  placeholder="e.g. Detailed cross-section diagram of the Water Cycle with evaporation, condensation, precipitation, and groundwater labels on clean white background..."
+                  rows={4}
+                  className="w-full text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-200"
+                  disabled={isGeneratingAiImage}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  Visual Style:
+                </label>
+                <select
+                  value={aiImageStyle}
+                  onChange={(e) => setAiImageStyle(e.target.value)}
+                  className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-200"
+                  disabled={isGeneratingAiImage}
+                >
+                  <option value="clear educational textbook illustration and labeled infographic">Textbook Scientific Infographic (Clean White Background)</option>
+                  <option value="classroom anchor chart with clear educational diagrams">Classroom Anchor Chart & Concept Map</option>
+                  <option value="realistic 3D educational model on neutral background">Realistic 3D Educational Concept Model</option>
+                  <option value="friendly colorful illustrated cartoon style for elementary students">Elementary Friendly Illustrated Diagram</option>
+                  <option value="minimalist clean technical engineering diagram">Minimalist Technical Blueprint Diagram</option>
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setIsAiImageModalOpen(false)}
+                  disabled={isGeneratingAiImage}
+                  className="text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  size="sm" 
+                  onClick={handleGenerateCustomVisual}
+                  disabled={isGeneratingAiImage || !aiImagePrompt.trim()}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5"
+                >
+                  {isGeneratingAiImage ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Rendering HD Visual with Gemini...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      Generate & Insert Diagram
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
@@ -940,24 +1146,17 @@ export default function OutputRenderer({ data, onRefineSection }: {
 // ═══════════════════════════════════════════════════
 // SectionBlock — wraps each section with hover controls
 // ═══════════════════════════════════════════════════
-export function SectionBlock({ sectionKey, className, children, onInsertImage, onInsertTable, onInsertDivider, onRefineSection }: {
+export function SectionBlock({ sectionKey, className, children, onRefineSection }: {
   sectionKey: string;
   className?: string;
   children: React.ReactNode;
-  onInsertImage: () => void;
-  onInsertTable: () => void;
-  onInsertDivider: () => void;
+  onInsertImage?: () => void;
+  onInsertTable?: () => void;
+  onInsertDivider?: () => void;
   onRefineSection?: (prompt: string) => void;
 }) {
   const [hovered, setHovered] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
-
-  const handleDelete = () => {
-    if (sectionRef.current) {
-      sectionRef.current.remove();
-    }
-  };
 
   const handleMoveUp = () => {
     if (sectionRef.current && sectionRef.current.previousElementSibling) {
@@ -971,19 +1170,6 @@ export function SectionBlock({ sectionKey, className, children, onInsertImage, o
     }
   };
 
-  const insertAtEnd = (callback: () => void) => {
-    if (sectionRef.current) {
-      const range = document.createRange();
-      const sel = window.getSelection();
-      range.selectNodeContents(sectionRef.current);
-      range.collapse(false);
-      sel?.removeAllRanges();
-      sel?.addRange(range);
-    }
-    callback();
-    setMenuOpen(false);
-  };
-
   return (
     <div
       ref={sectionRef}
@@ -991,7 +1177,7 @@ export function SectionBlock({ sectionKey, className, children, onInsertImage, o
       className={className}
       style={{ marginBottom: "4px", position: "relative" }}
       onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { setHovered(false); setMenuOpen(false); }}
+      onMouseLeave={() => setHovered(false)}
     >
       {children}
 
@@ -999,7 +1185,7 @@ export function SectionBlock({ sectionKey, className, children, onInsertImage, o
       <div
         data-no-export="true"
         contentEditable={false}
-        className={`transition-opacity duration-150 ${hovered || menuOpen ? "opacity-100" : "opacity-0"}`}
+        className={`transition-opacity duration-150 ${hovered ? "opacity-100" : "opacity-0"}`}
         style={{ position: "relative", height: "32px", display: "flex", alignItems: "center", justifyContent: "center", margin: "4px 0", userSelect: "none" }}
       >
         {/* Faint line */}
@@ -1052,55 +1238,7 @@ export function SectionBlock({ sectionKey, className, children, onInsertImage, o
           >
             <ChevronDown className="w-3.5 h-3.5" />
           </button>
-
-          {/* + button */}
-          <button
-            type="button"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenuOpen(!menuOpen); }}
-            title="Add Block"
-            className="w-6 h-6 flex items-center justify-center rounded border border-slate-300 bg-white text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-300 transition-all text-sm shadow-sm"
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
-          {/* Delete button */}
-          <button
-            type="button"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDelete(); }}
-            title="Delete Section"
-            className="w-6 h-6 flex items-center justify-center rounded border border-slate-300 bg-white text-slate-400 hover:bg-red-50 hover:text-red-500 hover:border-red-300 transition-all text-sm shadow-sm"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
         </div>
-
-        {/* Dropdown menu */}
-        {menuOpen && (
-          <div
-            className="absolute left-1/2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-2xl py-1.5 w-56"
-            style={{ zIndex: 9999, top: "32px", transform: "translateX(-50%)" }}
-          >
-            <p className="px-4 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Media</p>
-            <button type="button" onClick={() => insertAtEnd(onInsertImage)}
-              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
-              <ImagePlus className="w-4 h-4 text-indigo-500" />
-              <div className="text-left"><div className="font-medium">Image</div><div className="text-[11px] text-slate-400">Upload or embed an image</div></div>
-            </button>
-            <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
-            <p className="px-4 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Technical</p>
-            <button type="button" onClick={() => insertAtEnd(onInsertTable)}
-              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
-              <Table className="w-4 h-4 text-indigo-500" />
-              <div className="text-left"><div className="font-medium">Table</div><div className="text-[11px] text-slate-400">Table with editable cells</div></div>
-            </button>
-            <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
-            <p className="px-4 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Basic Blocks</p>
-            <button type="button" onClick={() => insertAtEnd(onInsertDivider)}
-              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
-              <Minus className="w-4 h-4 text-indigo-500" />
-              <div className="text-left"><div className="font-medium">Divider</div><div className="text-[11px] text-slate-400">Horizontal separator line</div></div>
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

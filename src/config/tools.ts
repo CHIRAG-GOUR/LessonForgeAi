@@ -63,6 +63,10 @@ export const toolsConfig: ToolConfig[] = [
     - Middle School (6-8): Use clear definitions, guided activities, and moderate depth.
     - High School (9-12): Use academic rigor, critical thinking, and formal standards.
 
+    CRITICAL VISUAL COMPONENT DIRECTIVE (MANDATORY):
+    - You MUST always generate 1 to 2 educational visual aids or diagrams in "visualAidsAndDiagrams".
+    - For each visual, provide a clear "diagramTitle", an instructional "explanation", and a vivid, highly descriptive "imagePrompt" (e.g. "Detailed textbook infographic of the Water Cycle showing labeled stages of evaporation, condensation, precipitation, surface runoff, and transpiration on a clean white background").
+
     Ensure the lesson is rigorously aligned with the requested standards, highly differentiated for diverse learners, and deeply engaging. 
     Crucially: You must proactively build ALL associated worksheets, handouts, extension activities, and resources in extreme detail upfront. Provide specific instructions, example questions, and full answer keys.
     Do not use generic fluff. Every activity must be highly specific to the topic, actionable, and include time estimates.
@@ -78,6 +82,20 @@ export const toolsConfig: ToolConfig[] = [
         essentialQuestions: { type: Type.ARRAY, items: { type: Type.STRING }, description: '2-3 broad, open-ended questions that drive the lesson' },
         standardsAddressed: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'List of specific educational standards addressed in this lesson' },
         learningObjectives: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Clear, measurable, and rigorous learning outcomes (e.g., SWBAT...)' },
+        visualAidsAndDiagrams: {
+          type: Type.ARRAY,
+          description: '1 to 2 educational visual aids, anchor charts, or scientific diagrams illustrating key concepts for students.',
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              diagramTitle: { type: Type.STRING, description: 'Title of the visual diagram or anchor chart' },
+              explanation: { type: Type.STRING, description: 'Educational explanation of how to use this visual during the lesson' },
+              imagePrompt: { type: Type.STRING, description: 'A highly descriptive prompt to generate a stunning, educational, textbook-quality visual diagram or illustration' },
+              imageUrl: { type: Type.STRING, description: 'URL of the generated diagram image' }
+            },
+            required: ['diagramTitle', 'explanation', 'imagePrompt']
+          }
+        },
         keyVocabulary: {
           type: Type.ARRAY,
           items: {
@@ -154,7 +172,7 @@ export const toolsConfig: ToolConfig[] = [
           }
         }
       },
-      required: ['title', 'lessonOverview', 'essentialQuestions', 'learningObjectives', 'instructionalSequence', 'differentiationStrategies', 'assessmentMethods', 'studentHandoutsAndWorksheets']
+      required: ['title', 'lessonOverview', 'essentialQuestions', 'learningObjectives', 'visualAidsAndDiagrams', 'instructionalSequence', 'differentiationStrategies', 'assessmentMethods', 'studentHandoutsAndWorksheets']
     } as Schema
   },
   {
