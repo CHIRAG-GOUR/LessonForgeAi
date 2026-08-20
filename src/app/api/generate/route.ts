@@ -135,10 +135,10 @@ export async function POST(req: NextRequest) {
     - Never stop midway or leave sections ungenerated.
 
     STRICT CONCISENESS & ANTI-LOOPING GUARDRAIL (CRITICAL):
-    - NEVER repeat phrases, loop repetitive sentence structures, or generate endless conversational/pop-culture filler text (e.g., NEVER repeat "The teacher will also..." or list endless random shows/items).
-    - Every section MUST be concise, focused, academically rigorous, and directly relevant to the curriculum topic.
-    - Limit long prose fields (like Independent Practice or Direct Instruction) to 2 to 4 well-structured, high-density paragraphs max. Do NOT write runaway endless essays.
-    - Immediately close the JSON schema structure upon finishing the requested sections.
+    - NEVER repeat phrases, loop repetitive sentence patterns, or generate endless stream-of-consciousness philosophical filler (e.g., NEVER repeat "The teacher will also..." or generate runaway chains of analogies).
+    - Every section MUST be concise, structured, academically rigorous, and directly relevant to the curriculum topic.
+    - Limit instructional phase fields (like Independent Practice, Guided Practice, Direct Instruction) to 2 to 3 focused, high-density pedagogical paragraphs.
+    - Once the required activity and assessment details are stated, immediately close the string field and proceed directly to the next JSON property without padding.
 
     ACCURACY & FORMATTING:
     - If any images, PDFs, or links are attached or provided, thoroughly analyze them and align their insights with the user prompt.
@@ -196,7 +196,7 @@ export async function POST(req: NextRequest) {
               systemInstruction: globalPersona + tool.systemPrompt,
               responseMimeType: 'application/json',
               responseSchema: tool.outputSchema,
-              temperature: 0.2,
+              temperature: 0.6,
               topP: 0.95,
               maxOutputTokens: 65536,
             }
