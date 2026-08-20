@@ -8,7 +8,7 @@ import "driver.js/dist/driver.css";
 import { useAuth } from '@/lib/firebase/AuthContext';
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, userData } = useAuth();
   const firstName = user?.displayName ? user.displayName.split(' ')[0] : 'Educator';
 
   useEffect(() => {
@@ -98,6 +98,17 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         {toolsConfig.map((tool, index) => {
+          const isSuperAdmin = userData?.role === 'superadmin';
+          let isAllowed = isSuperAdmin || (userData?.allowedTools && userData.allowedTools.includes(tool.id));
+          
+          // Lock Presentation Pro exclusively for superadmins / authorized accounts
+          if (tool.id === 'presentation-pro') {
+            const allowedEmails = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
+            isAllowed = (user?.email && allowedEmails.includes(user.email.toLowerCase())) || userData?.role === 'superadmin';
+          }
+          
+          if (!isAllowed) return null;
+
           // Professional, monochrome/indigo theme
           const theme = { 
             border: 'border-slate-200 dark:border-slate-700/50', 
