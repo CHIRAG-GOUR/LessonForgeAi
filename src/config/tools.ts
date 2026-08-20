@@ -943,14 +943,32 @@ export const toolsConfig: ToolConfig[] = [
     systemPrompt: `You are an expert curriculum designer specializing in Project Based Learning (PBL).
     Design a comprehensive, rigorous PBL unit based on the user's requested topic, grade level, and additional criteria.
     You must structure the output with the specific sections required for high-quality PBL. Ensure the language is professional, actionable, and detailed.
+
+    CRITICAL TITLE & VISUAL ASSET DIRECTIVE:
+    - The "title" field MUST be a clean, plain text title ONLY (e.g., "The Amusement Park Challenge: Engineering with Forces"). NEVER embed markdown image tags or URLs inside "title".
+    - You MUST generate 1 to 3 rich visual aids, blueprint diagrams, or project models in "visualAidsAndDiagrams". For each visual, provide a clear "diagramTitle", an instructional "explanation", and a vivid, highly descriptive "imagePrompt" (e.g. "Detailed blueprint infographic of a roller coaster design illustrating kinetic and potential energy conversions, acceleration vectors, and safety loop geometry on a clean background").
     Output strictly in the required JSON schema.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
-        title: { type: Type.STRING, description: 'Creative title of the project' },
+        title: { type: Type.STRING, description: 'Creative and clean plain-text title of the project' },
         drivingQuestionOrChallenge: { type: Type.STRING },
         realWorldContext: { type: Type.STRING },
         inDepthInquiry: { type: Type.STRING },
+        visualAidsAndDiagrams: {
+          type: Type.ARRAY,
+          description: '1 to 3 visual diagrams, project models, or blueprint illustrations for students and teachers',
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              diagramTitle: { type: Type.STRING, description: 'Title of the visual diagram or illustration' },
+              explanation: { type: Type.STRING, description: 'Educational explanation of what this visual illustrates' },
+              imagePrompt: { type: Type.STRING, description: 'Detailed prompt for Gemini 3.1 to generate a high quality diagram or illustration' },
+              imageUrl: { type: Type.STRING }
+            },
+            required: ['diagramTitle', 'explanation', 'imagePrompt']
+          }
+        },
         studentVoiceAndChoice: { type: Type.STRING },
         reflection: { type: Type.STRING },
         critiqueAndRevision: { type: Type.STRING },
@@ -962,7 +980,7 @@ export const toolsConfig: ToolConfig[] = [
         alignedStandards: { type: Type.STRING }
       },
       required: [
-        'title', 'drivingQuestionOrChallenge', 'realWorldContext', 'inDepthInquiry',
+        'title', 'drivingQuestionOrChallenge', 'realWorldContext', 'inDepthInquiry', 'visualAidsAndDiagrams',
         'studentVoiceAndChoice', 'reflection', 'critiqueAndRevision', 'publicProduct',
         'collaboration', 'teacherFacilitation', 'interdisciplinaryConnection', 'assessment', 'alignedStandards'
       ]

@@ -17,6 +17,17 @@ const formatKey = (key: string): string => {
     .trim();
 };
 
+// Helper: clean title without any markdown tags or symbols
+export const extractCleanTitle = (raw: unknown): string => {
+  if (typeof raw !== "string") return "Generated Document";
+  return raw
+    .replace(/!\[.*?\](?:\(.*?\))?/g, "") // remove ![alt](url) or ![alt]
+    .replace(/\[Image of [^\]]*\]/gi, "")  // remove [Image of ...]
+    .replace(/\[.*?\](?:\(.*?\))?/g, "")   // remove all markdown links
+    .replace(/[#*`_~]/g, "")              // remove markdown symbols
+    .trim() || "Generated Document";
+};
+
 // ---- Convert markdown-like text to styled HTML ----
 const renderTextToHTML = (val: string): string => {
   return val
@@ -24,7 +35,45 @@ const renderTextToHTML = (val: string): string => {
     .replace(/^##\s+(.*?)$/gm, "<strong style='font-weight:bold;font-size:1.2em;color:#0f172a'>$1</strong>")
     .replace(/^#\s+(.*?)$/gm, "<strong style='font-weight:bold;font-size:1.4em;color:#0f172a'>$1</strong>")
     .replace(/^[-*]\s+(.*?)$/gm, "&bull; $1")
-    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, "<img src='$2' alt='$1' style='max-width:100%;height:auto;border-radius:8px;margin:12px auto;display:block;border:1px solid #e2e8f0;' />")
+    // Replace valid markdown images
+    .replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_match, alt, url) => {
+      if (url.includes("pollinations.ai")) {
+        return `
+          <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
+            <div style="font-size:22px;margin-bottom:6px;">🎨</div>
+            <h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 4px 0;">${alt || 'Educational Visual'}</h5>
+            <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Rendering High-Definition Visual with Gemini 3.1...</p>
+          </div>
+        `;
+      }
+      return `
+        <div style="margin:20px 0;text-align:center;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;box-shadow:0 4px 14px rgba(0,0,0,0.04);page-break-inside:avoid;">
+          <img src="${url}" alt="${alt}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+          ${alt ? `<p style="font-size:12.5px;color:#64748b;font-style:italic;margin:0;">${alt}</p>` : ''}
+        </div>
+      `;
+    })
+    // Replace empty or broken markdown images
+    .replace(/!\[([^\]]*)\](?:\(\s*\))?/g, (_match, alt) => {
+      if (!alt.trim()) return '';
+      return `
+        <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
+          <div style="font-size:22px;margin-bottom:6px;">🎨</div>
+          <h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 4px 0;">${alt}</h5>
+          <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Rendering High-Definition Visual with Gemini 3.1...</p>
+        </div>
+      `;
+    })
+    // Replace [Image of xyz] text
+    .replace(/\[Image of ([^\]]+)\]/gi, (_match, alt) => {
+      return `
+        <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
+          <div style="font-size:22px;margin-bottom:6px;">🎨</div>
+          <h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 4px 0;">${alt}</h5>
+          <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Rendering High-Definition Visual with Gemini 3.1...</p>
+        </div>
+      `;
+    })
     .replace(/\*\*(.*?)\*\*/g, "<strong style='font-weight:600;color:#0f172a'>$1</strong>")
     .replace(/\*(.*?)\*/g, "<em style='color:#334155'>$1</em>")
     .replace(/\n/g, "<br />");
@@ -99,8 +148,9 @@ const buildDocumentHTML = (docData: Record<string, unknown> | null | undefined):
   if (!docData) return "";
   let html = "";
   // Title
-  if (typeof docData.title === "string") {
-    html += `<h1 style="font-family:Georgia,'Times New Roman',serif;font-size:18pt;font-weight:bold;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:16px">${docData.title}</h1>`;
+  if (docData.title) {
+    const cleanTitle = extractCleanTitle(docData.title);
+    html += `<h1 style="font-family:Georgia,'Times New Roman',serif;font-size:18pt;font-weight:bold;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:16px">${cleanTitle}</h1>`;
   }
   // All other sections
   for (const [key, value] of Object.entries(docData)) {
@@ -239,22 +289,57 @@ export default function OutputRenderer({ data, onRefineSection }: {
       path: (string | number)[];
       prompt: string;
       title: string;
+      isStringReplacement?: boolean;
+      originalString?: string;
     }
 
     const findUngenerated = (node: unknown, currentPath: (string | number)[] = []): ImageTarget[] => {
-      if (!node || typeof node !== "object") return [];
+      if (!node) return [];
       const targets: ImageTarget[] = [];
+
+      if (typeof node === "string") {
+        // Detect markdown images with empty, missing, or pollination URLs
+        const mdImageRegex = /!\[([^\]]+)\](?:\(([^)]*)\))?/g;
+        let match;
+        while ((match = mdImageRegex.exec(node)) !== null) {
+          const alt = match[1];
+          const url = match[2] || "";
+          if (!url || url.includes("pollinations.ai")) {
+            targets.push({
+              path: currentPath,
+              prompt: alt,
+              title: alt,
+              isStringReplacement: true,
+              originalString: node
+            });
+          }
+        }
+        // Detect [Image of xyz] patterns
+        const imageOfRegex = /\[Image of ([^\]]+)\]/gi;
+        let imgOfMatch;
+        while ((imgOfMatch = imageOfRegex.exec(node)) !== null) {
+          const alt = imgOfMatch[1];
+          targets.push({
+            path: currentPath,
+            prompt: alt,
+            title: alt,
+            isStringReplacement: true,
+            originalString: node
+          });
+        }
+        return targets;
+      }
 
       if (Array.isArray(node)) {
         node.forEach((item, idx) => {
           targets.push(...findUngenerated(item, [...currentPath, idx]));
         });
-      } else {
+      } else if (typeof node === "object") {
         const obj = node as Record<string, unknown>;
         if (
           obj.imagePrompt &&
           typeof obj.imagePrompt === "string" &&
-          (!obj.imageUrl || obj.imageUrl === "" || obj.imageUrl === "failed") &&
+          (!obj.imageUrl || obj.imageUrl === "" || obj.imageUrl === "failed" || String(obj.imageUrl).includes("pollinations.ai")) &&
           !obj.isGenerating
         ) {
           targets.push({
@@ -275,9 +360,10 @@ export default function OutputRenderer({ data, onRefineSection }: {
     const updateNestedNode = (
       obj: Record<string, unknown> | unknown[],
       path: (string | number)[],
-      updates: Record<string, unknown>
+      updates: Record<string, unknown> | string
     ): Record<string, unknown> | unknown[] => {
       if (path.length === 0) {
+        if (typeof updates === "string") return updates as unknown as Record<string, unknown>;
         if (Array.isArray(obj)) return obj;
         return { ...obj, ...updates };
       }
@@ -286,7 +372,11 @@ export default function OutputRenderer({ data, onRefineSection }: {
         const newArr = [...obj];
         const idx = Number(head);
         if (tail.length === 0) {
-          newArr[idx] = { ...(newArr[idx] as Record<string, unknown>), ...updates };
+          if (typeof updates === "string") {
+            newArr[idx] = updates;
+          } else {
+            newArr[idx] = { ...(newArr[idx] as Record<string, unknown>), ...updates };
+          }
         } else {
           newArr[idx] = updateNestedNode(newArr[idx] as Record<string, unknown>, tail, updates);
         }
@@ -295,7 +385,11 @@ export default function OutputRenderer({ data, onRefineSection }: {
         const newObj = { ...obj };
         const key = String(head);
         if (tail.length === 0) {
-          newObj[key] = { ...(newObj[key] as Record<string, unknown>), ...updates };
+          if (typeof updates === "string") {
+            newObj[key] = updates;
+          } else {
+            newObj[key] = { ...(newObj[key] as Record<string, unknown>), ...updates };
+          }
         } else {
           newObj[key] = updateNestedNode((newObj[key] || {}) as Record<string, unknown>, tail, updates);
         }
@@ -307,11 +401,13 @@ export default function OutputRenderer({ data, onRefineSection }: {
     if (targets.length === 0) return;
 
     targets.forEach((target) => {
-      // Mark as generating
-      setLocalData((prev) => {
-        if (!prev) return prev;
-        return updateNestedNode(prev, target.path, { isGenerating: true }) as Record<string, unknown>;
-      });
+      if (!target.isStringReplacement) {
+        // Mark as generating
+        setLocalData((prev) => {
+          if (!prev) return prev;
+          return updateNestedNode(prev, target.path, { isGenerating: true }) as Record<string, unknown>;
+        });
+      }
 
       fetch("/api/generate-slide-image", {
         method: "POST",
@@ -326,19 +422,29 @@ export default function OutputRenderer({ data, onRefineSection }: {
           if (resData.imageUrl) {
             setLocalData((prev) => {
               if (!prev) return prev;
-              return updateNestedNode(prev, target.path, {
-                imageUrl: resData.imageUrl,
-                isGenerating: false,
-                isCached: resData.cached
-              }) as Record<string, unknown>;
+              if (target.isStringReplacement && target.originalString) {
+                const replacedStr = target.originalString
+                  .replace(new RegExp(`!\\[${escapeRegex(target.prompt)}\\](?:\\([^)]*\\))?`, 'g'), `![${target.prompt}](${resData.imageUrl})`)
+                  .replace(new RegExp(`\\[Image of ${escapeRegex(target.prompt)}\\]`, 'gi'), `![${target.prompt}](${resData.imageUrl})`);
+                return updateNestedNode(prev, target.path, replacedStr) as Record<string, unknown>;
+              } else {
+                return updateNestedNode(prev, target.path, {
+                  imageUrl: resData.imageUrl,
+                  isGenerating: false,
+                  isCached: resData.cached
+                }) as Record<string, unknown>;
+              }
             });
           } else {
             setLocalData((prev) => {
               if (!prev) return prev;
-              return updateNestedNode(prev, target.path, {
-                isGenerating: false,
-                imageUrl: "failed"
-              }) as Record<string, unknown>;
+              if (!target.isStringReplacement) {
+                return updateNestedNode(prev, target.path, {
+                  isGenerating: false,
+                  imageUrl: "failed"
+                }) as Record<string, unknown>;
+              }
+              return prev;
             });
           }
         })
@@ -346,14 +452,22 @@ export default function OutputRenderer({ data, onRefineSection }: {
           console.error("Failed to generate image for node:", target.path, err);
           setLocalData((prev) => {
             if (!prev) return prev;
-            return updateNestedNode(prev, target.path, {
-              isGenerating: false,
-              imageUrl: "failed"
-            }) as Record<string, unknown>;
+            if (!target.isStringReplacement) {
+              return updateNestedNode(prev, target.path, {
+                isGenerating: false,
+                imageUrl: "failed"
+              }) as Record<string, unknown>;
+            }
+            return prev;
           });
         });
     });
   }, [localData]);
+
+  // Helper function to escape regex characters
+  function escapeRegex(string: string) {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
 
   // ---- Inject HTML into contentEditable div when data changes (non-slides only) ----
   useEffect(() => {
@@ -444,11 +558,13 @@ export default function OutputRenderer({ data, onRefineSection }: {
       bodyHTML = tempDiv.innerHTML;
     }
 
+    const cleanTitle = extractCleanTitle(localData.title);
+
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${typeof localData.title === 'string' ? localData.title : "LessonForge Document"}</title>
+          <title>${cleanTitle}</title>
           <style>${EXPORT_STYLES}</style>
         </head>
         <body>
@@ -481,13 +597,15 @@ export default function OutputRenderer({ data, onRefineSection }: {
       bodyHTML = tempDiv.innerHTML;
     }
 
+    const cleanTitle = extractCleanTitle(localData.title);
+
     const docContent = `
       <html xmlns:o="urn:schemas-microsoft-com:office:office"
             xmlns:w="urn:schemas-microsoft-com:office:word"
             xmlns="http://www.w3.org/TR/REC-html40">
         <head>
           <meta charset="utf-8">
-          <title>${typeof localData.title === 'string' ? localData.title : "LessonForge Document"}</title>
+          <title>${cleanTitle}</title>
           <style>${EXPORT_STYLES}</style>
         </head>
         <body>
@@ -500,7 +618,7 @@ export default function OutputRenderer({ data, onRefineSection }: {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${(typeof localData.title === 'string' ? localData.title : "LessonForge Document").replace(/[^a-zA-Z0-9_-]/g, "_")}.doc`;
+    a.download = `${cleanTitle.replace(/[^a-zA-Z0-9_-]/g, "_")}.doc`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -511,11 +629,12 @@ export default function OutputRenderer({ data, onRefineSection }: {
   const handleExportTxt = () => {
     if (!contentRef.current) return;
     const text = contentRef.current.innerText;
+    const cleanTitle = extractCleanTitle(localData.title);
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${(typeof localData.title === 'string' ? localData.title : "LessonForge Document").replace(/[^a-zA-Z0-9_-]/g, "_")}.txt`;
+    a.download = `${cleanTitle.replace(/[^a-zA-Z0-9_-]/g, "_")}.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -541,8 +660,8 @@ export default function OutputRenderer({ data, onRefineSection }: {
       const pptx = new pptxgen();
       pptx.layout = "LAYOUT_16x9";
       
-      const docTitle = typeof localData.title === 'string' ? localData.title : "Presentation";
-      pptx.title = docTitle;
+      const cleanDocTitle = extractCleanTitle(localData.title);
+      pptx.title = cleanDocTitle;
       
       const stripHtml = (html: unknown) => {
         if (typeof html !== 'string') return '';
@@ -675,7 +794,7 @@ export default function OutputRenderer({ data, onRefineSection }: {
         }
       }
       
-      await pptx.writeFile({ fileName: docTitle + ".pptx" });
+      await pptx.writeFile({ fileName: cleanDocTitle + ".pptx" });
     } catch (err) {
       console.error(err);
       alert("Error generating PowerPoint file. Please try again.");
@@ -760,13 +879,15 @@ export default function OutputRenderer({ data, onRefineSection }: {
     }
   };
 
+  const cleanHeaderTitle = extractCleanTitle(localData.title);
+
   return (
     <div className="h-full flex flex-col">
 
       {/* ═══ Top bar: document title + export actions ═══ */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 gap-3 shrink-0">
-        <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300 truncate max-w-75">
-          {typeof localData.title === 'string' ? localData.title : "Generated Document"}
+        <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300 truncate max-w-75" title={cleanHeaderTitle}>
+          {cleanHeaderTitle}
         </h3>
         <div className="flex flex-wrap gap-1.5 items-center">
           {/* AI Diagram Generator Button */}
@@ -774,7 +895,7 @@ export default function OutputRenderer({ data, onRefineSection }: {
             variant="outline"
             size="sm"
             onClick={() => {
-              setAiImagePrompt(typeof localData.title === 'string' ? `Educational infographic diagram of ${localData.title} with clear labeled steps on a clean background` : '');
+              setAiImagePrompt(cleanHeaderTitle !== 'Generated Document' ? `Educational infographic diagram of ${cleanHeaderTitle} with clear labeled steps on a clean background` : '');
               setIsAiImageModalOpen(true);
             }}
             className="text-xs h-8 text-indigo-600 border-indigo-200 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-400 font-semibold"
@@ -943,7 +1064,7 @@ export default function OutputRenderer({ data, onRefineSection }: {
           {showAddBlockMenu === "toolbar" && (
             <div className="fixed mt-1 w-56 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl py-1" style={{ zIndex: 9999 }}>
               <button type="button" onClick={() => {
-                setAiImagePrompt(typeof localData.title === 'string' ? `Educational visual diagram of ${localData.title}` : '');
+                setAiImagePrompt(cleanHeaderTitle !== 'Generated Document' ? `Educational visual diagram of ${cleanHeaderTitle}` : '');
                 setIsAiImageModalOpen(true);
                 setShowAddBlockMenu(null);
               }}
@@ -1071,7 +1192,7 @@ export default function OutputRenderer({ data, onRefineSection }: {
 
                       <div className="flex justify-between items-center text-[10px] opacity-70 border-t border-slate-200 dark:border-slate-700/50 pt-2 mt-2">
                         <span>LessonForge Slides</span>
-                        <span>{typeof localData?.title === 'string' ? localData.title : 'Presentation'}</span>
+                        <span>{cleanHeaderTitle}</span>
                       </div>
                     </div>
 
@@ -1154,7 +1275,7 @@ export default function OutputRenderer({ data, onRefineSection }: {
                 <textarea
                   value={aiImagePrompt}
                   onChange={(e) => setAiImagePrompt(e.target.value)}
-                  placeholder="e.g. Detailed cross-section diagram of the Water Cycle with evaporation, condensation, precipitation, and groundwater labels on clean white background..."
+                  placeholder="e.g. Detailed cross-section diagram of a roller coaster with kinetic energy, potential energy, and acceleration vectors on clean white background..."
                   rows={4}
                   className="w-full text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-200"
                   disabled={isGeneratingAiImage}
@@ -1198,7 +1319,7 @@ export default function OutputRenderer({ data, onRefineSection }: {
                   {isGeneratingAiImage ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      Rendering HD Visual with Gemini...
+                      Rendering HD Visual with Gemini 3.1...
                     </>
                   ) : (
                     <>
