@@ -231,54 +231,128 @@ export default function OutputRenderer({ data, onRefineSection }: {
     }
   }, [data]);
 
-  // ---- Auto-generate visual diagrams in the background when document has visualAidsAndDiagrams ----
+  // ---- Deep recursive image generator for ALL sections across any tool or blueprint ----
   useEffect(() => {
     if (!localData) return;
 
-    const visualList = (localData.visualAidsAndDiagrams || localData.visualAids || localData.diagrams) as Array<Record<string, unknown>> | undefined;
+    interface ImageTarget {
+      path: (string | number)[];
+      prompt: string;
+      title: string;
+    }
 
-    if (Array.isArray(visualList)) {
-      visualList.forEach((item, idx) => {
-        if (item && item.imagePrompt && !item.imageUrl && !item.isGenerating) {
-          item.isGenerating = true;
+    const findUngenerated = (node: unknown, currentPath: (string | number)[] = []): ImageTarget[] => {
+      if (!node || typeof node !== "object") return [];
+      const targets: ImageTarget[] = [];
 
-          fetch('/api/generate-slide-image', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              prompt: item.imagePrompt,
-              artStyle: 'clear educational textbook illustration, labeled scientific infographic, clean white background'
-            })
-          })
-          .then(res => res.json())
-          .then(resData => {
-            if (resData.imageUrl) {
-              setLocalData(prev => {
-                if (!prev) return prev;
-                const updated = { ...prev };
-                const list = [...((updated.visualAidsAndDiagrams || updated.visualAids || updated.diagrams) as Array<Record<string, unknown>> || [])];
-                if (list[idx]) {
-                  list[idx] = {
-                    ...list[idx],
-                    imageUrl: resData.imageUrl,
-                    isGenerating: false,
-                    isCached: resData.cached
-                  };
-                  if (updated.visualAidsAndDiagrams) updated.visualAidsAndDiagrams = list;
-                  else if (updated.visualAids) updated.visualAids = list;
-                  else if (updated.diagrams) updated.diagrams = list;
-                }
-                return updated;
-              });
-            }
-          })
-          .catch(err => {
-            console.error('Failed to auto-generate diagram:', err);
-            item.isGenerating = false;
+      if (Array.isArray(node)) {
+        node.forEach((item, idx) => {
+          targets.push(...findUngenerated(item, [...currentPath, idx]));
+        });
+      } else {
+        const obj = node as Record<string, unknown>;
+        if (
+          obj.imagePrompt &&
+          typeof obj.imagePrompt === "string" &&
+          (!obj.imageUrl || obj.imageUrl === "" || obj.imageUrl === "failed") &&
+          !obj.isGenerating
+        ) {
+          targets.push({
+            path: currentPath,
+            prompt: obj.imagePrompt,
+            title: String(obj.diagramTitle || obj.title || "Educational Visual Diagram")
           });
         }
+        Object.entries(obj).forEach(([key, val]) => {
+          if (key !== "imagePrompt" && key !== "imageUrl" && key !== "isGenerating") {
+            targets.push(...findUngenerated(val, [...currentPath, key]));
+          }
+        });
+      }
+      return targets;
+    };
+
+    const updateNestedNode = (
+      obj: Record<string, unknown> | unknown[],
+      path: (string | number)[],
+      updates: Record<string, unknown>
+    ): Record<string, unknown> | unknown[] => {
+      if (path.length === 0) {
+        if (Array.isArray(obj)) return obj;
+        return { ...obj, ...updates };
+      }
+      const [head, ...tail] = path;
+      if (Array.isArray(obj)) {
+        const newArr = [...obj];
+        const idx = Number(head);
+        if (tail.length === 0) {
+          newArr[idx] = { ...(newArr[idx] as Record<string, unknown>), ...updates };
+        } else {
+          newArr[idx] = updateNestedNode(newArr[idx] as Record<string, unknown>, tail, updates);
+        }
+        return newArr;
+      } else {
+        const newObj = { ...obj };
+        const key = String(head);
+        if (tail.length === 0) {
+          newObj[key] = { ...(newObj[key] as Record<string, unknown>), ...updates };
+        } else {
+          newObj[key] = updateNestedNode((newObj[key] || {}) as Record<string, unknown>, tail, updates);
+        }
+        return newObj;
+      }
+    };
+
+    const targets = findUngenerated(localData);
+    if (targets.length === 0) return;
+
+    targets.forEach((target) => {
+      // Mark as generating
+      setLocalData((prev) => {
+        if (!prev) return prev;
+        return updateNestedNode(prev, target.path, { isGenerating: true }) as Record<string, unknown>;
       });
-    }
+
+      fetch("/api/generate-slide-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: target.prompt,
+          artStyle: "clear educational textbook illustration, labeled scientific infographic, clean white background"
+        })
+      })
+        .then((res) => res.json())
+        .then((resData) => {
+          if (resData.imageUrl) {
+            setLocalData((prev) => {
+              if (!prev) return prev;
+              return updateNestedNode(prev, target.path, {
+                imageUrl: resData.imageUrl,
+                isGenerating: false,
+                isCached: resData.cached
+              }) as Record<string, unknown>;
+            });
+          } else {
+            setLocalData((prev) => {
+              if (!prev) return prev;
+              return updateNestedNode(prev, target.path, {
+                isGenerating: false,
+                imageUrl: "failed"
+              }) as Record<string, unknown>;
+            });
+          }
+        })
+        .catch((err) => {
+          console.error("Failed to generate image for node:", target.path, err);
+          setLocalData((prev) => {
+            if (!prev) return prev;
+            return updateNestedNode(prev, target.path, {
+              isGenerating: false,
+              imageUrl: "failed"
+            }) as Record<string, unknown>;
+          });
+        });
+    });
   }, [localData]);
 
   // ---- Inject HTML into contentEditable div when data changes (non-slides only) ----

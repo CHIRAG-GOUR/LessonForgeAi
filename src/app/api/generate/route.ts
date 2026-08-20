@@ -113,9 +113,16 @@ export async function POST(req: NextRequest) {
     STRICT TARGET LANGUAGE DIRECTIVE (MANDATORY):
     - If the user selects or requests a specific Output Language (e.g. Hindi, French, German, Spanish, Sanskrit, Arabic), generate the ENTIRE document, titles, headers, questions, instructions, and rubrics COMPLETELY in that requested language.
 
-    STRICT CUSTOM BLUEPRINT & LAYOUT COMPLIANCE (MANDATORY):
+    STRICT CUSTOM BLUEPRINT & SECTION IMAGE DIRECTIVE (MANDATORY):
     - If the user provides a "customBlueprint" or layout instructions (e.g., specific question order, custom section layout, tabular format), you MUST STRICTLY FOLLOW their blueprint to the letter.
-    - NEVER dump raw image prompt descriptions, image URLs, or placeholder prompt text as standalone sentences in instructional steps or lesson plans. Maintain pure, polished academic writing.
+    - CRITICAL IMAGE REQUIREMENT: If the user's custom blueprint, prompt, or additional criteria instructs to include images or visual diagrams in each section (e.g., '2 images in each section', 'include an image for each question', 'include visual diagrams in every phase'), you MUST STRICTLY COMPLY WITHOUT COMPROMISE.
+    - For every requested image in each section, include an object or array item containing:
+      {
+        "diagramTitle": "Title of the visual diagram or illustration",
+        "explanation": "Instructional caption explaining the visual for students",
+        "imagePrompt": "A highly detailed, vivid description for AI to generate a clean, textbook-grade educational diagram or illustration on a clean background"
+      }
+    - NEVER dump raw image prompt descriptions, image URLs, or placeholder prompt text as standalone sentences in instructional steps or lesson plans. Always structure them cleanly in the JSON data.
 
     STRICT GRADE-LEVEL & COGNITIVE CALIBRATION:
     - Pay extreme attention to the requested Grade Level and Bloom's Taxonomy Cognitive Depth in the inputs.
