@@ -54,7 +54,7 @@ export default function Sidebar() {
               isActive('/dashboard') && pathname === '/dashboard' ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-[#1877F2]' : ''
             }`}
           >
-            <LayoutDashboard className="w-5 h-5 mr-3 flex-shrink-0 text-[#1877F2]" />
+            <LayoutDashboard className="w-5 h-5 mr-3 shrink-0 text-[#1877F2]" />
             Dashboard
           </Link>
           
@@ -84,7 +84,7 @@ export default function Sidebar() {
                   isToolActive ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-[#1877F2]' : ''
                 }`}
               >
-                <div className="mr-3 flex-shrink-0 text-[#1877F2] dark:text-[#4267B2]">
+                <div className="mr-3 shrink-0 text-[#1877F2] dark:text-[#4267B2]">
                   {getIcon(tool.iconName)}
                 </div>
                 <span className="truncate">{tool.name}</span>
@@ -103,7 +103,7 @@ export default function Sidebar() {
               isActive('/history') ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-[#1877F2]' : ''
             }`}
           >
-            <History className="w-5 h-5 mr-3 flex-shrink-0 text-[#898F9C]" />
+            <History className="w-5 h-5 mr-3 shrink-0 text-[#898F9C]" />
             History
           </Link>
           <Link 
@@ -113,7 +113,7 @@ export default function Sidebar() {
               isActive('/settings') ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-[#1877F2]' : ''
             }`}
           >
-            <Settings className="w-5 h-5 mr-3 flex-shrink-0 text-[#898F9C]" />
+            <Settings className="w-5 h-5 mr-3 shrink-0 text-[#898F9C]" />
             Settings
           </Link>
           
@@ -125,7 +125,7 @@ export default function Sidebar() {
                 isActive('/admin') ? 'ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950 ring-indigo-600' : ''
               }`}
             >
-              <ShieldCheck className="w-5 h-5 mr-3 flex-shrink-0 text-indigo-600 dark:text-indigo-400" />
+              <ShieldCheck className="w-5 h-5 mr-3 shrink-0 text-indigo-600 dark:text-indigo-400" />
               Admin Panel
             </Link>
           )}
@@ -138,9 +138,9 @@ export default function Sidebar() {
         <div className="flex items-center justify-between px-2">
           <div className="flex items-center min-w-0">
             {user?.photoURL ? (
-              <img src={user.photoURL} alt="" className="w-9 h-9 rounded-full flex-shrink-0 border border-slate-300 dark:border-slate-600" />
+              <img src={user.photoURL} alt="" className="w-9 h-9 rounded-full shrink-0 border border-slate-300 dark:border-slate-600" />
             ) : (
-              <div className="w-9 h-9 rounded-full bg-sky-100 dark:bg-sky-900/30 flex items-center justify-center text-sky-600 dark:text-sky-400 font-bold flex-shrink-0 border border-sky-200 dark:border-sky-800">
+              <div className="w-9 h-9 rounded-full bg-sky-100 dark:bg-sky-900/30 flex items-center justify-center text-sky-600 dark:text-sky-400 font-bold shrink-0 border border-sky-200 dark:border-sky-800">
                 {user?.displayName?.[0] || 'T'}
               </div>
             )}
@@ -178,7 +178,7 @@ export default function Sidebar() {
       </aside>
 
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 h-screen border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex-col flex-shrink-0 relative z-20">
+      <aside className="hidden md:flex w-64 h-screen border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex-col shrink-0 relative z-20">
         {navContent}
       </aside>
     </>

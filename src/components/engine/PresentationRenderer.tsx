@@ -274,7 +274,7 @@ function TimelineSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onE
             <div key={i} className="flex flex-col items-center relative z-10 px-4" style={{ flex: 1 }}>
               <div className="w-4 h-4 rounded-full mb-3 border-4" style={{ borderColor: theme.accentColor, background: theme.backgroundColor }} />
               <div className="font-bold text-sm" style={{ color: theme.accentColor }} contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newItems = [...items]; newItems[i].year = e.currentTarget.innerHTML; onEdit('timelineItems', newItems); } }} dangerouslySetInnerHTML={{ __html: item.year || '' }} />
-              <div className="text-xs text-center mt-1 max-w-[120px]" style={{ color: theme.mutedTextColor }} contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newItems = [...items]; newItems[i].event = e.currentTarget.innerHTML; onEdit('timelineItems', newItems); } }} dangerouslySetInnerHTML={{ __html: item.event || '' }} />
+              <div className="text-xs text-center mt-1 max-w-30" style={{ color: theme.mutedTextColor }} contentEditable suppressContentEditableWarning onBlur={(e) => { if(onEdit) { const newItems = [...items]; newItems[i].event = e.currentTarget.innerHTML; onEdit('timelineItems', newItems); } }} dangerouslySetInnerHTML={{ __html: item.event || '' }} />
             </div>
           ))}
         </div>
@@ -300,7 +300,7 @@ function ComparisonSlide({ slide, theme , onEdit }: { slide: any; theme: any ; o
         <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         <div className="flex gap-6 justify-center">
           {items.map((item: any, i: number) => (
-            <div key={i} className="flex-1 max-w-[280px] p-6 rounded-xl border" style={{ background: theme.surfaceColor, borderColor: i === 0 ? theme.primaryColor : theme.secondaryColor }}>
+            <div key={i} className="flex-1 max-w-70 p-6 rounded-xl border" style={{ background: theme.surfaceColor, borderColor: i === 0 ? theme.primaryColor : theme.secondaryColor }}>
               <h3 className="text-lg font-bold mb-4 pb-3 border-b" style={{ color: i === 0 ? theme.primaryColor : theme.secondaryColor, borderColor: theme.surfaceColor }} dangerouslySetInnerHTML={{ __html: item.heading || '' }} />
               {item.points?.map((p: string, j: number) => (
                 <div key={j} className="flex items-start gap-2 mb-2">
@@ -333,7 +333,7 @@ function ProcessSlide({ slide, theme , onEdit }: { slide: any; theme: any ; onEd
         <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: theme.textColor, fontFamily: theme.headingFontFamily }} contentEditable suppressContentEditableWarning onBlur={(e) => onEdit && onEdit('title', e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: slide.title || '' }} />
         <div className="flex justify-center gap-4">
           {steps.map((s: any, i: number) => (
-            <div key={i} className="flex flex-col items-center text-center flex-1 max-w-[180px]">
+            <div key={i} className="flex flex-col items-center text-center flex-1 max-w-45">
               <div className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg mb-3" style={{ background: theme.accentColor }}>{s.step}</div>
               <div className="font-semibold text-sm mb-1" style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: s.title || '' }} />
               <div className="text-xs" style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: s.description || '' }} />
@@ -465,7 +465,7 @@ function TemplateOverlay({ template, theme, isHero }: { template: string; theme:
   const sc = theme.secondaryColor;
 
   if (template === 'browser') return (
-    <div className="absolute inset-0 pointer-events-none z-30 border-[10px] rounded-xl overflow-hidden flex flex-col" style={{ borderColor: theme.backgroundColor }}>
+    <div className="absolute inset-0 pointer-events-none z-30 border-10 rounded-xl overflow-hidden flex flex-col" style={{ borderColor: theme.backgroundColor }}>
       {/* Browser Chrome Header */}
       <div className="h-10 w-full flex items-center px-4 gap-2" style={{ background: theme.surfaceColor || '#e2e8f0', borderBottom: `2px solid ${ac}20` }}>
         <div className="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E]" />
@@ -493,8 +493,8 @@ function TemplateOverlay({ template, theme, isHero }: { template: string; theme:
 
   if (template === 'split-screen') return (
     <div className="absolute inset-0 pointer-events-none z-20">
-      <div className="absolute top-0 bottom-0 left-0 w-[12px]" style={{ background: ac }} />
-      <div className="absolute top-0 bottom-0 left-[12px] w-[4px] opacity-40" style={{ background: pc }} />
+      <div className="absolute top-0 bottom-0 left-0 w-3" style={{ background: ac }} />
+      <div className="absolute top-0 bottom-0 left-3 w-1 opacity-40" style={{ background: pc }} />
       {!isHero && <div className="absolute top-[15%] bottom-[15%] left-1/2 w-px opacity-20" style={{ background: theme.textColor }} />}
     </div>
   );
@@ -519,7 +519,7 @@ function TemplateOverlay({ template, theme, isHero }: { template: string; theme:
   if (template === 'infographic') return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
       <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full opacity-10" style={{ border: `25px solid ${ac}` }} />
-      <div className="absolute -bottom-32 -right-32 w-[400px] h-[400px] rounded-full opacity-[0.03]" style={{ background: sc }} />
+      <div className="absolute -bottom-32 -right-32 w-100 h-100 rounded-full opacity-[0.03]" style={{ background: sc }} />
       <div className="absolute bottom-0 left-0 right-0 h-1" style={{ background: `linear-gradient(90deg, ${pc}, ${ac}, ${sc})` }} />
       {!isHero && (
         <>
@@ -1226,7 +1226,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         <div className="w-48 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 overflow-y-auto p-3 space-y-2 shrink-0">
           {slides.map((slide: any, idx: number) => (
             <button key={idx} onClick={() => setSelectedSlide(idx)}
-              className={`w-full aspect-[16/9] rounded-lg overflow-hidden border-2 transition-all relative group ${selectedSlide === idx ? 'border-blue-500 shadow-lg' : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'}`}>
+              className={`w-full aspect-video rounded-lg overflow-hidden border-2 transition-all relative group ${selectedSlide === idx ? 'border-blue-500 shadow-lg' : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'}`}>
               <div className="absolute inset-0 flex items-center justify-center p-2" style={{ background: ['hero', 'section', 'closing'].includes(slide.layoutType) ? theme.primaryColor : theme.backgroundColor, fontSize: '6px' }}>
                 <span className="text-center font-bold truncate" style={{ color: ['hero', 'section', 'closing'].includes(slide.layoutType) ? '#fff' : theme.textColor, fontSize: '8px' }}>{slide.title}</span>
               </div>
@@ -1234,7 +1234,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
               <div className="absolute bottom-1 left-1 text-[7px] bg-black/40 text-white/80 px-1 py-0.5 rounded capitalize">{slide.layoutType}</div>
             </button>
           ))}
-          <button onClick={addSlide} className="w-full aspect-[16/9] rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center text-slate-400 hover:text-blue-500 hover:border-blue-400 transition-all">
+          <button onClick={addSlide} className="w-full aspect-video rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center text-slate-400 hover:text-blue-500 hover:border-blue-400 transition-all">
             <Plus className="w-5 h-5" />
           </button>
         </div>
@@ -1243,13 +1243,13 @@ export default function PresentationRenderer({ data, generationId }: { data: any
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Slide Preview */}
           <div className="flex-1 flex items-center justify-center p-6 overflow-auto">
-            <div className="w-full max-w-4xl aspect-[16/9] relative rounded-xl overflow-hidden shadow-2xl ring-1 ring-black/10">
+            <div className="w-full max-w-4xl aspect-video relative rounded-xl overflow-hidden shadow-2xl ring-1 ring-black/10">
               <SlideContent slide={currentSlide} theme={theme} template={activeTemplate} onEdit={(field, val) => updateSlide(selectedSlide, field, val)} />
             </div>
           </div>
 
           {/* Editor Panel */}
-          <div className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 shrink-0 max-h-[300px] overflow-y-auto flex flex-col">
+          <div className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 shrink-0 max-h-75 overflow-y-auto flex flex-col">
             <div className="flex items-center gap-3 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Slide {selectedSlide + 1}</span>
               <select
@@ -1355,7 +1355,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
       </div>
       {/* Fullscreen Presentation Mode */}
       {isFullscreen && localData?.slides && (
-        <div className="fixed inset-0 z-[9999] bg-black flex flex-col items-center justify-center" onClick={(e) => {
+        <div className="fixed inset-0 z-9999 bg-black flex flex-col items-center justify-center" onClick={(e) => {
           // Click left half = prev, right half = next
           const rect = e.currentTarget.getBoundingClientRect();
           const clickX = e.clientX - rect.left;
@@ -1395,7 +1395,7 @@ export default function PresentationRenderer({ data, generationId }: { data: any
           )}
 
           {/* Fullscreen slide */}
-          <div className="w-[95vw] max-w-[1600px] aspect-[16/9] relative rounded-lg overflow-hidden shadow-2xl">
+          <div className="w-[95vw] max-w-400 aspect-video relative rounded-lg overflow-hidden shadow-2xl">
             <SlideContent
               slide={localData.slides[fullscreenSlide]}
               theme={theme}

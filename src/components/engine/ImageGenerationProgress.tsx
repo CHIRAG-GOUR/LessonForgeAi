@@ -24,7 +24,7 @@ export const ImageGenerationProgress: React.FC<Props> = ({
           {isCached ? (
             <Database className="w-7 h-7 animate-pulse text-emerald-500" />
           ) : (
-            <Sparkles className="w-7 h-7 animate-spin [animation-duration:4s] text-indigo-600 dark:text-indigo-400" />
+            <Sparkles className="w-7 h-7 animate-spin animation-duration-[4s] text-indigo-600 dark:text-indigo-400" />
           )}
         </div>
         <span className="absolute -bottom-1 -right-1 flex h-4 w-4">

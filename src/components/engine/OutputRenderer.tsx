@@ -7,7 +7,7 @@ import {
   List, ListOrdered, Minus, Table, ChevronDown, ChevronUp, EyeOff, Wand2, PlusCircle, RefreshCw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useRef, useState, useCallback, useEffect, useMemo } from "react";
+import { useRef, useState, useEffect } from "react";
 
 // Helper: convert camelCase key to Title Case
 const formatKey = (key: string): string => {
@@ -31,7 +31,7 @@ const renderTextToHTML = (val: string): string => {
 };
 
 // ---- Recursively convert JSON data to HTML string for contentEditable ----
-const buildValueHTML = (val: any): string => {
+const buildValueHTML = (val: unknown): string => {
   if (val === null || val === undefined || val === "") return "";
   if (typeof val === "string" || typeof val === "number") {
     const html = renderTextToHTML(String(val));
@@ -42,7 +42,7 @@ const buildValueHTML = (val: any): string => {
     const items = val.map(item => `<li style="padding-left:4px;margin-bottom:6px">${buildValueHTML(item)}</li>`).join("");
     return `<ul style="list-style-type:disc;padding-left:20px;margin:6px 0 14px 0;color:#334155;font-size:15px">${items}</ul>`;
   }
-  if (typeof val === "object") {
+  if (typeof val === "object" && val !== null) {
     const entries = Object.entries(val);
     if (entries.length === 0) return "";
     const parts = entries.map(([k, v]) => {
@@ -56,11 +56,11 @@ const buildValueHTML = (val: any): string => {
 };
 
 // ---- Build full document HTML from data ----
-const buildDocumentHTML = (docData: any): string => {
+const buildDocumentHTML = (docData: Record<string, unknown> | null | undefined): string => {
   if (!docData) return "";
   let html = "";
   // Title
-  if (docData.title) {
+  if (typeof docData.title === "string") {
     html += `<h1 style="font-family:Georgia,'Times New Roman',serif;font-size:18pt;font-weight:bold;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:16px">${docData.title}</h1>`;
   }
   // All other sections
@@ -134,9 +134,40 @@ const EXPORT_STYLES = `
   .proofread-correction { color: #1a1a1a !important; font-weight: inherit !important; }
 `;
 
+// ---- Toolbar button component (defined outside of render) ----
+const ToolbarBtn = ({ onClick, active, title, children }: {
+  onClick: () => void;
+  active?: boolean;
+  title: string;
+  children: React.ReactNode;
+}) => (
+  <button
+    type="button"
+    onMouseDown={(e) => { e.preventDefault(); onClick(); }}
+    title={title}
+    className={`p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors ${
+      active ? "bg-slate-200 dark:bg-slate-700 text-indigo-600" : "text-slate-600 dark:text-slate-400"
+    }`}
+  >
+    {children}
+  </button>
+);
+
+interface SlideItem {
+  slideTitle?: string;
+  bulletPoints?: string[];
+  speakerNotes?: string;
+  imageUrl?: string;
+  image?: string;
+  [key: string]: unknown;
+}
+
 // ---- The OutputRenderer Component ----
-export default function OutputRenderer({ data, onRefineSection }: { data: any; onRefineSection?: (prompt: string) => void }) {
-  const [localData, setLocalData] = useState<any>(data);
+export default function OutputRenderer({ data, onRefineSection }: { 
+  data: Record<string, unknown> | null | undefined; 
+  onRefineSection?: (prompt: string) => void;
+}) {
+  const [localData, setLocalData] = useState<Record<string, unknown> | null>(data || null);
   const [isStudentMode, setIsStudentMode] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const [showAddBlockMenu, setShowAddBlockMenu] = useState<string | null>(null);
@@ -146,15 +177,24 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
   const [customColors, setCustomColors] = useState({ bg: '', title: '', text: '' });
   const [includeImages, setIncludeImages] = useState(true);
   const lastInjectedRef = useRef<string>("");
+  const prevDataPropRef = useRef(data);
 
-  useEffect(() => { setLocalData(data); }, [data]);
+  useEffect(() => {
+    if (prevDataPropRef.current !== data) {
+      prevDataPropRef.current = data;
+      setLocalData(data || null);
+    }
+  }, [data]);
 
   // ---- Inject HTML into contentEditable div when data changes (non-slides only) ----
   useEffect(() => {
     if (!localData || !contentRef.current) return;
     // Don't inject if this is a slides-based output
     const hasSlides = localData?.slides || localData?.Slides || localData?.presentationSlides ||
-      Object.values(localData).find((val: any) => Array.isArray(val) && val.length > 0 && typeof val[0] === 'object' && ('slideTitle' in val[0] || 'bulletPoints' in val[0] || 'speakerNotes' in val[0]));
+      Object.values(localData).find((val: unknown) => 
+        Array.isArray(val) && val.length > 0 && typeof val[0] === 'object' && val[0] !== null && 
+        ('slideTitle' in val[0] || 'bulletPoints' in val[0] || 'speakerNotes' in val[0])
+      );
     if (hasSlides) return;
 
     const html = buildDocumentHTML(localData);
@@ -171,7 +211,7 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
     </div>
   );
 
-  const docTitle = (localData.title || "LessonForge_Document").replace(/ /g, "_");
+  const docTitle = (typeof localData.title === 'string' ? localData.title : "LessonForge_Document").replace(/ /g, "_");
 
   // ---- Track active formatting state ----
   const updateActiveFormats = () => {
@@ -228,7 +268,7 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
 <html>
 <head>
 <meta charset="utf-8">
-<title>${data.title || "LessonForge Document"}</title>
+<title>${typeof localData.title === 'string' ? localData.title : "LessonForge Document"}</title>
 <style>${EXPORT_STYLES}</style>
 </head>
 <body>${cleanHTML}</body>
@@ -259,7 +299,7 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
     const fullDoc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
 <head>
 <meta charset='utf-8'>
-<title>${data.title || "LessonForge Export"}</title>
+<title>${typeof localData.title === 'string' ? localData.title : "LessonForge Export"}</title>
 <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->
 <style>${EXPORT_STYLES}</style>
 </head>
@@ -280,31 +320,31 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
   // ---- TXT export ----
   const handleExportTxt = () => {
     let txt = "";
-    if (data.title) {
-      txt += data.title.toUpperCase() + "\n";
-      txt += "=".repeat(data.title.length) + "\n\n";
+    if (typeof localData.title === 'string') {
+      txt += localData.title.toUpperCase() + "\n";
+      txt += "=".repeat(localData.title.length) + "\n\n";
     }
-    const process = (val: any, indent = ""): string => {
+    const processVal = (val: unknown, indent = ""): string => {
       let s = "";
       if (typeof val === "string" || typeof val === "number") return indent + val + "\n";
       if (Array.isArray(val)) {
-        for (const item of val) s += indent + "• " + process(item, indent + "  ").trim() + "\n";
+        for (const item of val) s += indent + "• " + processVal(item, indent + "  ").trim() + "\n";
         return s;
       }
       if (typeof val === "object" && val !== null) {
         for (const [k, v] of Object.entries(val)) {
           s += "\n" + indent + formatKey(k) + ":\n";
-          s += process(v, indent + "  ");
+          s += processVal(v, indent + "  ");
         }
         return s;
       }
       return s;
     };
-    for (const [key, value] of Object.entries(data)) {
+    for (const [key, value] of Object.entries(localData)) {
       if (key === "title") continue;
       txt += formatKey(key).toUpperCase() + "\n";
       txt += "-".repeat(formatKey(key).length) + "\n";
-      txt += process(value) + "\n";
+      txt += processVal(value) + "\n";
     }
     const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -344,8 +384,11 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
   };
 
   // Robustly find slides array regardless of Gemini casing
-  const slidesArray = localData?.slides || localData?.Slides || localData?.presentationSlides || 
-    (localData ? Object.values(localData).find((val: any) => Array.isArray(val) && val.length > 0 && typeof val[0] === 'object' && ('slideTitle' in val[0] || 'bulletPoints' in val[0] || 'speakerNotes' in val[0])) : null);
+  const slidesArray = (localData?.slides || localData?.Slides || localData?.presentationSlides || 
+    (localData ? Object.values(localData).find((val: unknown) => 
+      Array.isArray(val) && val.length > 0 && typeof val[0] === 'object' && val[0] !== null && 
+      ('slideTitle' in val[0] || 'bulletPoints' in val[0] || 'speakerNotes' in val[0])
+    ) : null)) as SlideItem[] | null;
 
   // ---- PPTX Export (Gamma-style) ----
   const handleExportPptx = async () => {
@@ -355,7 +398,7 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
     }
     setIsExportingPptx(true);
     
-    const stripHtml = (html: any) => {
+    const stripHtml = (html: unknown) => {
       if (typeof html !== 'string') return '';
       return html.replace(/<[^>]*>?/gm, '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/&nbsp;/g, ' ').trim();
     };
@@ -372,7 +415,7 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
         const bgColor = activeTheme.bgColor.replace('#', '');
         const titleColor = activeTheme.titleColor.replace('#', '');
         const textColor = activeTheme.textColor.replace('#', '');
-        let titleFontSize = pptxTemplate === 'kids' ? 32 : 28;
+        const titleFontSize = pptxTemplate === 'kids' ? 32 : 28;
 
         slide.background = { color: bgColor };
 
@@ -405,11 +448,14 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
         // Add AI Image for slide if available
         const imgUrl = slideData.imageUrl || slideData.image || '';
         
-        let textX: any = '10%';
-        let textW: any = '80%';
-        let titleY: any = '10%';
-        let bodyY: any = '25%';
-        let imgX: any, imgY: any, imgW: any, imgH: any;
+        let textX: string | number = '10%';
+        let textW: string | number = '80%';
+        let titleY: string | number = '10%';
+        let bodyY: string | number = '25%';
+        let imgX: string | number = '65%';
+        let imgY: string | number = '10%';
+        let imgW: string | number = '30%';
+        let imgH: string | number = '50%';
         
         if (pptxTemplate === 'creative') {
           imgX = '55%'; imgY = '10%'; imgW = '40%'; imgH = '80%';
@@ -434,23 +480,20 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
           textX = '10%'; textW = '50%'; titleY = '10%'; bodyY = '25%';
         }
 
-        if (includeImages) {
+        if (includeImages && imgUrl) {
           try {
-            slide.addImage({ path: imgUrl, x: imgX, y: imgY, w: imgW, h: imgH, sizing: { type: 'cover', w: imgW, h: imgH } });
+            slide.addImage({ path: imgUrl, x: imgX as any, y: imgY as any, w: imgW as any, h: imgH as any, sizing: { type: 'cover', w: imgW as any, h: imgH as any } });
           } catch(e) {
             console.warn("Could not add image", e);
-            slide.addShape(pptx.ShapeType.rect, { x: imgX, y: imgY, w: imgW, h: imgH, fill: { color: 'E2E8F0' } });
-            slide.addText('Image Placeholder', { x: imgX, y: imgY, w: imgW, h: imgH, color: '64748B', align: 'center', valign: 'middle' });
+            slide.addShape(pptx.ShapeType.rect, { x: imgX as any, y: imgY as any, w: imgW as any, h: imgH as any, fill: { color: 'E2E8F0' } });
+            slide.addText('Image Placeholder', { x: imgX as any, y: imgY as any, w: imgW as any, h: imgH as any, color: '64748B', align: 'center', valign: 'middle' });
           }
-        } else {
-          slide.addShape(pptx.ShapeType.rect, { x: imgX, y: imgY, w: imgW, h: imgH, fill: { color: 'E2E8F0' } });
-          slide.addText('Image Placeholder', { x: imgX, y: imgY, w: imgW, h: imgH, color: '64748B', align: 'center', valign: 'middle' });
         }
 
         // Title
         if (slideData.slideTitle) {
           slide.addText(stripHtml(slideData.slideTitle), {
-            x: textX, y: titleY, w: textW, h: '15%', 
+            x: textX as any, y: titleY as any, w: textW as any, h: '15%', 
             fontSize: titleFontSize, bold: true, color: titleColor, align: 'left', fontFace: 'Segoe UI',
             valign: 'middle', breakLine: true
           });
@@ -459,7 +502,7 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
         // Bullet points
         if (slideData.bulletPoints && Array.isArray(slideData.bulletPoints)) {
           slide.addText(slideData.bulletPoints.map(stripHtml).join('\n'), {
-            x: textX, y: bodyY, w: textW, h: '60%',
+            x: textX as any, y: bodyY as any, w: textW as any, h: '60%',
             fontSize: 16, color: textColor, bullet: { code: '2022' }, align: 'left', valign: 'top', fontFace: 'Segoe UI',
             breakLine: true, lineSpacing: 24
           });
@@ -485,8 +528,9 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
-    input.onchange = (e: any) => {
-      const file = e.target.files?.[0];
+    input.onchange = (e: Event) => {
+      const target = e.target as HTMLInputElement;
+      const file = target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
@@ -514,117 +558,13 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
     contentRef.current?.focus();
   };
 
-  // ---- Toolbar button component ----
-  const ToolbarBtn = ({ onClick, active, title, children }: {
-    onClick: () => void; active?: boolean; title: string; children: React.ReactNode;
-  }) => (
-    <button
-      type="button"
-      onMouseDown={(e) => { e.preventDefault(); onClick(); }}
-      title={title}
-      className={`p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors ${active ? "bg-slate-200 dark:bg-slate-700 text-indigo-600" : "text-slate-600 dark:text-slate-400"
-        }`}
-    >
-      {children}
-    </button>
-  );
-
-  // ---- Recursive JSX renderer ----
-  const renderValue = (val: any): React.ReactNode => {
-    if (val === null || val === undefined) return null;
-    if (typeof val === "string" || typeof val === "number") {
-      const text = String(val)
-        .replace(/(?:\*|\(|\[)?(?:Prompt|Image Prompt|Image Description|Caption):\s*[^*)\n\r]+(?:\*|\)|\])?/gi, "")
-        .replace(/!\[([^\]]*)\]\(([^)]+)\)\s*(?:Prompt|Image Prompt|Description|Caption)?:?\s*[^\n\r<]*/gi, "![]($2)")
-        .replace(/^###\s+(.*?)$/gm, "<strong class='font-bold text-slate-900 dark:text-slate-100 text-lg'>$1</strong>")
-        .replace(/^##\s+(.*?)$/gm, "<strong class='font-bold text-slate-900 dark:text-slate-100 text-xl'>$1</strong>")
-        .replace(/^#\s+(.*?)$/gm, "<strong class='font-bold text-slate-900 dark:text-slate-100 text-2xl'>$1</strong>")
-        .replace(/^[-*]\s+(.*?)$/gm, "&bull; $1")
-        .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, "<img src='$2' alt='' class='max-w-full h-auto rounded-lg shadow-sm my-4 border border-slate-200 dark:border-slate-700 mx-auto block' />")
-        .replace(/\*\*(.*?)\*\*/g, "<strong class='font-semibold text-slate-900 dark:text-slate-100'>$1</strong>")
-        .replace(/\*(.*?)\*/g, "<em class='text-slate-800 dark:text-slate-200'>$1</em>")
-        .replace(/\n/g, "<br />");
-      return <div className="mb-3 text-slate-700 dark:text-slate-300 leading-relaxed text-[15px]" dangerouslySetInnerHTML={{ __html: text }} />;
-    }
-    if (Array.isArray(val)) {
-      return (
-        <ul className="list-disc pl-5 mb-4 space-y-2 text-slate-700 dark:text-slate-300 text-[15px]">
-          {val.map((item, idx) => (
-            <li key={idx} className="pl-1 marker:text-slate-300 dark:marker:text-slate-600">{renderValue(item)}</li>
-          ))}
-        </ul>
-      );
-    }
-    if (typeof val === "object") {
-      return (
-        <div className="mt-3 space-y-4">
-          {Object.entries(val).map(([k, v]) => {
-            if (isStudentMode && (k === 'answerKey' || k === 'howToSolve')) return null;
-            if (k === 'analyticRubric' && Array.isArray(v)) {
-              return (
-                <div key={k} className="mb-6 print-page-break">
-                  <h4 className="text-[12px] uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400 mb-2">4-Point Analytic Assessment Rubric</h4>
-                  <div className="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm">
-                    <table className="w-full text-left text-xs border-collapse">
-                      <thead>
-                        <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
-                          <th className="p-3 font-bold border-r border-slate-200 dark:border-slate-700 w-1/5">Criteria</th>
-                          <th className="p-3 font-bold border-r border-slate-200 dark:border-slate-700 w-1/5 text-emerald-600 dark:text-emerald-400">Exemplary (4 Points)</th>
-                          <th className="p-3 font-bold border-r border-slate-200 dark:border-slate-700 w-1/5 text-blue-600 dark:text-blue-400">Proficient (3 Points)</th>
-                          <th className="p-3 font-bold border-r border-slate-200 dark:border-slate-700 w-1/5 text-amber-600 dark:text-amber-400">Developing (2 Points)</th>
-                          <th className="p-3 font-bold text-rose-600 dark:text-rose-400 w-1/5">Needs Improvement (1 Point)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {v.map((row: any, i: number) => (
-                          <tr key={i} className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900/50">
-                            <td className="p-3 font-semibold text-slate-800 dark:text-slate-200 border-r border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/30">{row.criteria}</td>
-                            <td className="p-3 text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-700">{row.exemplary}</td>
-                            <td className="p-3 text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-700">{row.proficient}</td>
-                            <td className="p-3 text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-700">{row.developing}</td>
-                            <td className="p-3 text-slate-600 dark:text-slate-300">{row.needsImprovement}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              );
-            }
-
-            const isPageBreakSection = k === 'studentHandoutsAndWorksheets' || k === 'answerKey';
-            return (
-              <SectionBlock 
-                key={k} 
-                sectionKey={k} 
-                className={isPageBreakSection ? "print-page-break" : ""}
-                onInsertImage={handleInsertImage} 
-                onInsertTable={handleInsertTable} 
-                onInsertDivider={handleInsertDivider}
-                onRefineSection={onRefineSection}
-              >
-                <div className="mb-3">
-                  <h4 className="text-[12px] uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400 mb-1.5">{formatKey(k)}</h4>
-                  <div className="pl-0">
-                    {renderValue(v)}
-                  </div>
-                </div>
-              </SectionBlock>
-            );
-          })}
-        </div>
-      );
-    }
-    return null;
-  };
-
   return (
     <div className="h-full flex flex-col">
 
       {/* ═══ Top bar: document title + export actions ═══ */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 gap-3 shrink-0">
-        <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300 truncate max-w-[300px]">
-          {data.title || "Generated Document"}
+        <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300 truncate max-w-75">
+          {typeof localData.title === 'string' ? localData.title : "Generated Document"}
         </h3>
         <div className="flex flex-wrap gap-1.5">
           <Button
@@ -646,7 +586,7 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
           <Button variant="outline" size="sm" onClick={handleExportTxt} className="text-xs h-8 text-emerald-600 border-emerald-200 hover:bg-emerald-50">
             <FileText className="w-3.5 h-3.5 mr-1.5" /> TXT
           </Button>
-          {localData.slides && (
+          {slidesArray && (
             <div className="flex items-center shadow-sm rounded-md">
               <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 mr-3 cursor-pointer">
                 <input type="checkbox" checked={includeImages} onChange={(e) => setIncludeImages(e.target.checked)} className="rounded border-slate-300" />
@@ -830,19 +770,19 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
             </div>
 
             <div className="space-y-10">
-              {slidesArray.map((slide: any, idx: number) => {
+              {slidesArray.map((slide: SlideItem, idx: number) => {
                 const imgUrl = slide.imageUrl || slide.image || '';
 
-                const handleUpdateSlide = (field: string, val: any) => {
+                const handleUpdateSlide = (field: string, val: unknown) => {
                   const newSlides = [...slidesArray];
                   newSlides[idx] = { ...newSlides[idx], [field]: val };
                   
-                  let updatedData = { ...localData };
+                  const updatedData: Record<string, unknown> = { ...localData };
                   if (localData.slides) updatedData.slides = newSlides;
                   else if (localData.Slides) updatedData.Slides = newSlides;
                   else if (localData.presentationSlides) updatedData.presentationSlides = newSlides;
                   else {
-                    const arrayKey = Object.keys(localData).find(k => Array.isArray(localData[k]) && localData[k].length > 0 && typeof localData[k][0] === 'object');
+                    const arrayKey = Object.keys(localData).find(k => Array.isArray(localData[k]) && (localData[k] as unknown[]).length > 0 && typeof (localData[k] as unknown[])[0] === 'object');
                     if (arrayKey) updatedData[arrayKey] = newSlides;
                   }
                   
@@ -854,13 +794,13 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
                     <div className="absolute -left-10 top-0 text-slate-400 font-bold text-xl">{idx + 1}</div>
                     
                     {/* Presentation Slide View */}
-                    <div className="aspect-[16/9] w-full relative rounded-xl overflow-hidden shadow-xl border border-slate-300 dark:border-slate-700 transition-all" style={{ backgroundColor: activeTheme.bgColor }}>
+                    <div className="aspect-video w-full relative rounded-xl overflow-hidden shadow-xl border border-slate-300 dark:border-slate-700 transition-all" style={{ backgroundColor: activeTheme.bgColor }}>
                       
                       {/* Shapes */}
                       {pptxTemplate === 'professional' && <div className="absolute left-0 top-0 bottom-0 w-[5%] bg-[#1877F2]" />}
                       {pptxTemplate === 'colorful' && (
                           <>
-                            <div className="absolute -left-[10%] -top-[20%] w-[40%] h-[60%] rounded-full bg-[#FBCFE8] opacity-50" />
+                            <div className="absolute left-[-10%] top-[-20%] w-[40%] h-[60%] rounded-full bg-[#FBCFE8] opacity-50" />
                             <div className="absolute left-[80%] top-[70%] w-[30%] h-[50%] rounded-full bg-[#F9A8D4] opacity-50" />
                           </>
                       )}
@@ -876,7 +816,7 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
                       {pptxTemplate === 'medical' && (
                         <>
                           <div className="absolute left-0 top-[10%] w-full h-[15%] bg-[#0284C7]" />
-                          <div className="absolute left-0 bottom-[0%] w-full h-[15%] bg-[#38BDF8]" />
+                          <div className="absolute left-0 bottom-0 w-full h-[15%] bg-[#38BDF8]" />
                         </>
                       )}
                       {pptxTemplate === 'corporate' && (
@@ -887,13 +827,13 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
                       )}
                       {pptxTemplate === 'creative-agency' && (
                         <>
-                          <div className="absolute -left-[10%] -top-[10%] w-[40%] h-[60%] rounded-full bg-[#F0ABFC] opacity-70" />
+                          <div className="absolute left-[-10%] top-[-10%] w-[40%] h-[60%] rounded-full bg-[#F0ABFC] opacity-70" />
                           <div className="absolute right-0 top-0 w-[15%] h-full bg-[#D946EF]" />
                         </>
                       )}
 
                       {/* Image */}
-                      {includeImages ? (
+                      {includeImages && imgUrl ? (
                         pptxTemplate === 'creative' ? (
                             <img src={imgUrl} className="absolute right-0 top-0 w-[50%] h-full object-cover" alt="Slide Art" />
                         ) : pptxTemplate === 'modern-business' ? (
@@ -946,13 +886,13 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
                       <div className="font-bold mb-2 text-xs uppercase tracking-wider text-slate-500 flex justify-between">
                         Speaker Notes
                         <button onClick={() => {
-                          const newSlides = slidesArray.filter((_: any, i: number) => i !== idx);
-                          let updatedData = { ...localData };
+                          const newSlides = slidesArray.filter((_: unknown, i: number) => i !== idx);
+                          const updatedData: Record<string, unknown> = { ...localData };
                           if (localData.slides) updatedData.slides = newSlides;
                           else if (localData.Slides) updatedData.Slides = newSlides;
                           else if (localData.presentationSlides) updatedData.presentationSlides = newSlides;
                           else {
-                            const arrayKey = Object.keys(localData).find(k => Array.isArray(localData[k]) && localData[k].length > 0 && typeof localData[k][0] === 'object');
+                            const arrayKey = Object.keys(localData).find(k => Array.isArray(localData[k]) && (localData[k] as unknown[]).length > 0 && typeof (localData[k] as unknown[])[0] === 'object');
                             if (arrayKey) updatedData[arrayKey] = newSlides;
                           }
                           setLocalData(updatedData);
@@ -974,12 +914,12 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
                 className="w-full h-14 border-dashed border-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20"
                 onClick={() => {
                   const newSlides = [...slidesArray, { slideTitle: "New Slide", bulletPoints: ["New Point"], speakerNotes: "" }];
-                  let updatedData = { ...localData };
+                  const updatedData: Record<string, unknown> = { ...localData };
                   if (localData.slides) updatedData.slides = newSlides;
                   else if (localData.Slides) updatedData.Slides = newSlides;
                   else if (localData.presentationSlides) updatedData.presentationSlides = newSlides;
                   else {
-                    const arrayKey = Object.keys(localData).find(k => Array.isArray(localData[k]) && localData[k].length > 0 && typeof localData[k][0] === 'object');
+                    const arrayKey = Object.keys(localData).find(k => Array.isArray(localData[k]) && (localData[k] as unknown[]).length > 0 && typeof (localData[k] as unknown[])[0] === 'object');
                     if (arrayKey) updatedData[arrayKey] = newSlides;
                   }
                   setLocalData(updatedData);
@@ -997,11 +937,10 @@ export default function OutputRenderer({ data, onRefineSection }: { data: any; o
   );
 }
 
-
 // ═══════════════════════════════════════════════════
 // SectionBlock — wraps each section with hover controls
 // ═══════════════════════════════════════════════════
-function SectionBlock({ sectionKey, className, children, onInsertImage, onInsertTable, onInsertDivider, onRefineSection }: {
+export function SectionBlock({ sectionKey, className, children, onInsertImage, onInsertTable, onInsertDivider, onRefineSection }: {
   sectionKey: string;
   className?: string;
   children: React.ReactNode;
@@ -1166,4 +1105,3 @@ function SectionBlock({ sectionKey, className, children, onInsertImage, onInsert
     </div>
   );
 }
-

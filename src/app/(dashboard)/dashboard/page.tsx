@@ -57,7 +57,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div id="dashboard-scroll" className="p-8 max-w-[1400px] mx-auto h-full overflow-y-auto flex flex-col relative">
+    <div id="dashboard-scroll" className="p-8 max-w-350 mx-auto h-full overflow-y-auto flex flex-col relative">
       <style dangerouslySetInnerHTML={{__html: `
         @keyframes spin-slow {
           100% { transform: rotate(360deg); }
@@ -123,7 +123,7 @@ export default function DashboardPage() {
               id={`tool-card-${index}`}
               key={tool.id} 
               href={`/tools/${tool.id}`}
-              className={`bg-white dark:bg-slate-900 border-[1.5px] ${theme.border} ${theme.hoverBorder} rounded-2xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-lg ${theme.shadow} hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300 group flex flex-col min-h-[160px] relative overflow-hidden`}
+              className={`bg-white dark:bg-slate-900 border-[1.5px] ${theme.border} ${theme.hoverBorder} rounded-2xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-lg ${theme.shadow} hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300 group flex flex-col min-h-40 relative overflow-hidden`}
             >
               {/* Subtle background glow on hover matching the theme */}
               <div className={`absolute inset-0 opacity-0 group-hover:opacity-5 transition-opacity duration-300 ${theme.iconBg}`}></div>

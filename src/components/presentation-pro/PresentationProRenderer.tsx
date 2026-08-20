@@ -222,7 +222,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
     <div className="flex h-full w-full bg-slate-100 dark:bg-slate-950 overflow-hidden">
       
       {/* Left Sidebar - Slide Thumbnails */}
-      <div className="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col h-full overflow-y-auto hidden md:flex shrink-0">
+      <div className="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col h-full overflow-y-auto hidden md:flex shrink-0">
         <div className="p-4 border-b border-slate-200 dark:border-slate-800 font-bold text-sm uppercase text-slate-500 flex justify-between items-center">
           <span>Slides</span>
           <span className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-xs">{presentation.slides.length}</span>
@@ -270,7 +270,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
           </div>
 
           {/* Font Controls */}
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 rounded-md p-1 mr-auto ml-4 hidden md:flex">
+          <div className="items-center gap-1 bg-slate-100 dark:bg-slate-800 rounded-md p-1 mr-auto ml-4 hidden md:flex">
             <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setFontScale(s => Math.max(0.5, s - 0.1))}>
               <Minus className="w-3 h-3" />
             </Button>
@@ -365,11 +365,11 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
               </div>
             )}
             {activeTheme.decorations === 'chrome-drift' && (
-              <div className="absolute inset-8 z-0 pointer-events-none border-[1px] border-slate-400/50">
-                <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-slate-800 -translate-x-[1px] -translate-y-[1px]"></div>
-                <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-slate-800 translate-x-[1px] -translate-y-[1px]"></div>
-                <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-slate-800 -translate-x-[1px] translate-y-[1px]"></div>
-                <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-slate-800 translate-x-[1px] translate-y-[1px]"></div>
+              <div className="absolute inset-8 z-0 pointer-events-none border border-slate-400/50">
+                <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-slate-800 -translate-x-px -translate-y-px"></div>
+                <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-slate-800 translate-x-px -translate-y-px"></div>
+                <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-slate-800 -translate-x-px translate-y-px"></div>
+                <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-slate-800 translate-x-px translate-y-px"></div>
                 <div className="absolute top-2 right-4 text-xs font-mono text-slate-500 tracking-widest">DRFT_01</div>
               </div>
             )}
