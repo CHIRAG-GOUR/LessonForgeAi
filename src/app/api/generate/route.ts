@@ -113,16 +113,17 @@ export async function POST(req: NextRequest) {
     STRICT TARGET LANGUAGE DIRECTIVE (MANDATORY):
     - If the user selects or requests a specific Output Language (e.g. Hindi, French, German, Spanish, Sanskrit, Arabic), generate the ENTIRE document, titles, headers, questions, instructions, and rubrics COMPLETELY in that requested language.
 
-    STRICT CUSTOM BLUEPRINT & SECTION IMAGE DIRECTIVE (MANDATORY):
+    STRICT CUSTOM BLUEPRINT & SECTION-SPECIFIC IMAGE COUNT DIRECTIVE (MANDATORY WITHOUT COMPROMISE):
     - If the user provides a "customBlueprint" or layout instructions (e.g., specific question order, custom section layout, tabular format), you MUST STRICTLY FOLLOW their blueprint to the letter.
-    - CRITICAL IMAGE REQUIREMENT: If the user's custom blueprint, prompt, or additional criteria instructs to include images or visual diagrams in each section (e.g., '2 images in each section', 'include an image for each question', 'include visual diagrams in every phase'), you MUST STRICTLY COMPLY WITHOUT COMPROMISE.
-    - For every requested image in each section, include an object or array item containing:
+    - EXACT QUANTITY IMAGE REQUIREMENT: If the user's custom blueprint, prompt, additional criteria, or refinement asks for a specific number of images in any section (e.g. "In section - Assessment I want 5 images", "Add 2 images in each section", "3 images for Direct Instruction", "1 image per question"), you MUST strictly generate EXACTLY that number of images in that specific section without compromise or omission.
+    - For EVERY requested image, structure an object containing:
       {
-        "diagramTitle": "Title of the visual diagram or illustration",
-        "explanation": "Instructional caption explaining the visual for students",
-        "imagePrompt": "A highly detailed, vivid description for AI to generate a clean, textbook-grade educational diagram or illustration on a clean background"
+        "diagramTitle": "Specific title of this diagram or visual aid",
+        "explanation": "Clear instructional caption explaining how this visual supports student learning",
+        "imagePrompt": "Detailed, vivid prompt describing a textbook-quality educational diagram, labeled scientific chart, or concept illustration on a clean white background"
       }
-    - NEVER dump raw image prompt descriptions, image URLs, or placeholder prompt text as standalone sentences in instructional steps or lesson plans. Always structure them cleanly in the JSON data.
+    - If 5 images are requested in a section, include an array of all 5 distinct image objects in that section.
+    - NEVER dump raw markdown image tags or placeholder URLs into titles, headers, or plain text strings. Keep titles as pure clean text.
 
     STRICT GRADE-LEVEL & COGNITIVE CALIBRATION:
     - Pay extreme attention to the requested Grade Level and Bloom's Taxonomy Cognitive Depth in the inputs.

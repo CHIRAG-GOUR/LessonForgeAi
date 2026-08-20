@@ -88,6 +88,11 @@ const buildValueHTML = (val: unknown): string => {
   }
   if (Array.isArray(val)) {
     if (val.length === 0) return "";
+    // If every item in this array is a visual diagram or image object, render directly without bullet points
+    const isVisualArray = val.every(item => item && typeof item === 'object' && ('diagramTitle' in item || 'imagePrompt' in item || 'imageUrl' in item));
+    if (isVisualArray) {
+      return val.map(item => buildValueHTML(item)).join("");
+    }
     const items = val.map(item => `<li style="padding-left:4px;margin-bottom:6px">${buildValueHTML(item)}</li>`).join("");
     return `<ul style="list-style-type:disc;padding-left:20px;margin:6px 0 14px 0;color:#334155;font-size:15px">${items}</ul>`;
   }
