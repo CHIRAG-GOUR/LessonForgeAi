@@ -113,29 +113,23 @@ const buildValueHTML = (val: unknown): string => {
 
       if (imageUrl && imageUrl !== 'failed') {
         return `
-          <div style="margin:24px 0;text-align:center;background:#f8fafc;padding:20px;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,0.04);page-break-inside:avoid;">
-            <div style="display:inline-block;padding:4px 12px;background:#e0e7ff;color:#4338ca;border-radius:9999px;font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:10px;">✨ Educational Visual & Diagram</div>
-            <h4 style="font-size:16px;font-weight:700;color:#0f172a;margin:0 0 12px 0;">${title}</h4>
-            <img src="${imageUrl}" alt="${title}" style="max-width:100%;max-height:480px;border-radius:10px;margin:0 auto 12px auto;display:block;box-shadow:0 6px 20px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
-            ${explanation ? `<p style="font-size:13.5px;color:#475569;margin:0;line-height:1.6;font-style:italic;max-width:680px;margin-left:auto;margin-right:auto;">${explanation}</p>` : ''}
+          <div style="margin:20px 0;text-align:center;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;box-shadow:0 4px 14px rgba(0,0,0,0.04);page-break-inside:avoid;">
+            <img src="${imageUrl}" alt="${title}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+            ${explanation ? `<p style="font-size:12.5px;color:#64748b;font-style:italic;margin:0;line-height:1.5;">${explanation}</p>` : ''}
           </div>
         `;
       } else if (isGenerating) {
         return `
-          <div style="margin:24px 0;text-align:center;background:#f1f5f9;padding:28px 20px;border-radius:14px;border:2px dashed #818cf8;page-break-inside:avoid;">
-            <div style="font-size:24px;margin-bottom:8px;">🎨</div>
-            <h4 style="font-size:15px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${title}</h4>
-            <p style="font-size:13px;color:#6366f1;font-weight:600;margin:0 0 10px 0;">Rendering High-Definition Visual with Gemini 3.1...</p>
-            <div style="display:inline-block;padding:6px 16px;background:#4f46e5;color:#ffffff;border-radius:9999px;font-size:12px;font-weight:600;">Generating Visual Aid...</div>
+          <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
+            <div style="font-size:22px;margin-bottom:6px;">🎨</div>
+            <p style="font-size:13px;color:#6366f1;font-weight:600;margin:0;">Rendering Image with Gemini 3.1...</p>
           </div>
         `;
       } else if (obj.imagePrompt) {
         return `
-          <div style="margin:24px 0;text-align:center;background:#f8fafc;padding:24px 20px;border-radius:14px;border:2px dashed #cbd5e1;page-break-inside:avoid;">
-            <div style="font-size:24px;margin-bottom:8px;">📐</div>
-            <h4 style="font-size:15px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${title}</h4>
-            <p style="font-size:13px;color:#64748b;margin:0 0 12px 0;">Preparing AI Diagram...</p>
-            <div style="display:inline-block;padding:6px 16px;background:#64748b;color:#ffffff;border-radius:9999px;font-size:12px;font-weight:600;">Queued for Visual Rendering</div>
+          <div style="margin:20px 0;text-align:center;background:#f8fafc;padding:20px 16px;border-radius:12px;border:2px dashed #cbd5e1;page-break-inside:avoid;">
+            <div style="font-size:22px;margin-bottom:6px;">🖼️</div>
+            <p style="font-size:13px;color:#64748b;margin:0;">Queued for Image Rendering...</p>
           </div>
         `;
       }
