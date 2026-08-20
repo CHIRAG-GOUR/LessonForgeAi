@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LessonForge AI
 
-## Getting Started
+LessonForge AI is an educational curriculum architect and master teacher platform powered by Next.js, Google Gemini, and Firebase.
 
-First, run the development server:
+---
 
+## 🌟 Key Features
+
+- **11 Professional Teaching Tools**:
+  1. **Lesson Forge**: Comprehensive 5E lesson planning with custom blueprint support and embedded diagrams.
+  2. **Assessment Studio**: Tests, quizzes, and practice papers with automatic mark distribution and question diagrams.
+  3. **Project Based Learning (PBL)**: In-depth inquiry units, engineering blueprints, and showcase models.
+  4. **Worksheet Generator**: Differentiated worksheets with diagrams, puzzles, and full answer keys.
+  5. **Presentation Builder (Pro)**: Slide outline generator with dynamic layouts, themes, and slide visuals.
+  6. **Academic Content**: Rigorous reading passages, stories, and textbook pages across all grade levels.
+  7. **Rubric Builder**: 4-point analytic rubric matrices evaluating student mastery.
+  8. **Unit Plan Generator**: Multi-week scope, sequence, and pacing guides.
+  9. **Differentiated Instruction**: Tiered learning activities tailored for all learner types.
+  10. **Vocabulary Builder**: Contextual word lists, student-friendly definitions, and examples.
+  11. **Classroom Management & Routines**: Procedure charts, behavior rubrics, and transition routines.
+
+- **High-Definition Visual Generation Engine**:
+  - Uses `gemini-3.1-flash-lite-image` to generate textbook-grade educational diagrams, charts, and illustrations on demand.
+  - Saved and cached in Firebase Storage and Firestore Shared Asset Vault with exact SHA-256 hash matching.
+  - Multi-image support: Allows users to specify any number of images in any section.
+  - Zero duplicate images guarantee with active document URL exclusion.
+
+- **Clean Document Engine**:
+  - Auto-sanitizes raw markdown tags from headers, navigation bars, and export files.
+  - Real-time WYSIWYG editing, student/teacher mode toggle, and instant export to DOCX, PDF, and PPTX.
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Node.js 18+
+- npm or yarn
+
+### Installation
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Development
+```bash
+npm run dev
+```
+Open [http://localhost:3000](http://localhost:3000) to access the application.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Production Build
+```bash
+npm run build
+npm start
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 🛠️ Tech Stack
+- **Framework**: Next.js 16 (Turbopack, App Router)
+- **AI Models**: Google Gemini (`gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-3.1-flash-lite-image`)
+- **Database & Storage**: Firebase Authentication, Cloud Firestore, Firebase Storage
+- **Styling**: Tailwind CSS, Lucide React
