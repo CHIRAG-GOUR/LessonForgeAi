@@ -5,7 +5,7 @@ import {
   Bold, Italic, Underline, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
   List, ListOrdered, Minus, Table, ChevronDown, ChevronUp, EyeOff, Wand2, PlusCircle, RefreshCw, Sparkles, X,
-  ShieldCheck, AlertTriangle, CheckCircle2, ExternalLink
+  ShieldCheck, AlertTriangle, CheckCircle2, ExternalLink, Save, Check
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRef, useState, useEffect } from "react";
@@ -13,6 +13,7 @@ import { apiFetch } from '@/lib/api-client';
 import { consumeImageStream, type StreamEvent } from '@/lib/streaming/protocol';
 import { findImageTargets } from '@/lib/images/document-targets';
 import FeedbackButtons from '@/components/engine/FeedbackButtons';
+import { updateGeneration } from '@/lib/firebase/firestore';
 
 // Helper: convert camelCase key to Title Case
 const formatKey = (key: string): string => {
@@ -965,6 +966,8 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   const [showAddBlockMenu, setShowAddBlockMenu] = useState<string | null>(null);
   const [activeFormats, setActiveFormats] = useState<Record<string, boolean>>({});
   const [isExportingPptx, setIsExportingPptx] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
 
   // ---- Fact check ----
   interface FactFinding {
@@ -1264,6 +1267,46 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
     URL.revokeObjectURL(url);
   };
 
+  // ---- Save Document to History / Library ----
+  const handleSaveDocument = async () => {
+    setIsSaving(true);
+    try {
+      const editedHTML = contentRef.current?.innerHTML;
+      const updatedOutput = {
+        ...(localData || {}),
+        rawHTML: editedHTML || '',
+        lastModified: new Date().toISOString()
+      };
+
+      if (generationId) {
+        try {
+          await updateGeneration(generationId, { output: updatedOutput });
+        } catch (e) {
+          console.warn('Firestore update fallback:', e);
+        }
+      }
+
+      try {
+        const localList = JSON.parse(localStorage.getItem('lessonforge_local_generations') || '[]');
+        const updatedList = localList.map((item: any) => {
+          if (item.id === generationId || (item.toolId === toolId && item.output?.title === localData?.title)) {
+            return { ...item, output: updatedOutput, lastModified: new Date().toISOString() };
+          }
+          return item;
+        });
+        localStorage.setItem('lessonforge_local_generations', JSON.stringify(updatedList));
+      } catch {}
+
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 2500);
+    } catch (err) {
+      console.error('Error saving document:', err);
+      alert('Failed to save document. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   // ---- Interactive PPTX Generation ----
   const slidesArray = (
     localData?.slides ||
@@ -1516,6 +1559,29 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
           {toolId && <FeedbackButtons toolId={toolId} inputs={inputs} generationId={generationId} />}
         </div>
         <div className="flex flex-wrap gap-1.5 items-center">
+          {/* Save Document Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleSaveDocument}
+            disabled={isSaving}
+            className={`text-xs h-8 font-bold transition-all shadow-2xs ${
+              saveSuccess
+                ? "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700"
+                : "bg-teal-50 text-[var(--lf-primary)] border-teal-200 hover:bg-teal-100 hover:border-teal-300 dark:bg-teal-950/50 dark:border-teal-800 dark:text-teal-300"
+            }`}
+            title="Save document changes to history and your library"
+          >
+            {isSaving ? (
+              <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+            ) : saveSuccess ? (
+              <Check className="w-3.5 h-3.5 mr-1.5 text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <Save className="w-3.5 h-3.5 mr-1.5 text-teal-600 dark:text-teal-400" />
+            )}
+            {isSaving ? "Saving..." : saveSuccess ? "Saved!" : "Save"}
+          </Button>
+
           {/* AI Diagram Generator Button */}
           <Button
             variant="outline"
