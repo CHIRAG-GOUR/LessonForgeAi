@@ -1044,6 +1044,19 @@ export default function PresentationRenderer({ data, generationId, toolId, input
           }
         }
 
+        // Stats/Timeline/Process/Comparison/Quote used to be drawn at coordinates fixed
+        // regardless of which template was active, even though the on-screen layout shifts
+        // content to make room for that template's chrome (a top bar, a sidebar, etc.) — so the
+        // exported slide could overlap the title or diverge from the preview. Derive a shared
+        // content band from the same chrome flags used for title/content above, in slide inches
+        // (10 x 5.625 for the 16:9 layout), so these blocks land in the actual free space.
+        let bodyX = 0.5, bodyW = 9, bodyY = 2.3;
+        if (isTopBar) bodyY = 2.6;
+        if (isBottomBar) bodyY = 1.9;
+        if (isCircle) bodyY = 2.6;
+        if (isSidebarLeft) { bodyX = isSplit ? 5.5 : 4.2; bodyW = isSplit ? 4 : 5.3; }
+        else if (isSidebarRight) { bodyX = 0.5; bodyW = 4.3; }
+
         // Try adding image
         if (slide.imageUrl && !slide.imageUrl.includes('failed') && !slide.isGeneratingImage) {
           try {
@@ -1097,55 +1110,64 @@ export default function PresentationRenderer({ data, generationId, toolId, input
 
         // Stats
         if (slide.stats?.length) {
+          const count = slide.stats.length;
+          const boxW = Math.min(2, bodyW / count);
+          const spacing = count > 1 ? (bodyW - boxW) / (count - 1) : 0;
           slide.stats.forEach((st: SlideStats, i: number) => {
-            const xPos = 0.5 + i * 2.5;
-            s.addText(stripHtml(st.value), { x: xPos, y: 2.5, w: 2, h: 0.8, fontSize: 32, bold: true, color: accentColor, align: 'center', fontFace: theme.headingFontFamily || 'Segoe UI' });
-            s.addText(stripHtml(st.label), { x: xPos, y: 3.3, w: 2, h: 0.5, fontSize: 11, color: mutedColor, align: 'center', fontFace: theme.fontFamily || 'Segoe UI' });
+            const xPos = bodyX + i * spacing;
+            s.addText(stripHtml(st.value), { x: xPos, y: bodyY, w: boxW, h: 0.8, fontSize: 32, bold: true, color: accentColor, align: 'center', fontFace: theme.headingFontFamily || 'Segoe UI' });
+            s.addText(stripHtml(st.label), { x: xPos, y: bodyY + 0.8, w: boxW, h: 0.5, fontSize: 11, color: mutedColor, align: 'center', fontFace: theme.fontFamily || 'Segoe UI' });
           });
         }
 
         // Timeline
         if (slide.timelineItems?.length) {
-          s.addShape(pptx.ShapeType.line, { x: 1, y: 3.5, w: 8, h: 0, line: { color: accentColor, width: 2 } });
+          const lineY = bodyY + 1.2;
+          const count = slide.timelineItems.length;
+          const span = Math.max(bodyW - 1, 0.5);
+          s.addShape(pptx.ShapeType.line, { x: bodyX, y: lineY, w: bodyW, h: 0, line: { color: accentColor, width: 2 } });
           slide.timelineItems.forEach((item: SlideTimelineItem, i: number) => {
-            const x = 1.5 + (i * (7 / slide.timelineItems!.length));
-            s.addShape(pptx.ShapeType.ellipse, { x: x - 0.1, y: 3.4, w: 0.2, h: 0.2, fill: { color: accentColor } });
-            s.addText(stripHtml(item.year), { x: x - 0.5, y: 3.7, w: 1, align: 'center', color: accentColor, bold: true, fontSize: 12 });
-            s.addText(stripHtml(item.event), { x: x - 0.8, y: 4.0, w: 1.6, align: 'center', color: mutedColor, fontSize: 11 });
+            const x = bodyX + 0.5 + (i * (span / count));
+            s.addShape(pptx.ShapeType.ellipse, { x: x - 0.1, y: lineY - 0.1, w: 0.2, h: 0.2, fill: { color: accentColor } });
+            s.addText(stripHtml(item.year), { x: x - 0.5, y: lineY + 0.2, w: 1, align: 'center', color: accentColor, bold: true, fontSize: 12 });
+            s.addText(stripHtml(item.event), { x: x - 0.8, y: lineY + 0.5, w: 1.6, align: 'center', color: mutedColor, fontSize: 11 });
           });
         }
 
         // Process
         if (slide.processSteps?.length) {
+          const count = slide.processSteps.length;
+          const span = Math.max(bodyW - 1, 0.5);
           slide.processSteps.forEach((step: SlideProcessStep, i: number) => {
-            const x = 1 + (i * (8 / slide.processSteps!.length));
-            s.addShape(pptx.ShapeType.ellipse, { x: x, y: 2.5, w: 0.8, h: 0.8, fill: { color: accentColor } });
-            s.addText(stripHtml(step.step || String(i + 1)), { x: x, y: 2.5, w: 0.8, h: 0.8, align: 'center', color: 'FFFFFF', bold: true });
-            s.addText(stripHtml(step.title), { x: x - 0.5, y: 3.5, w: 1.8, align: 'center', color: textColor, bold: true, fontSize: 14 });
-            s.addText(stripHtml(step.description), { x: x - 0.8, y: 4.0, w: 2.4, align: 'center', color: mutedColor, fontSize: 11 });
+            const x = bodyX + (i * (span / count));
+            s.addShape(pptx.ShapeType.ellipse, { x: x, y: bodyY, w: 0.8, h: 0.8, fill: { color: accentColor } });
+            s.addText(stripHtml(step.step || String(i + 1)), { x: x, y: bodyY, w: 0.8, h: 0.8, align: 'center', color: 'FFFFFF', bold: true });
+            s.addText(stripHtml(step.title), { x: x - 0.5, y: bodyY + 1.0, w: 1.8, align: 'center', color: textColor, bold: true, fontSize: 14 });
+            s.addText(stripHtml(step.description), { x: x - 0.8, y: bodyY + 1.5, w: 2.4, align: 'center', color: mutedColor, fontSize: 11 });
           });
         }
 
         // Comparison
         if (slide.comparisonItems?.length === 2) {
+          const cardW = Math.min(3.5, (bodyW - 0.5) / 2);
           [0, 1].forEach((i: number) => {
             const item = slide.comparisonItems![i];
-            const x = i === 0 ? 1 : 5.5;
+            const x = i === 0 ? bodyX : bodyX + cardW + 0.5;
             const color = i === 0 ? theme.primaryColor.replace('#', '') : theme.secondaryColor.replace('#', '');
-            s.addShape(pptx.ShapeType.rect, { x: x, y: 2.0, w: 3.5, h: 3.0, fill: { color: (theme.surfaceColor || '#FFFFFF').replace('#', '') }, line: { color, width: 2 } });
-            s.addText(stripHtml(item.heading), { x: x, y: 2.2, w: 3.5, align: 'center', color: color, bold: true, fontSize: 18 });
+            s.addShape(pptx.ShapeType.rect, { x: x, y: bodyY - 0.3, w: cardW, h: 3.0, fill: { color: (theme.surfaceColor || '#FFFFFF').replace('#', '') }, line: { color, width: 2 } });
+            s.addText(stripHtml(item.heading), { x: x, y: bodyY - 0.1, w: cardW, align: 'center', color: color, bold: true, fontSize: 18 });
             if (item.points) {
-              s.addText(item.points.map(stripHtml).join('\n'), { x: x + 0.2, y: 2.8, w: 3.1, h: 2.0, bullet: true, color: textColor, fontSize: 12 });
+              s.addText(item.points.map(stripHtml).join('\n'), { x: x + 0.2, y: bodyY + 0.5, w: cardW - 0.4, h: 2.0, bullet: true, color: textColor, fontSize: 12 });
             }
           });
         }
 
         // Quote
         if (slide.quoteText) {
-          s.addText('&ldquo;', { x: 0.5, y: 1.5, w: 9, align: 'center', color: accentColor, fontSize: 60 });
-          s.addText(stripHtml(slide.quoteText), { x: 1, y: 2.5, w: 8, align: 'center', color: textColor, italic: true, fontSize: 24 });
+          s.addText('&ldquo;', { x: bodyX, y: bodyY - 0.8, w: bodyW, align: 'center', color: accentColor, fontSize: 60 });
+          s.addText(stripHtml(slide.quoteText), { x: bodyX + 0.5, y: bodyY + 0.2, w: bodyW - 1, align: 'center', color: textColor, italic: true, fontSize: 24 });
           if (slide.quoteAttribution) {
-            s.addText(stripHtml(`— ${slide.quoteAttribution}`), { x: 1, y: 4.5, w: 8, align: 'center', color: accentColor, bold: true, fontSize: 16 });
+            s.addText(stripHtml(`— ${slide.quoteAttribution}`), { x: bodyX + 0.5, y: bodyY + 2.2, w: bodyW - 1, align: 'center', color: accentColor, bold: true, fontSize: 16 });
           }
         }
 

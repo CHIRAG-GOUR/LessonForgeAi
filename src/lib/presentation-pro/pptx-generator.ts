@@ -136,23 +136,32 @@ export async function exportToPptx(presentation: PresentationV2, themeId: ThemeI
         if (slide.content.items && slide.content.items.length > 0) {
           const itemCount = slide.content.items.length;
           const isTwoGrid = itemCount <= 2;
-          const yStart = bodyText ? '40%' : '30%';
+          const yStartNum = bodyText ? 40 : 30;
           const widthPerItem = isTwoGrid ? 40 : 28;
           const xGap = isTwoGrid ? 10 : 4;
-          
+          // Mirrors the on-screen grid-cols-2 / grid-cols-3 behavior: beyond that many items,
+          // wrap to a new row instead of running items off the right edge of the slide (the
+          // previous single-row layout put a 4th+ item at x >= 101%, off the slide entirely).
+          const columns = isTwoGrid ? 2 : 3;
+          const rows = Math.ceil(itemCount / columns);
+          const rowHeight = Math.min(45, (95 - yStartNum) / rows);
+
           slide.content.items.forEach((item: SlideItem, i: number) => {
-            const xPos = 5 + (i * (widthPerItem + xGap));
-            
+            const col = i % columns;
+            const row = Math.floor(i / columns);
+            const xPos = 5 + (col * (widthPerItem + xGap));
+            const rowY = yStartNum + (row * rowHeight);
+
             // Card background based on theme style
             if (themeStyles.cardStyle === 'shadow' || themeStyles.cardStyle === 'border') {
-               pptxSlide.addShape(pptx.ShapeType.rect, { x: `${xPos}%`, y: yStart, w: `${widthPerItem}%`, h: '50%', fill: { color: themeStyles.cardStyle === 'shadow' ? 'FFFFFF' : bgColor }, line: themeStyles.cardStyle === 'border' ? { color: accentColor } : undefined });
+               pptxSlide.addShape(pptx.ShapeType.rect, { x: `${xPos}%`, y: `${rowY}%`, w: `${widthPerItem}%`, h: `${rowHeight - 2}%`, fill: { color: themeStyles.cardStyle === 'shadow' ? 'FFFFFF' : bgColor }, line: themeStyles.cardStyle === 'border' ? { color: accentColor } : undefined });
             }
 
             if (item.value) {
-              pptxSlide.addText(item.value, { ...titleProps, color: accentColor, x: `${xPos + 2}%`, y: `${parseInt(yStart) + 5}%`, w: `${widthPerItem - 4}%`, fontSize: 36 });
+              pptxSlide.addText(item.value, { ...titleProps, color: accentColor, x: `${xPos + 2}%`, y: `${rowY + 5}%`, w: `${widthPerItem - 4}%`, fontSize: 36 });
             }
-            pptxSlide.addText(item.heading || '', { ...titleProps, x: `${xPos + 2}%`, y: `${parseInt(yStart) + 20}%`, w: `${widthPerItem - 4}%`, fontSize: 18 });
-            pptxSlide.addText(item.text || '', { ...bodyProps, x: `${xPos + 2}%`, y: `${parseInt(yStart) + 32}%`, w: `${widthPerItem - 4}%`, fontSize: 14 });
+            pptxSlide.addText(item.heading || '', { ...titleProps, x: `${xPos + 2}%`, y: `${rowY + 20}%`, w: `${widthPerItem - 4}%`, fontSize: 18 });
+            pptxSlide.addText(item.text || '', { ...bodyProps, x: `${xPos + 2}%`, y: `${rowY + 32}%`, w: `${widthPerItem - 4}%`, fontSize: 14 });
           });
         }
         break;

@@ -52,6 +52,17 @@ const escapeHTML = (val: string): string =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
+// `innerText` only reports rendered (visible) text, so a collapsed unit-plan day would silently
+// drop out of Copy/TXT export. Force every <details> open just long enough to read the text, then
+// restore whatever the reader had expanded — a synchronous round trip, so nothing visibly flickers.
+const getExpandedInnerText = (el: HTMLElement): string => {
+  const detailsEls = Array.from(el.querySelectorAll("details"));
+  const originalStates = detailsEls.map((d) => d.open);
+  detailsEls.forEach((d) => { d.open = true; });
+  const text = el.innerText;
+  detailsEls.forEach((d, i) => { d.open = originalStates[i]; });
+  return text;
+};
 
 /**
  * Writes a finished image into the document at `path`, immutably.
@@ -151,15 +162,414 @@ const renderTextToHTML = (val: string): string => {
     .replace(/\n/g, "<br />");
 };
 
+// ---- Day-by-day unit plan rendered as an expandable pacing flow chart ----
+// Each day is a <details> node (native expand/collapse, no JS needed) chained with arrows so the
+// whole unit reads as a left-to-right sequence; click a day to reveal its objective/activities/
+// assessment/materials/standards without leaving the flow.
+const DAILY_LESSON_DETAIL_FIELDS: [string, string][] = [
+  ['learningObjective', '🎯 Objective'],
+  ['keyActivities', '📚 Key Activities'],
+  ['assessment', '✅ Assessment'],
+  ['materialsNeeded', '🧰 Materials'],
+  ['standardsAddressed', '📏 Standards'],
+];
+
+const buildDailyLessonsFlowHTML = (days: Record<string, unknown>[]): string => {
+  const cards = days.map((day, i) => {
+    const dayNum = typeof day.dayNumber === 'number' ? day.dayNumber : i + 1;
+    const title = extractCleanTitle(day.lessonTitle);
+
+    const detailSections = DAILY_LESSON_DETAIL_FIELDS
+      .map(([key, label]) => {
+        const text = day[key];
+        if (!text || typeof text !== 'string') return '';
+        const isWide = key === 'keyActivities' || key === 'learningObjective';
+        return `
+          <div style="background:#ffffff;border:1px solid #ccfbf1;border-radius:10px;padding:12px 16px;${isWide ? 'grid-column:1/-1;' : ''}">
+            <strong style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#0d9488;display:block;margin-bottom:5px;">${label}</strong>
+            <div style="margin:0;font-size:13.5px;line-height:1.65;color:#134e4a;">${renderTextToHTML(text)}</div>
+          </div>
+        `;
+      })
+      .filter(Boolean)
+      .join('');
+
+    return `
+      <details open style="background:#ffffff;border:1.5px solid #99f6e4;border-radius:14px;width:100%;margin-bottom:14px;box-shadow:0 2px 8px rgba(13,148,136,0.06);page-break-inside:avoid;overflow:hidden;">
+        <summary style="cursor:pointer;padding:14px 18px;font-weight:700;color:#0f766e;font-size:14.5px;display:flex;align-items:center;justify-content:between;background:#f0fdfa;border-bottom:1px solid #ccfbf1;user-select:none;">
+          <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;">
+            <span style="display:inline-flex;align-items:center;background:#0d9488;color:#fff;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:9999px;letter-spacing:0.04em;flex-shrink:0;">DAY ${dayNum}</span>
+            <span style="line-height:1.4;font-size:15px;color:#115e59;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHTML(title)}">${escapeHTML(title)}</span>
+          </div>
+          <span style="color:#0d9488;font-size:12px;font-weight:600;margin-left:12px;flex-shrink:0;">▼</span>
+        </summary>
+        <div style="padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;background:#fcfdfd;">
+          ${detailSections || '<p style="margin:8px 0;font-size:13px;color:#94a3b8;">No further details provided for this day.</p>'}
+        </div>
+      </details>
+    `;
+  }).join('');
+
+  return `
+    <div style="margin:24px 0;page-break-inside:avoid;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+        <span style="font-size:16px;">🗺️</span>
+        <h4 style="margin:0;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#0d9488;">Unit Pacing & Daily Lesson Sequence</h4>
+      </div>
+      <div style="display:flex;flex-direction:column;width:100%;">
+        ${cards}
+      </div>
+    </div>
+  `;
+};
+
+// ---- Shared grading-matrix table (rubric-builder's pointScaleHeaders+rubricCriteria, and
+// lesson-forge's fixed-column analyticRubric both resolve to this shape) ----
+const buildMatrixTableHTML = (headers: string[], rows: { label: string; cells: string[] }[]): string => {
+  const headHTML = headers.map(h => `<th style="background:#0d9488;color:#fff;padding:10px 12px;text-align:left;font-size:12px;font-weight:700;border:1px solid #0f766e;white-space:nowrap;">${renderTextToHTML(h)}</th>`).join('');
+  const rowsHTML = rows.map((row, i) => `
+    <tr style="background:${i % 2 === 0 ? '#f0fdfa' : '#ffffff'};">
+      <td style="font-weight:700;color:#0f766e;padding:10px 12px;border:1px solid #ccfbf1;vertical-align:top;font-size:13px;white-space:nowrap;">${renderTextToHTML(row.label)}</td>
+      ${row.cells.map(c => `<td style="padding:10px 12px;border:1px solid #ccfbf1;vertical-align:top;color:#134e4a;font-size:12.5px;line-height:1.55;">${renderTextToHTML(c)}</td>`).join('')}
+    </tr>
+  `).join('');
+  return `
+    <div style="overflow-x:auto;margin:14px 0;page-break-inside:avoid;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:600px;">
+        <thead><tr><th style="background:#134e4a;color:#fff;padding:10px 12px;text-align:left;font-size:12px;font-weight:700;border:1px solid #0f766e;">Criteria</th>${headHTML}</tr></thead>
+        <tbody>${rowsHTML}</tbody>
+      </table>
+    </div>
+  `;
+};
+
+// ---- Lesson-hook cards: each hook string starts with a bolded "**Title:**" the model was told to write ----
+const buildHooksCardsHTML = (hooks: string[]): string => {
+  const cards = hooks.map((hook, i) => {
+    const match = hook.match(/^\*\*(.+?)\*\*:?\s*([\s\S]*)$/);
+    const cardTitle = match ? match[1].replace(/:$/, '') : `Hook ${i + 1}`;
+    const body = match ? match[2] : hook;
+    return `
+      <div style="background:#fff7ed;border:1.5px solid #fed7aa;border-radius:14px;padding:16px 18px;margin-bottom:12px;page-break-inside:avoid;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:#ea580c;color:#fff;font-size:11px;font-weight:800;flex-shrink:0;">${i + 1}</span>
+          <h5 style="margin:0;font-size:14px;font-weight:800;color:#9a3412;">${escapeHTML(cardTitle)}</h5>
+        </div>
+        <p style="margin:0;font-size:13.5px;line-height:1.65;color:#7c2d12;">${renderTextToHTML(body)}</p>
+      </div>
+    `;
+  }).join('');
+  return `<div style="margin:12px 0;">${cards}</div>`;
+};
+
+// ---- Vocabulary term/definition cards ----
+const buildVocabCardsHTML = (terms: { term: unknown; definition: unknown }[]): string => {
+  const cards = terms.map(t => `
+    <div style="background:#ffffff;border:1.5px solid #e2e8f0;border-radius:12px;padding:12px 14px;page-break-inside:avoid;">
+      <h5 style="margin:0 0 4px 0;font-size:13.5px;font-weight:800;color:#0f766e;">${escapeHTML(String(t.term || ''))}</h5>
+      <p style="margin:0;font-size:12.5px;line-height:1.55;color:#475569;">${renderTextToHTML(String(t.definition || ''))}</p>
+    </div>
+  `).join('');
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:12px 0;">${cards}</div>`;
+};
+
+// ---- Gradual Release of Responsibility timeline (lesson-forge's instructionalSequence) ----
+const GRADUAL_RELEASE_STAGES: [string, string, string][] = [
+  ['hookAndEngage', 'Hook & Engage', '🎣'],
+  ['directInstruction', 'I Do — Direct Instruction', '🧑‍🏫'],
+  ['guidedPractice', 'We Do — Guided Practice', '🤝'],
+  ['independentPractice', 'You Do — Independent Practice', '✍️'],
+  ['closureAndExitTicket', 'Closure & Exit Ticket', '🏁'],
+];
+const buildGradualReleaseHTML = (seq: Record<string, unknown>): string => {
+  const stages = GRADUAL_RELEASE_STAGES
+    .map(([key, label, icon]) => (typeof seq[key] === 'string' && seq[key]) ? { label, icon, text: seq[key] as string } : null)
+    .filter((s): s is { label: string; icon: string; text: string } => s !== null);
+  const items = stages.map((s, i) => `
+    <div style="display:flex;gap:12px;page-break-inside:avoid;">
+      <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
+        <div style="width:34px;height:34px;border-radius:9999px;background:#0d9488;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;">${s.icon}</div>
+        ${i < stages.length - 1 ? '<div style="flex:1;width:2px;background:#99f6e4;margin:4px 0;"></div>' : ''}
+      </div>
+      <div style="padding-bottom:16px;flex:1;">
+        <h5 style="margin:0 0 4px 0;font-size:13px;font-weight:800;color:#0f766e;text-transform:uppercase;letter-spacing:0.04em;">${escapeHTML(s.label)}</h5>
+        <p style="margin:0;font-size:13.5px;line-height:1.6;color:#334155;">${renderTextToHTML(s.text)}</p>
+      </div>
+    </div>
+  `).join('');
+  return `<div style="margin:12px 0;">${items}</div>`;
+};
+
+// ---- Differentiation strategy cards (struggling / advanced / ELL) ----
+const DIFFERENTIATION_GROUPS: [string, string, string][] = [
+  ['forStrugglingLearners', 'Struggling Learners', '#2563eb'],
+  ['forAdvancedLearners', 'Advanced Learners', '#7c3aed'],
+  ['forEnglishLanguageLearners', 'English Language Learners', '#0d9488'],
+];
+const buildDifferentiationHTML = (diff: Record<string, unknown>): string => {
+  const cards = DIFFERENTIATION_GROUPS
+    .filter(([key]) => typeof diff[key] === 'string' && diff[key])
+    .map(([key, label, color]) => `
+      <div style="background:#ffffff;border:1.5px solid #e2e8f0;border-top:4px solid ${color};border-radius:12px;padding:14px;page-break-inside:avoid;">
+        <h5 style="margin:0 0 6px 0;font-size:12.5px;font-weight:800;color:${color};text-transform:uppercase;letter-spacing:0.04em;">${escapeHTML(label)}</h5>
+        <p style="margin:0;font-size:13px;line-height:1.6;color:#334155;">${renderTextToHTML(String(diff[key]))}</p>
+      </div>
+    `).join('');
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0;">${cards}</div>`;
+};
+
+// ---- Assessment method cards (formative / summative) ----
+const buildAssessmentMethodsHTML = (methods: Record<string, unknown>): string => {
+  const rows: [string, string, string][] = [
+    ['formative', 'Formative — During the Lesson', '📊'],
+    ['summative', 'Summative — Mastery Check', '🎯'],
+  ];
+  const cards = rows
+    .filter(([key]) => typeof methods[key] === 'string' && methods[key])
+    .map(([key, label, icon]) => `
+      <div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:14px;page-break-inside:avoid;">
+        <h5 style="margin:0 0 6px 0;font-size:12.5px;font-weight:800;color:#0f766e;display:flex;align-items:center;gap:6px;"><span>${icon}</span>${escapeHTML(label)}</h5>
+        <p style="margin:0;font-size:13px;line-height:1.6;color:#134e4a;">${renderTextToHTML(String(methods[key]))}</p>
+      </div>
+    `).join('');
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0;">${cards}</div>`;
+};
+
+// ---- Student handouts, each expandable to reveal its answer key ----
+const buildHandoutsHTML = (handouts: Record<string, unknown>[]): string => {
+  const cards = handouts.map((h, i) => {
+    const tasks = Array.isArray(h.exampleQuestionsOrTasks) ? h.exampleQuestionsOrTasks : [];
+    const answerKey = Array.isArray(h.answerKey) ? h.answerKey as Record<string, unknown>[] : [];
+    return `
+      <div style="background:#ffffff;border:1.5px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin-bottom:12px;page-break-inside:avoid;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span style="font-size:15px;">📎</span>
+          <h5 style="margin:0;font-size:14px;font-weight:800;color:#1e293b;">${escapeHTML(String(h.handoutTitle || `Handout ${i + 1}`))}</h5>
+        </div>
+        ${h.description ? `<p style="margin:0 0 10px 0;font-size:12.5px;color:#64748b;font-style:italic;">${renderTextToHTML(String(h.description))}</p>` : ''}
+        ${h.studentInstructions ? `<p style="margin:0 0 10px 0;font-size:13px;line-height:1.6;color:#334155;"><strong style="color:#0f172a;">Instructions:</strong> ${renderTextToHTML(String(h.studentInstructions))}</p>` : ''}
+        ${tasks.length > 0 ? `
+          <ol style="margin:0 0 10px 0;padding-left:20px;font-size:13px;line-height:1.7;color:#334155;">
+            ${tasks.map(t => `<li>${renderTextToHTML(String(t))}</li>`).join('')}
+          </ol>
+        ` : ''}
+        ${answerKey.length > 0 ? `
+          <details style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+            <summary style="cursor:pointer;padding:10px 14px;font-weight:700;color:#0d9488;font-size:12.5px;">📋 Teacher Answer Key (${answerKey.length})</summary>
+            <div style="padding:2px 14px 12px 14px;">
+              ${answerKey.map((a, qi) => `
+                <div style="margin-top:10px;padding-top:10px;${qi > 0 ? 'border-top:1px dashed #e2e8f0;' : ''}">
+                  <p style="margin:0 0 3px 0;font-size:12.5px;font-weight:700;color:#0f172a;">${qi + 1}. ${renderTextToHTML(String(a.question || ''))}</p>
+                  <p style="margin:0 0 3px 0;font-size:12.5px;color:#0d9488;font-weight:600;">Answer: ${renderTextToHTML(String(a.answer || ''))}</p>
+                  ${a.howToSolve ? `<p style="margin:0;font-size:12px;color:#64748b;">${renderTextToHTML(String(a.howToSolve))}</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </details>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+  return `<div style="margin:12px 0;">${cards}</div>`;
+};
+
+// ---- Ensures each MCQ option shows a leading letter without double-prefixing model output that
+// already includes one (worksheet-generator's schema asks for pre-prefixed options; assessment
+// studio's doesn't say either way, so this normalizes both). ----
+const ensureOptionLetter = (opt: string, idx: number): string => {
+  const trimmed = opt.trim();
+  if (/^[A-Za-z][).]\s/.test(trimmed)) return trimmed;
+  return `${String.fromCharCode(65 + idx)}) ${trimmed}`;
+};
+
+const buildOptionsListHTML = (options: unknown[]): string => `
+  <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;">
+    ${options.map((o, i) => `
+      <div style="font-size:12.5px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:5px 10px;">${renderTextToHTML(ensureOptionLetter(String(o), i))}</div>
+    `).join('')}
+  </div>
+`;
+
+// ---- Worksheet-generator's multipleChoiceQuestions / openEndedQuestions blocks ----
+const buildQuizBlockHTML = (block: Record<string, unknown>): string => {
+  const instructions = block.instructions ? String(block.instructions) : '';
+  const questions = Array.isArray(block.questions) ? block.questions : [];
+  const items = questions.map((q, i) => {
+    const isMcq = q && typeof q === 'object' && 'question' in (q as object);
+    const questionText = isMcq ? String((q as Record<string, unknown>).question || '') : String(q);
+    const options = isMcq && Array.isArray((q as Record<string, unknown>).options) ? (q as Record<string, unknown>).options as unknown[] : [];
+    return `
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 14px;margin-bottom:8px;page-break-inside:avoid;">
+        <p style="margin:0;font-size:13.5px;color:#1e3a8a;"><strong>${i + 1}.</strong> ${renderTextToHTML(questionText)}</p>
+        ${options.length > 0 ? buildOptionsListHTML(options) : ''}
+      </div>
+    `;
+  }).join('');
+  return `
+    <div style="margin:12px 0;">
+      ${instructions ? `<p style="margin:0 0 10px 0;font-size:13px;font-style:italic;color:#64748b;">${renderTextToHTML(instructions)}</p>` : ''}
+      ${items}
+    </div>
+  `;
+};
+
+// ---- Assessment Studio: exam-paper sections with per-question marks ----
+const buildExamSectionsHTML = (sections: Record<string, unknown>[]): string => {
+  const blocks = sections.map(section => {
+    const questions = Array.isArray(section.questions) ? section.questions as Record<string, unknown>[] : [];
+    const items = questions.map(q => `
+      <div style="border-bottom:1px solid #e2e8f0;padding:12px 0;page-break-inside:avoid;">
+        <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;">
+          <p style="margin:0;font-size:13.5px;color:#1e293b;flex:1;"><strong>${q.number ?? ''}.</strong> ${renderTextToHTML(String(q.questionText || ''))}</p>
+          ${q.marks ? `<span style="flex-shrink:0;font-size:11px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fde68a;border-radius:9999px;padding:2px 9px;white-space:nowrap;">${q.marks} mark${q.marks === 1 ? '' : 's'}</span>` : ''}
+        </div>
+        ${Array.isArray(q.options) && q.options.length > 0 ? buildOptionsListHTML(q.options) : ''}
+      </div>
+    `).join('');
+    return `
+      <div style="margin-bottom:18px;page-break-inside:avoid;">
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#134e4a;color:#fff;padding:10px 14px;border-radius:10px 10px 0 0;">
+          <h5 style="margin:0;font-size:13px;font-weight:800;">${escapeHTML(String(section.sectionTitle || ''))}</h5>
+          ${section.sectionTotalMarks ? `<span style="font-size:11.5px;font-weight:700;opacity:0.9;">${section.sectionTotalMarks} marks</span>` : ''}
+        </div>
+        <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 10px 10px;padding:0 14px;">${items}</div>
+      </div>
+    `;
+  }).join('');
+  return `<div style="margin:12px 0;">${blocks}</div>`;
+};
+
+// ---- Assessment Studio: sectioned answer key ----
+const buildExamAnswerKeyHTML = (answerKeySections: Record<string, unknown>[]): string => {
+  const blocks = answerKeySections.map(section => {
+    const answers = Array.isArray(section.answers) ? section.answers as Record<string, unknown>[] : [];
+    const items = answers.map(a => `
+      <div style="padding:8px 0;border-bottom:1px dashed #e2e8f0;">
+        <p style="margin:0;font-size:13px;color:#134e4a;">
+          <strong>${a.number ?? ''}.</strong>
+          ${a.correctOptionNumber ? `<span style="font-weight:700;">Option ${a.correctOptionNumber}</span> — ` : ''}
+          ${renderTextToHTML(String(a.answer || ''))}
+        </p>
+        ${a.howToSolve ? `<p style="margin:2px 0 0 0;font-size:12px;color:#64748b;">${renderTextToHTML(String(a.howToSolve))}</p>` : ''}
+      </div>
+    `).join('');
+    return `
+      <div style="margin-bottom:14px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:12px 16px;page-break-inside:avoid;">
+        <h5 style="margin:0 0 6px 0;font-size:12.5px;font-weight:800;color:#0f766e;">${escapeHTML(String(section.sectionTitle || ''))}</h5>
+        ${items}
+      </div>
+    `;
+  }).join('');
+  return `<div style="margin:12px 0;">${blocks}</div>`;
+};
+
+// ---- Text Proofreader: highlight the model's own <span class="proofread-correction"> markers ----
+// The model returns raw HTML markers around every changed word; escapeHTML would otherwise turn
+// them into visible literal tags instead of applying them, so they're pulled out before escaping
+// and swapped back in afterward as trusted <mark> markup (only the text content is trusted, never
+// any attributes the model might have added).
+const PROOFREAD_SPAN_REGEX = /<span[^>]*class=["']proofread-correction["'][^>]*>([\s\S]*?)<\/span>/gi;
+const buildProofreadHTML = (raw: string): string => {
+  let correctionCount = 0;
+  let html = '';
+  let lastIndex = 0;
+  PROOFREAD_SPAN_REGEX.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = PROOFREAD_SPAN_REGEX.exec(raw)) !== null) {
+    html += renderTextToHTML(raw.slice(lastIndex, match.index));
+    correctionCount++;
+    html += `<mark style="background:#fef08a;color:#713f12;padding:0 3px;border-radius:3px;font-weight:600;">${renderTextToHTML(match[1])}</mark>`;
+    lastIndex = match.index + match[0].length;
+  }
+  html += renderTextToHTML(raw.slice(lastIndex));
+
+  const legend = correctionCount > 0
+    ? `<div style="display:inline-flex;align-items:center;gap:6px;background:#fefce8;border:1px solid #fef08a;border-radius:9999px;padding:4px 12px;font-size:11.5px;font-weight:700;color:#854d0e;margin-bottom:12px;">
+        <span style="display:inline-block;width:10px;height:10px;background:#fef08a;border-radius:3px;"></span>
+        ${correctionCount} correction${correctionCount === 1 ? '' : 's'} highlighted
+      </div>`
+    : '';
+  return `
+    <div>
+      ${legend}
+      <div style="background:#ffffff;border:1.5px solid #e2e8f0;border-radius:12px;padding:18px 20px;font-size:14.5px;line-height:1.8;color:#1e293b;">${html}</div>
+    </div>
+  `;
+};
+
+// ---- Academic Content: reading-passage article styling ----
+const buildArticleHTML = (content: string): string => {
+  const words = content.trim().split(/\s+/).filter(Boolean).length;
+  const readingMinutes = Math.max(1, Math.round(words / 200));
+  return `
+    <div style="background:#fffdf7;border:1px solid #eee2c8;border-radius:14px;padding:26px 28px;">
+      <div style="font-size:11px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:14px;">📖 ${words} words · ~${readingMinutes} min read</div>
+      <div style="font-family:Georgia,'Times New Roman',serif;font-size:15.5px;line-height:1.85;color:#292524;text-align:justify;">${renderTextToHTML(content)}</div>
+    </div>
+  `;
+};
+
+// ---- Letter of Recommendation: formal letterhead styling ----
+const buildLetterHTML = (content: string): string => `
+  <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:4px;padding:36px 40px;box-shadow:0 1px 4px rgba(0,0,0,0.05);">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-size:14.5px;line-height:1.9;color:#1c1917;">${renderTextToHTML(content)}</div>
+  </div>
+`;
+
 // ---- Recursively convert JSON data to HTML string for contentEditable ----
-const buildValueHTML = (val: unknown): string => {
+// `key` is the field name this value was stored under in its parent object, when known — it lets
+// specific fields (e.g. "hooks", "proofreadText") get a tailored representation by name, on top of
+// the shape-based detection used for fields whose name varies but structure doesn't.
+const buildValueHTML = (val: unknown, key?: string): string => {
   if (val === null || val === undefined || val === "") return "";
   if (typeof val === "string" || typeof val === "number") {
-    const html = renderTextToHTML(String(val));
+    const text = String(val);
+    if (key === 'proofreadText') return buildProofreadHTML(text);
+    if (key === 'content') return buildArticleHTML(text);
+    if (key === 'letterContent') return buildLetterHTML(text);
+    const html = renderTextToHTML(text);
     return `<div style="margin-bottom:10px;color:#334155;line-height:1.7;font-size:15px">${html}</div>`;
   }
   if (Array.isArray(val)) {
     if (val.length === 0) return "";
+    // Day-by-day unit plan: render as an expandable pacing flow chart instead of a bullet list.
+    const isDailyLessonsArray = val.every(item => item && typeof item === 'object' && 'dayNumber' in item && 'lessonTitle' in item);
+    if (isDailyLessonsArray) {
+      return buildDailyLessonsFlowHTML(val as Record<string, unknown>[]);
+    }
+    // Lesson hooks: bolded-title strings the model was instructed to write, by field name.
+    if (key === 'hooks' && val.every(item => typeof item === 'string')) {
+      return buildHooksCardsHTML(val as string[]);
+    }
+    // Vocabulary term/definition pairs.
+    const isVocabArray = val.every(item => item && typeof item === 'object' && 'term' in item && 'definition' in item);
+    if (isVocabArray) {
+      return buildVocabCardsHTML(val as { term: unknown; definition: unknown }[]);
+    }
+    // Lesson-forge's fixed-column analytic rubric (Exemplary/Proficient/Developing/Needs Improvement).
+    const isAnalyticRubricArray = val.every(item => item && typeof item === 'object' && 'criteria' in item && 'exemplary' in item && 'proficient' in item);
+    if (isAnalyticRubricArray) {
+      const rows = (val as Record<string, unknown>[]).map(r => ({
+        label: String(r.criteria || ''),
+        cells: [String(r.exemplary || ''), String(r.proficient || ''), String(r.developing || ''), String(r.needsImprovement || '')],
+      }));
+      return buildMatrixTableHTML(['Exemplary (4)', 'Proficient (3)', 'Developing (2)', 'Needs Improvement (1)'], rows);
+    }
+    // Student handouts, each with its own expandable answer key.
+    const isHandoutsArray = val.every(item => item && typeof item === 'object' && 'handoutTitle' in item);
+    if (isHandoutsArray) {
+      return buildHandoutsHTML(val as Record<string, unknown>[]);
+    }
+    // Assessment Studio: sections of numbered, marked questions.
+    const isExamSectionsArray = val.every(item => item && typeof item === 'object' && 'sectionTitle' in item && 'questions' in item);
+    if (isExamSectionsArray) {
+      return buildExamSectionsHTML(val as Record<string, unknown>[]);
+    }
+    // Assessment Studio: sectioned answer key.
+    const isExamAnswerKeyArray = val.every(item => item && typeof item === 'object' && 'sectionTitle' in item && 'answers' in item);
+    if (isExamAnswerKeyArray) {
+      return buildExamAnswerKeyHTML(val as Record<string, unknown>[]);
+    }
     // If every item in this array is a visual diagram or image object, render directly without bullet points
     const isVisualArray = val.every(item => item && typeof item === 'object' && ('diagramTitle' in item || 'imagePrompt' in item || 'imageUrl' in item));
     if (isVisualArray) {
@@ -302,7 +712,32 @@ const buildValueHTML = (val: unknown): string => {
       `;
     }
 
-    // 6. Visual aids / diagram items
+    // 6. Worksheet-generator's MCQ / open-ended question blocks
+    if ('questions' in obj && Array.isArray(obj.questions) && obj.questions.length > 0) {
+      const qs = obj.questions;
+      const isMcqBlock = qs.every(q => q && typeof q === 'object' && 'question' in q);
+      const isOpenEndedBlock = qs.every(q => typeof q === 'string');
+      if (isMcqBlock || isOpenEndedBlock) {
+        return buildQuizBlockHTML(obj);
+      }
+    }
+
+    // 7. Gradual Release of Responsibility instructional sequence (lesson-forge)
+    if ('hookAndEngage' in obj || 'directInstruction' in obj || 'guidedPractice' in obj || 'independentPractice' in obj || 'closureAndExitTicket' in obj) {
+      return buildGradualReleaseHTML(obj);
+    }
+
+    // 8. Differentiation strategies (lesson-forge)
+    if ('forStrugglingLearners' in obj || 'forAdvancedLearners' in obj || 'forEnglishLanguageLearners' in obj) {
+      return buildDifferentiationHTML(obj);
+    }
+
+    // 9. Formative/summative assessment methods (lesson-forge)
+    if ('formative' in obj && 'summative' in obj) {
+      return buildAssessmentMethodsHTML(obj);
+    }
+
+    // 10. Visual aids / diagram items
     if ('diagramTitle' in obj || 'imagePrompt' in obj || 'imageUrl' in obj) {
       const rawTitle = String(obj.diagramTitle || obj.title || '');
       const cleanTitle = extractCleanTitle(rawTitle);
@@ -339,7 +774,7 @@ const buildValueHTML = (val: unknown): string => {
     const entries = Object.entries(obj);
     if (entries.length === 0) return "";
     const parts = entries.map(([k, v]) => {
-      const content = buildValueHTML(v);
+      const content = buildValueHTML(v, k);
       if (!content) return "";
       return `<div style="margin-bottom:12px"><h4 style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;color:#0d9488;margin-bottom:6px">${formatKey(k)}</h4><div>${content}</div></div>`;
     }).filter(Boolean).join("");
@@ -368,6 +803,7 @@ const SECTION_ORDER = [
   'analyticRubric', 'rubricCriteria', 'pointScaleHeaders',
   'feedbackBank',
   'culminatingActivities',
+  'sections',
   'answerKey'
 ];
 
@@ -393,12 +829,30 @@ const buildDocumentHTML = (docData: Record<string, unknown> | null | undefined):
   });
 
   // Render all sorted sections
+  const skipKeys = new Set<string>();
   for (const key of sortedKeys) {
-    const value = docData[key];
-    const content = buildValueHTML(value);
+    if (skipKeys.has(key)) continue;
+    let content: string;
+    let sectionLabel = formatKey(key);
+
+    // Rubric-builder's pointScaleHeaders (column labels) and rubricCriteria (row data) are two
+    // sibling fields that only make sense rendered together as one grading matrix.
+    if (key === 'rubricCriteria' && Array.isArray(docData[key]) && Array.isArray(docData.pointScaleHeaders)) {
+      const headers = (docData.pointScaleHeaders as unknown[]).map(String);
+      const rows = (docData[key] as Record<string, unknown>[]).map(c => ({
+        label: String(c.categoryName || ''),
+        cells: Array.isArray(c.descriptors) ? (c.descriptors as unknown[]).map(String) : headers.map(() => ''),
+      }));
+      content = buildMatrixTableHTML(headers, rows);
+      sectionLabel = 'Grading Rubric';
+      skipKeys.add('pointScaleHeaders');
+    } else {
+      content = buildValueHTML(docData[key], key);
+    }
+
     if (!content) continue;
     html += `<div id="section-${key}" style="margin-bottom:4px">`;
-    html += `<h2 style="font-family:Georgia,'Times New Roman',serif;font-size:13pt;font-weight:bold;text-transform:capitalize;border-bottom:1px solid #bbb;padding-bottom:3px;margin-top:20px;margin-bottom:8px">${formatKey(key)}</h2>`;
+    html += `<h2 style="font-family:Georgia,'Times New Roman',serif;font-size:13pt;font-weight:bold;text-transform:capitalize;border-bottom:1px solid #bbb;padding-bottom:3px;margin-top:20px;margin-bottom:8px">${sectionLabel}</h2>`;
     html += `<div>${content}</div>`;
     html += `</div>`;
   }
@@ -460,6 +914,10 @@ const EXPORT_STYLES = `
   th, td { border: 1px solid #999; padding: 6px 10px; text-align: left; font-size: 10pt; }
   th { background: #f0f0f0; font-weight: 600; }
   img { max-width: 100%; display: block; margin: 10px auto; }
+  /* Unit plan flow chart: printed/exported output should show every day fully, regardless of
+     which cards were left expanded/collapsed on screen. */
+  details > *:not(summary) { display: block !important; }
+  details summary { list-style: none; }
   .img-insert-btn, .add-block-bar, [data-no-export] { display: none !important; }
   .proofread-correction { color: #1a1a1a !important; font-weight: inherit !important; }
 `;
@@ -695,7 +1153,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   // ---- Copy to clipboard ----
   const handleCopy = () => {
     if (contentRef.current) {
-      const text = contentRef.current.innerText;
+      const text = getExpandedInnerText(contentRef.current);
       navigator.clipboard.writeText(text);
       alert("Document text copied to clipboard!");
     }
@@ -793,7 +1251,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   // ---- Export to TXT ----
   const handleExportTxt = () => {
     if (!contentRef.current) return;
-    const text = contentRef.current.innerText;
+    const text = getExpandedInnerText(contentRef.current);
     const cleanTitle = extractCleanTitle(localData.title);
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
