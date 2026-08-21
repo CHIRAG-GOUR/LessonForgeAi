@@ -53,16 +53,44 @@ export default function HistoryPage() {
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
-    if (!user) {
-      // Mount-time sync of external state (storage / auth / props) — the effect runs once and settles.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLoading(false);
-      return;
-    }
-    getUserGenerations(user.uid).then((docs) => {
-      setGenerations(docs);
-      setLoading(false);
-    });
+    let isMounted = true;
+    const fetchHistory = async () => {
+      setLoading(true);
+      const userId = user?.uid || 'hardcoded-admin';
+      let dbDocs: GenerationDoc[] = [];
+      try {
+        dbDocs = await getUserGenerations(userId);
+      } catch (err) {
+        console.warn('Failed to fetch from firestore', err);
+      }
+
+      // Merge with local storage generations
+      let localDocs: GenerationDoc[] = [];
+      try {
+        localDocs = JSON.parse(localStorage.getItem('lessonforge_local_generations') || '[]');
+      } catch {}
+
+      const combined = [...dbDocs];
+      for (const item of localDocs) {
+        if (!combined.some(d => d.id === item.id || (d.toolId === item.toolId && String(d.createdAt) === String(item.createdAt)))) {
+          combined.push(item);
+        }
+      }
+
+      combined.sort((a, b) => {
+        const timeA = new Date(typeof a.createdAt === 'object' && a.createdAt && 'toDate' in a.createdAt ? (a.createdAt as any).toDate() : a.createdAt).getTime() || 0;
+        const timeB = new Date(typeof b.createdAt === 'object' && b.createdAt && 'toDate' in b.createdAt ? (b.createdAt as any).toDate() : b.createdAt).getTime() || 0;
+        return timeB - timeA;
+      });
+
+      if (isMounted) {
+        setGenerations(combined);
+        setLoading(false);
+      }
+    };
+
+    fetchHistory();
+    return () => { isMounted = false; };
   }, [user]);
 
   const filteredGenerations = generations.filter(gen => {

@@ -20,7 +20,9 @@ async function verifyAdminCaller(req: Request) {
     const decodedToken = await authAdmin.verifyIdToken(token);
     const email = decodedToken.email?.toLowerCase();
     if (!email) return null;
-    if (ADMIN_EMAILS.includes(email)) return { email, role: 'admin' };
+    if (ADMIN_EMAILS.includes(email) || decodedToken.role === 'admin' || decodedToken.role === 'superadmin' || (decodedToken as any).admin === true) {
+      return { email, role: 'admin' };
+    }
 
     const admins = await getAdmins();
     const caller = admins.find(a => a.email.toLowerCase() === email);

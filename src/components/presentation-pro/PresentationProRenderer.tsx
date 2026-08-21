@@ -9,13 +9,17 @@ import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
 import { HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout } from './layouts';
 import { ImageGenerationProgress } from '@/components/engine/ImageGenerationProgress';
 import { apiFetch } from '@/lib/api-client';
+import FeedbackButtons from '@/components/engine/FeedbackButtons';
 
 interface Props {
   outline: PresentationOutline;
   selectedThemeId?: ThemeId;
+  toolId?: string;
+  inputs?: Record<string, unknown> | null;
+  generationId?: string | null;
 }
 
-export default function PresentationProRenderer({ outline, selectedThemeId = 'apple-keynote' }: Props) {
+export default function PresentationProRenderer({ outline, selectedThemeId = 'apple-keynote', toolId, inputs, generationId }: Props) {
   const [localThemeId, setLocalThemeId] = useState<ThemeId>(selectedThemeId);
   const selectedTheme = THEME_REGISTRY[localThemeId];
   
@@ -252,8 +256,11 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
       <div className="flex-1 flex flex-col">
         {/* Top Toolbar */}
         <div className="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between px-4 shrink-0 relative z-50">
-          <div className="font-semibold text-slate-800 dark:text-slate-200 truncate pr-4">
-            {presentation.title}
+          <div className="flex items-center gap-3 min-w-0 pr-4">
+            <div className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+              {presentation.title}
+            </div>
+            {toolId && <FeedbackButtons toolId={toolId} inputs={inputs} generationId={generationId} />}
           </div>
 
           {/* Font Controls */}

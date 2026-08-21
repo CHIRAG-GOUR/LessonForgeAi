@@ -5,6 +5,7 @@ import { Download, Plus, Trash2, Loader2, RefreshCw, Bold, Italic, Underline, Al
 import { Button } from "@/components/ui/button";
 import { ImageGenerationProgress } from "@/components/engine/ImageGenerationProgress";
 import { apiFetch } from '@/lib/api-client';
+import FeedbackButtons from '@/components/engine/FeedbackButtons';
 
 // ─── Interfaces & Types ───
 
@@ -615,7 +616,7 @@ function SlideContent({ slide, theme, showDetailedMode, template, onEdit }: { sl
 }
 
 // ─── Main Renderer ───
-export default function PresentationRenderer({ data, generationId }: { data: PresentationData; generationId?: string | null }) {
+export default function PresentationRenderer({ data, generationId, toolId, inputs }: { data: PresentationData; generationId?: string | null; toolId?: string; inputs?: Record<string, unknown> | null }) {
   const [localData, setLocalData] = useState<PresentationData>(data);
   const prevDataPropRef = useRef(data);
 
@@ -1208,9 +1209,12 @@ export default function PresentationRenderer({ data, generationId }: { data: Pre
       <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0">
         {/* Row 1: Title + Action Buttons */}
         <div className="flex items-center justify-between px-4 py-2 gap-3">
-          <div className="min-w-0 flex-1">
-            <h3 className="font-bold text-sm truncate" style={{ color: theme.textColor }}>{localData.title}</h3>
-            <p className="text-[10px] text-slate-500">{slides.length} slides · {theme.mood || 'Custom Theme'}</p>
+          <div className="min-w-0 flex-1 flex items-center gap-3">
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm truncate" style={{ color: theme.textColor }}>{localData.title}</h3>
+              <p className="text-[10px] text-slate-500">{slides.length} slides · {theme.mood || 'Custom Theme'}</p>
+            </div>
+            {toolId && <FeedbackButtons toolId={toolId} inputs={inputs} generationId={generationId} />}
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <Button

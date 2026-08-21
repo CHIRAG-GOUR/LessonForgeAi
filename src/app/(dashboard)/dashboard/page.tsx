@@ -7,6 +7,7 @@ import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { getUserProfile } from '@/data/users';
+import { apiFetch } from '@/lib/api-client';
 import {
   BookOpen,
   FileText,
@@ -117,6 +118,34 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
+  const [toolScores, setToolScores] = useState<Record<string, number>>({});
+  const [isPersonalized, setIsPersonalized] = useState(false);
+
+  // Fetch this educator's personalized tool ranking, built from their like/dislike history.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    apiFetch('/api/tool-recommendations')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.recommendations) return;
+        const scores: Record<string, number> = {};
+        for (const rec of data.recommendations as { toolId: string; score: number }[]) {
+          scores[rec.toolId] = rec.score;
+        }
+        setToolScores(scores);
+        setIsPersonalized(!!data.personalized);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  // Stable sort: preserves original ordering for tools with equal (e.g. zero) score, only
+  // reshuffling when there's an actual preference signal to act on.
+  const byPersonalizedScore = (a: { id: string }, b: { id: string }) =>
+    (toolScores[b.id] || 0) - (toolScores[a.id] || 0);
 
   // Fetch educator's actual name
   useEffect(() => {
@@ -285,8 +314,8 @@ export default function DashboardPage() {
 
       const cat = CATEGORIES.find(c => c.id === selectedCategory);
       return cat ? cat.ids.includes(tool.id) : true;
-    });
-  }, [searchQuery, selectedCategory, userData, user]);
+    }).sort(byPersonalizedScore);
+  }, [searchQuery, selectedCategory, userData, user, toolScores]);
 
   const copyPromptToClipboard = (promptText: string, id: string) => {
     navigator.clipboard.writeText(promptText);
@@ -495,9 +524,15 @@ export default function DashboardPage() {
             {CATEGORIES.map(category => {
               const visibleTools = category.ids
                 .map(id => toolMap.get(id))
-                .filter(t => t && isToolAllowed(t.id) && !t.hidden);
+                .filter(t => t && isToolAllowed(t.id) && !t.hidden)
+                .sort((a, b) => (toolScores[b?.id || ''] || 0) - (toolScores[a?.id || ''] || 0));
 
               if (visibleTools.length === 0) return null;
+
+              const topRecommendedId =
+                isPersonalized && visibleTools.length > 1 && (toolScores[visibleTools[0]?.id || ''] || 0) > 0.05
+                  ? visibleTools[0]?.id
+                  : null;
 
               return (
                 <div key={category.id} className="space-y-4">
@@ -536,9 +571,15 @@ export default function DashboardPage() {
                               <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-900/20 text-[var(--lf-primary)] group-hover:bg-[var(--lf-primary)] group-hover:text-white flex items-center justify-center transition-colors">
                                 {getToolIcon(tool.iconName, "w-5 h-5")}
                               </div>
-                              <span className="text-[11px] font-medium text-slate-400 group-hover:text-[var(--lf-primary)] flex items-center gap-1 transition-colors">
-                                Launch <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                              </span>
+                              {tool.id === topRecommendedId ? (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 flex items-center gap-1">
+                                  <Star className="w-2.5 h-2.5 fill-current" /> For You
+                                </span>
+                              ) : (
+                                <span className="text-[11px] font-medium text-slate-400 group-hover:text-[var(--lf-primary)] flex items-center gap-1 transition-colors">
+                                  Launch <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                                </span>
+                              )}
                             </div>
 
                             <div>

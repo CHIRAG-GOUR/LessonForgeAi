@@ -17,7 +17,7 @@ export interface GenerationDoc {
 const COLLECTION = 'lessonforge_generations';
 
 /** Save a generation to Firestore */
-export async function saveGeneration(data: Omit<GenerationDoc, 'id' | 'createdAt'>) {
+export async function saveGeneration(data: Omit<GenerationDoc, 'id' | 'createdAt'>): Promise<string> {
   try {
     const docRef = await adminDb.collection(COLLECTION).add({
       ...data,
@@ -33,11 +33,27 @@ export async function saveGeneration(data: Omit<GenerationDoc, 'id' | 'createdAt
 /** Get all generations for a user, most recent first */
 export async function getUserGenerations(userId: string): Promise<GenerationDoc[]> {
   try {
-    const snapshot = await adminDb.collection(COLLECTION)
-      .where('userId', '==', userId)
-      .orderBy('createdAt', 'desc')
-      .get();
-    return snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as GenerationDoc));
+    let docs: GenerationDoc[] = [];
+    try {
+      const snapshot = await adminDb.collection(COLLECTION)
+        .where('userId', '==', userId)
+        .orderBy('createdAt', 'desc')
+        .limit(100)
+        .get();
+      docs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as GenerationDoc));
+    } catch {
+      // Fallback without orderBy in case composite index is not yet built in Firestore
+      const snapshot = await adminDb.collection(COLLECTION)
+        .where('userId', '==', userId)
+        .get();
+      docs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as GenerationDoc));
+      docs.sort((a, b) => {
+        const timeA = new Date(typeof a.createdAt === 'object' && a.createdAt && 'toDate' in a.createdAt ? (a.createdAt as any).toDate() : a.createdAt).getTime() || 0;
+        const timeB = new Date(typeof b.createdAt === 'object' && b.createdAt && 'toDate' in b.createdAt ? (b.createdAt as any).toDate() : b.createdAt).getTime() || 0;
+        return timeB - timeA;
+      });
+    }
+    return docs;
   } catch (e) {
     console.error("getUserGenerations error", e);
     return [];
@@ -64,4 +80,3 @@ export async function updateGeneration(id: string, partialData: Partial<Generati
     console.error("updateGeneration error", e);
   }
 }
-

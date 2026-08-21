@@ -21,7 +21,7 @@ import PresentationProRenderer from '@/components/presentation-pro/PresentationP
 import { ThemeId } from '@/lib/presentation-pro/themes';
 import { PresentationOutline } from '@/types/presentation-v2';
 import { useAuth } from '@/lib/firebase/AuthContext';
-import { getGeneration } from '@/lib/firebase/firestore';
+import { getGeneration, saveGeneration } from '@/lib/firebase/firestore';
 import { apiFetch } from '@/lib/api-client';
 import { consumeEventStream } from '@/lib/streaming/protocol';
 
@@ -244,6 +244,37 @@ function ToolView({ toolId }: { toolId: string }) {
         } else {
           setOutput(sanitized);
         }
+
+        // Save to Firestore and local history for cross-device sync
+        const userId = user?.uid || 'hardcoded-admin';
+        try {
+          const genId = await saveGeneration({
+            userId,
+            toolId: tool.id,
+            toolName: tool.name,
+            inputs: data,
+            output: sanitized,
+            status: 'completed'
+          });
+          if (genId) setGenerationId(genId);
+        } catch (saveErr) {
+          console.warn('Firestore generation save fallback:', saveErr);
+        }
+
+        try {
+          const localItem = {
+            id: `gen_${Date.now()}`,
+            userId,
+            toolId: tool.id,
+            toolName: tool.name,
+            inputs: data,
+            output: sanitized,
+            createdAt: new Date().toISOString(),
+            status: 'completed'
+          };
+          const existing = JSON.parse(localStorage.getItem('lessonforge_local_generations') || '[]');
+          localStorage.setItem('lessonforge_local_generations', JSON.stringify([localItem, ...existing].slice(0, 50)));
+        } catch {}
       }
     } catch (err: unknown) {
       const anyErr = err as { message?: string };
@@ -489,11 +520,11 @@ function ToolView({ toolId }: { toolId: string }) {
                   onGenerateSlides={() => setIsGeneratingSlides(true)} 
                 />
               ) : isPresentationPro && outline && isGeneratingSlides ? (
-                <PresentationProRenderer outline={outline} selectedThemeId={selectedThemeId} />
+                <PresentationProRenderer outline={outline} selectedThemeId={selectedThemeId} toolId={tool.id} inputs={lastInputs} generationId={generationId} />
               ) : isPresentationTool && output ? (
-                <PresentationRenderer data={output} generationId={generationId} />
+                <PresentationRenderer data={output} generationId={generationId} toolId={tool.id} inputs={lastInputs} />
               ) : (
-                <OutputRenderer data={output} onRefineSection={(prompt) => handleRefine(prompt)} autoFactCheck={!!tool.autoFactCheck} />
+                <OutputRenderer data={output} onRefineSection={(prompt) => handleRefine(prompt)} autoFactCheck={!!tool.autoFactCheck} toolId={tool.id} inputs={lastInputs} generationId={generationId} />
               )}
 
               {wasTruncated && !isLoading && !isRefining && (

@@ -12,6 +12,7 @@ import { useRef, useState, useEffect } from "react";
 import { apiFetch } from '@/lib/api-client';
 import { consumeImageStream, type StreamEvent } from '@/lib/streaming/protocol';
 import { findImageTargets } from '@/lib/images/document-targets';
+import FeedbackButtons from '@/components/engine/FeedbackButtons';
 
 // Helper: convert camelCase key to Title Case
 const formatKey = (key: string): string => {
@@ -492,10 +493,13 @@ interface SlideItem {
 }
 
 // ---- The OutputRenderer Component ----
-export default function OutputRenderer({ data, onRefineSection: _onRefineSection, autoFactCheck = false }: { 
-  data: Record<string, unknown> | null | undefined; 
+export default function OutputRenderer({ data, onRefineSection: _onRefineSection, autoFactCheck = false, toolId, inputs, generationId }: {
+  data: Record<string, unknown> | null | undefined;
   onRefineSection?: (prompt: string) => void;
   autoFactCheck?: boolean;
+  toolId?: string;
+  inputs?: Record<string, unknown> | null;
+  generationId?: string | null;
 }) {
   const [localData, setLocalData] = useState<Record<string, unknown> | null>(data || null);
   const [isStudentMode, setIsStudentMode] = useState(false);
@@ -1047,9 +1051,12 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
 
       {/* ═══ Top bar: document title + export actions ═══ */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 gap-3 shrink-0">
-        <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300 truncate max-w-75" title={cleanHeaderTitle}>
-          {cleanHeaderTitle}
-        </h3>
+        <div className="flex items-center gap-3 min-w-0">
+          <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300 truncate max-w-75" title={cleanHeaderTitle}>
+            {cleanHeaderTitle}
+          </h3>
+          {toolId && <FeedbackButtons toolId={toolId} inputs={inputs} generationId={generationId} />}
+        </div>
         <div className="flex flex-wrap gap-1.5 items-center">
           {/* AI Diagram Generator Button */}
           <Button
