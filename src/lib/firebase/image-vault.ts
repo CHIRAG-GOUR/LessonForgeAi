@@ -107,16 +107,17 @@ export async function findMatchingImage(
       const data = doc.data() as SharedAssetRecord;
       if (!data.storageUrl || excludeUrls.includes(data.storageUrl)) continue;
 
+      // Style must match — this used to be a soft +1.5 bonus, which meant a topic-overlap hit
+      // in a *different* style still won (e.g. picking a new "Visual Style" for the same prompt
+      // kept returning the previous style's cached image instead of generating a new one).
+      if (normalizeTopic(data.artStyle || '') !== normalizedStyle) continue;
+
       const candidateTokens = new Set([...(data.keywords || []), ...(data.possibleTopics || [])]);
       const overlap = searchTokens.filter(token => candidateTokens.has(token)).length;
       // Require real overlap, not a single incidental word.
       if (overlap < 2) continue;
 
-      // Prefer candidates drawn in the same art style so a document stays visually coherent.
-      const styleBonus = normalizeTopic(data.artStyle || '') === normalizedStyle ? 1.5 : 0;
-      const score = overlap + styleBonus;
-
-      if (!best || score > best.score) best = { record: data, score };
+      if (!best || overlap > best.score) best = { record: data, score: overlap };
     }
 
     if (!best) return null;
