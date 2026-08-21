@@ -1,3 +1,5 @@
+import type { Schema } from '@google/genai';
+
 export type InputType = 'text' | 'textarea' | 'select' | 'multiselect' | 'number' | 'file';
 
 export interface ToolInput {
@@ -17,19 +19,22 @@ export interface ToolConfig {
   iconName: string;
   inputs: ToolInput[];
   systemPrompt: string;
-  outputSchema: any; // Used by Gemini structured output
-  exemplarInputs?: Record<string, any>;
-  exemplarOutput?: any;
+  /** Gemini structured-output schema for this tool. */
+  outputSchema: Schema;
+  exemplarInputs?: Record<string, string | string[]>;
+  exemplarOutput?: Record<string, unknown>;
   hidden?: boolean;
+  /** Run the grounded fact check automatically — for tools whose output reaches students verbatim. */
+  autoFactCheck?: boolean;
 }
 
 export interface GenerationRecord {
   id: string;
   userId: string;
   toolId: string;
-  inputs: Record<string, any>;
+  inputs: Record<string, unknown>;
   fileUrls?: string[];
-  output: any;
+  output: Record<string, unknown>;
   createdAt: string;
   status: 'completed' | 'failed';
 }

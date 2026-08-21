@@ -4,6 +4,7 @@ import { getStorage } from 'firebase-admin/storage';
 import { getAuth } from 'firebase-admin/auth';
 import fs from 'fs';
 import path from 'path';
+import { errorMessage } from '@/lib/errors';
 
 function getFirebaseApp() {
   if (getApps().length > 0) {
@@ -33,9 +34,9 @@ function getFirebaseApp() {
         credential: cert(serviceAccount),
         storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || 'skillizee-products.firebasestorage.app',
       });
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('Failed to parse FIREBASE_SERVICE_ACCOUNT env var:', e);
-      throw new Error(`Failed to parse FIREBASE_SERVICE_ACCOUNT environment variable: ${e.message}`);
+      throw new Error(`Failed to parse FIREBASE_SERVICE_ACCOUNT environment variable: ${errorMessage(e)}`);
     }
   }
 
@@ -49,7 +50,7 @@ function getFirebaseApp() {
         storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || 'skillizee-products.firebasestorage.app',
       });
     }
-  } catch (e: any) {
+  } catch (e: unknown) {
     console.error('Failed to load local firebase-service-account.json:', e);
   }
 

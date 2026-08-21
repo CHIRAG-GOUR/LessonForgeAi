@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
+import { errorMessage } from '@/lib/errors';
 
 // Force Node.js runtime (not Edge) — required for Buffer and mammoth
 export const runtime = 'nodejs';
@@ -6,6 +8,10 @@ export const maxDuration = 30;
 
 export async function POST(req: Request) {
   try {
+    // Reject anonymous callers before spending model quota on them.
+    const authedUser = await getRequestUser(req);
+    if (!authedUser) return unauthorized();
+
     const formData = await req.formData();
     const file = formData.get('file') as File;
     const url = formData.get('url') as string;
@@ -34,7 +40,7 @@ export async function POST(req: Request) {
           .replace(/\s+/g, ' ')
           .trim();
         return NextResponse.json({ text: text.substring(0, 150000) });
-      } catch (e: any) {
+      } catch (e: unknown) {
         return NextResponse.json({ text: `[Failed to fetch URL: ${url}]` });
       }
     }
@@ -55,8 +61,8 @@ export async function POST(req: Request) {
         // extractText returns a string if mergePages is true, wait, the docs say { totalPages, text }. 
         // Let's handle both just in case:
         text = typeof extracted === 'string' ? extracted : (extracted.text || '');
-      } catch (e: any) {
-        console.error('PDF parse error:', e.message);
+      } catch (e: unknown) {
+        console.error('PDF parse error:', errorMessage(e));
         return NextResponse.json({ error: 'Failed to parse PDF document. It might be scanned or corrupted.' }, { status: 400 });
       }
     } else if (file.name.endsWith('.docx') || file.name.endsWith('.doc')) {
@@ -64,8 +70,8 @@ export async function POST(req: Request) {
         const mammoth = await import('mammoth');
         const result = await mammoth.default.extractRawText({ buffer });
         text = result.value;
-      } catch (e: any) {
-        console.error('DOCX parse error:', e.message);
+      } catch (e: unknown) {
+        console.error('DOCX parse error:', errorMessage(e));
         return NextResponse.json({ error: 'Failed to parse Word document. Please ensure it is a valid .docx file.' }, { status: 400 });
       }
     } else if (file.name.endsWith('.txt') || file.name.endsWith('.md') || file.name.endsWith('.csv')) {
@@ -79,7 +85,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ text: limitedText });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Extraction error:', error);
     return NextResponse.json({ error: 'Failed to extract file content. Please try a different file format.' }, { status: 500 });
   }

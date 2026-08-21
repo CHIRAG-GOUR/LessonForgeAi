@@ -1,5 +1,8 @@
 import { NextRequest } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
+import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
+import { encodeEvent } from '@/lib/streaming/protocol';
+import { errorMessage } from '@/lib/errors';
 
 
 
@@ -41,6 +44,10 @@ export const maxDuration = 120; // Serverless function timeout (seconds)
 
 export async function POST(req: NextRequest) {
   try {
+    // Reject anonymous callers before spending model quota on them.
+    const authedUser = await getRequestUser(req);
+    if (!authedUser) return unauthorized();
+
     const body = await req.json();
     const { topic, gradeLevel, numberOfSlides, presentationStyle, designMood, presentationDepth, additionalCriteria } = body;
 
@@ -197,13 +204,14 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
-        // Enqueue whitespace immediately to prevent Vercel's 25s initial response timeout.
-        controller.enqueue(encoder.encode("  \n"));
+        // Open the stream immediately so the platform sees a response within its initial window.
+        controller.enqueue(encoder.encode(encodeEvent({ t: 'hb' })));
 
-        // Keep sending whitespace every 10s to prevent Vercel 504
+        // Framed heartbeats are safe at any point in the stream, so this keeps running for the
+        // whole generation rather than only until the first content byte.
         const keepAlive = setInterval(() => {
-          try { controller.enqueue(encoder.encode(" ")); } catch { /* stream closed */ }
-        }, 10000);
+          try { controller.enqueue(encoder.encode(encodeEvent({ t: 'hb' }))); } catch { /* stream closed */ }
+        }, 5000);
 
         try {
           const response = await gemini.models.generateContent({
@@ -221,7 +229,7 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
 
           clearInterval(keepAlive);
 
-          let jsonText = response.text || '';
+          const jsonText = response.text || '';
 
           // Validate JSON — if invalid, attempt server-side repair
           let validJson: string;
@@ -233,14 +241,15 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
             validJson = repairJson(jsonText);
           }
 
-          controller.enqueue(encoder.encode(validJson));
+          controller.enqueue(encoder.encode(encodeEvent({ t: 'c', d: validJson })));
+          controller.enqueue(encoder.encode(encodeEvent({ t: 'end' })));
           controller.close();
         } catch (error) {
           clearInterval(keepAlive);
           console.error("Presentation generation error:", error);
           // Send error as JSON so the client can display it
           const errMsg = (error as any)?.message || 'Generation failed';
-          controller.enqueue(encoder.encode(JSON.stringify({ error: errMsg })));
+          controller.enqueue(encoder.encode(encodeEvent({ t: 'err', m: errMsg })));
           controller.close();
         }
       }
@@ -254,14 +263,14 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
       }
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Presentation Generation Error:', error);
-    const errorMessage = error.message || '';
+    const message = errorMessage(error);
 
-    if (errorMessage.includes('RESOURCE_EXHAUSTED')) {
+    if (message.includes('RESOURCE_EXHAUSTED')) {
       return new Response(JSON.stringify({ error: 'Service limit reached. Please try again later or contact support.' }), { status: 429, headers: { 'Content-Type': 'application/json' } });
     }
-    return new Response(JSON.stringify({ error: errorMessage || 'Failed to generate presentation' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ error: message || 'Failed to generate presentation' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   }
 }
 

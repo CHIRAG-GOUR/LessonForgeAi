@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
+import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 
 export async function POST(req: Request) {
   try {
+    // Reject anonymous callers before spending model quota on them.
+    const authedUser = await getRequestUser(req);
+    if (!authedUser) return unauthorized();
+
     const formData = await req.formData();
     
     // Upload to tmpfiles.org for temporary hosting (lasts 60 mins)

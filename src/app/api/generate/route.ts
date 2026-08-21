@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
 import { getToolConfig } from '@/config/tools';
+import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
+import { encodeEvent } from '@/lib/streaming/protocol';
 
 /**
  * Rejects URLs that point at anything other than a public web host.
@@ -76,6 +78,10 @@ export const runtime = 'edge';
 
 export async function POST(req: NextRequest) {
   try {
+    // Reject anonymous callers before spending model quota on them.
+    const authedUser = await getRequestUser(req);
+    if (!authedUser) return unauthorized();
+
     const body = await req.json();
     const { toolId, inputs, fileUrls, previousOutput, refinementPrompt, preContext, teacherName, classesTaught } = body;
 
@@ -213,14 +219,14 @@ export async function POST(req: NextRequest) {
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
-        // Enqueue whitespace immediately to open HTTP 200 connection stream
-        controller.enqueue(encoder.encode("  \n"));
+        // Open the HTTP 200 stream immediately.
+        controller.enqueue(encoder.encode(encodeEvent({ t: 'hb' })));
 
-        // Heartbeat timer: Sends a single whitespace byte every 2 seconds while Gemini processes
-        // This keeps the Vercel Edge connection alive infinitely during 70k+ token processing
+        // Heartbeat every 2s for the whole generation. Because each event is its own line this
+        // is safe between content frames — it can never land inside the model's JSON.
         const heartbeat = setInterval(() => {
           try {
-            controller.enqueue(encoder.encode(" "));
+            controller.enqueue(encoder.encode(encodeEvent({ t: 'hb' })));
           } catch {
             clearInterval(heartbeat);
           }
@@ -254,20 +260,27 @@ export async function POST(req: NextRequest) {
             }
           });
 
+          let finishReason: string | undefined;
           for await (const chunk of stream) {
-            clearInterval(heartbeat);
             if (chunk.text) {
-              controller.enqueue(encoder.encode(chunk.text));
+              controller.enqueue(encoder.encode(encodeEvent({ t: 'c', d: chunk.text })));
             }
+            const reason = chunk.candidates?.[0]?.finishReason;
+            if (reason) finishReason = String(reason);
           }
           clearInterval(heartbeat);
+          // MAX_TOKENS means the document was cut off mid-structure. Report it explicitly rather
+          // than letting the client discover it as a JSON parse failure.
+          controller.enqueue(encoder.encode(encodeEvent({
+            t: 'end',
+            truncated: finishReason === 'MAX_TOKENS'
+          })));
           controller.close();
         } catch (error: unknown) {
           clearInterval(heartbeat);
           console.error("Streaming error:", error);
           const errorMessage = error instanceof Error ? error.message : 'Unknown streaming error';
-          const errorJson = JSON.stringify({ error: errorMessage });
-          controller.enqueue(encoder.encode(`\n\n${errorJson}`));
+          controller.enqueue(encoder.encode(encodeEvent({ t: 'err', m: errorMessage })));
           controller.close();
         } finally {
           clearInterval(heartbeat);

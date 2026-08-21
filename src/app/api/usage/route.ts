@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { incrementUserUsage } from '@/data/authStore';
 import { authAdmin } from '@/lib/firebase/admin';
+import { errorMessage } from '@/lib/errors';
 
 export async function POST(req: Request) {
   try {
@@ -20,8 +21,8 @@ export async function POST(req: Request) {
     await incrementUserUsage(email, toolId);
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Usage Tracking Error:', error);
-    return NextResponse.json({ error: error.message || 'Failed to track usage' }, { status: 500 });
+    return NextResponse.json({ error: errorMessage(error) || 'Failed to track usage' }, { status: 500 });
   }
 }

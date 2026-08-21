@@ -1,5 +1,5 @@
 import pptxgen from 'pptxgenjs';
-import { PresentationV2 } from '@/types/presentation-v2';
+import { PresentationV2, SlideItem } from '@/types/presentation-v2';
 import { THEME_REGISTRY, ThemeId } from './themes';
 
 export async function exportToPptx(presentation: PresentationV2, themeId: ThemeId = 'apple-keynote') {
@@ -48,7 +48,8 @@ export async function exportToPptx(presentation: PresentationV2, themeId: ThemeI
     const subtitleText = slide.content.subtitle || '';
     const bodyText = slide.content.bodyText || '';
 
-    const addMedia = (x: any, y: any, w: any, h: any) => {
+    type Coord = number | `${number}%`;
+    const addMedia = (x: Coord, y: Coord, w: Coord, h: Coord) => {
       if (slide.content.mediaUrl) {
         pptxSlide.addImage({ path: slide.content.mediaUrl, x, y, w, h, sizing: { type: 'cover', w, h } });
       }
@@ -91,11 +92,11 @@ export async function exportToPptx(presentation: PresentationV2, themeId: ThemeI
         if (slide.content.items && slide.content.items.length > 0) {
           const itemCount = slide.content.items.length;
           const widthPerItem = 90 / itemCount;
-          slide.content.items.forEach((item: any, i: number) => {
+          slide.content.items.forEach((item: SlideItem, i: number) => {
             const xPos = 5 + (i * widthPerItem);
             pptxSlide.addText(item.value || '', { ...titleProps, color: accentColor, x: `${xPos}%`, y: '45%', w: `${widthPerItem - 2}%`, fontSize: 48, align: 'center' });
-            pptxSlide.addText(item.heading, { ...titleProps, x: `${xPos}%`, y: '65%', w: `${widthPerItem - 2}%`, fontSize: 18, align: 'center' });
-            pptxSlide.addText(item.text, { ...bodyProps, x: `${xPos}%`, y: '75%', w: `${widthPerItem - 2}%`, fontSize: 12, align: 'center' });
+            pptxSlide.addText(item.heading || '', { ...titleProps, x: `${xPos}%`, y: '65%', w: `${widthPerItem - 2}%`, fontSize: 18, align: 'center' });
+            pptxSlide.addText(item.text || '', { ...bodyProps, x: `${xPos}%`, y: '75%', w: `${widthPerItem - 2}%`, fontSize: 12, align: 'center' });
           });
         }
         break;
@@ -111,15 +112,15 @@ export async function exportToPptx(presentation: PresentationV2, themeId: ThemeI
           const itemCount = Math.min(slide.content.items.length, 4);
           const widthPerItem = 80 / (itemCount > 1 ? itemCount - 1 : 1);
           
-          slide.content.items.slice(0, 4).forEach((item: any, i: number) => {
+          slide.content.items.slice(0, 4).forEach((item: SlideItem, i: number) => {
             const xPos = 10 + (i * widthPerItem);
             // Circle
             pptxSlide.addShape((pptx.ShapeType as any).oval || (pptx.ShapeType as any).ellipse || 'ellipse', { x: `${xPos - 2}%`, y: '46%', w: '4%', h: '8%', fill: { color: bgColor }, line: { color: accentColor, width: 3 } });
             pptxSlide.addText(`${i + 1}`, { fontFace: themeStyles.fontFamilyHeading, color: accentColor, x: `${xPos - 2}%`, y: '46%', w: '4%', h: '8%', fontSize: 14, align: 'center', valign: 'middle', bold: true });
             
             // Text
-            pptxSlide.addText(item.heading, { ...titleProps, x: `${xPos - 7.5}%`, y: '58%', w: '15%', fontSize: 16, align: 'center' });
-            pptxSlide.addText(item.text, { ...bodyProps, x: `${xPos - 7.5}%`, y: '68%', w: '15%', fontSize: 12, align: 'center' });
+            pptxSlide.addText(item.heading || '', { ...titleProps, x: `${xPos - 7.5}%`, y: '58%', w: '15%', fontSize: 16, align: 'center' });
+            pptxSlide.addText(item.text || '', { ...bodyProps, x: `${xPos - 7.5}%`, y: '68%', w: '15%', fontSize: 12, align: 'center' });
           });
         }
         break;
@@ -138,7 +139,7 @@ export async function exportToPptx(presentation: PresentationV2, themeId: ThemeI
           const widthPerItem = isTwoGrid ? 40 : 28;
           const xGap = isTwoGrid ? 10 : 4;
           
-          slide.content.items.forEach((item: any, i: number) => {
+          slide.content.items.forEach((item: SlideItem, i: number) => {
             const xPos = 5 + (i * (widthPerItem + xGap));
             
             // Card background based on theme style
@@ -149,8 +150,8 @@ export async function exportToPptx(presentation: PresentationV2, themeId: ThemeI
             if (item.value) {
               pptxSlide.addText(item.value, { ...titleProps, color: accentColor, x: `${xPos + 2}%`, y: `${parseInt(yStart) + 5}%`, w: `${widthPerItem - 4}%`, fontSize: 36 });
             }
-            pptxSlide.addText(item.heading, { ...titleProps, x: `${xPos + 2}%`, y: `${parseInt(yStart) + 20}%`, w: `${widthPerItem - 4}%`, fontSize: 18 });
-            pptxSlide.addText(item.text, { ...bodyProps, x: `${xPos + 2}%`, y: `${parseInt(yStart) + 32}%`, w: `${widthPerItem - 4}%`, fontSize: 14 });
+            pptxSlide.addText(item.heading || '', { ...titleProps, x: `${xPos + 2}%`, y: `${parseInt(yStart) + 20}%`, w: `${widthPerItem - 4}%`, fontSize: 18 });
+            pptxSlide.addText(item.text || '', { ...bodyProps, x: `${xPos + 2}%`, y: `${parseInt(yStart) + 32}%`, w: `${widthPerItem - 4}%`, fontSize: 14 });
           });
         }
         break;

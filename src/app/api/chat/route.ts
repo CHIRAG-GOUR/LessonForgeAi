@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
+import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
+import { errorMessage } from '@/lib/errors';
 
 export async function POST(req: NextRequest) {
   try {
+    // Reject anonymous callers before spending model quota on them.
+    const authedUser = await getRequestUser(req);
+    if (!authedUser) return unauthorized();
+
     const { messages } = await req.json();
 
     if (!messages || !Array.isArray(messages)) {
@@ -29,8 +35,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ text: response.text });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Chat API Error:", error);
-    return NextResponse.json({ error: error.message || 'Failed to generate chat response' }, { status: 500 });
+    return NextResponse.json({ error: errorMessage(error) || 'Failed to generate chat response' }, { status: 500 });
   }
 }

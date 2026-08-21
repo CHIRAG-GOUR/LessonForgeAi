@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
 import { HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout } from './layouts';
 import { ImageGenerationProgress } from '@/components/engine/ImageGenerationProgress';
+import { apiFetch } from '@/lib/api-client';
 
 interface Props {
   outline: PresentationOutline;
@@ -70,7 +71,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
     }, 400);
 
     try {
-      const response = await fetch('/api/generate-slide-image', {
+      const response = await apiFetch('/api/generate-slide-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt, artStyle: 'modern professional presentation' })
@@ -139,7 +140,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
         });
 
         try {
-          const res = await fetch('/api/presentation-pro/slide-generator', {
+          const res = await apiFetch('/api/presentation-pro/slide-generator', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

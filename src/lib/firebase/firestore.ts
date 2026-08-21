@@ -7,9 +7,10 @@ export interface GenerationDoc {
   userId: string;
   toolId: string;
   toolName: string;
-  inputs: Record<string, any>;
-  output: any;
-  createdAt: any;
+  inputs: Record<string, unknown>;
+  output: Record<string, unknown>;
+  /** ISO string for documents written by saveGeneration; older rows may hold a Firestore Timestamp. */
+  createdAt: string | number | { toDate: () => Date };
   status: 'completed' | 'failed';
 }
 

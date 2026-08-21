@@ -1,9 +1,25 @@
 import { NextResponse } from 'next/server';
 import { getAdmins, saveAdmins } from '@/data/authStore';
 import { toolsConfig } from '@/config/tools';
+import { getRequestUser } from '@/lib/auth/verify-token';
+import { errorMessage } from '@/lib/errors';
 
-export async function GET(req: Request) {
+// This endpoint rewrites every teacher's tool permissions, so it is restricted to the same
+// admin accounts that govern the admin panel.
+const ADMIN_EMAILS = [
+  'pa1@skillizee.io',
+  'aarna@cambridgecourtgroup.com',
+  'tech@skillizee.io',
+  'pm@skillizee.io'
+];
+
+export async function POST(req: Request) {
   try {
+    const authedUser = await getRequestUser(req);
+    const email = authedUser?.email?.toLowerCase();
+    if (!email || !ADMIN_EMAILS.includes(email)) {
+      return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 });
+    }
     const admins = await getAdmins();
     const allTools = toolsConfig.map(t => t.id);
     
@@ -18,7 +34,7 @@ export async function GET(req: Request) {
     
     const pptToolId = pptTool?.id;
 
-    for (let admin of admins) {
+    for (const admin of admins) {
       if (admin.role === 'teacher') {
         let toolsToAllow = [...allTools];
         
@@ -38,7 +54,7 @@ export async function GET(req: Request) {
       pptToolId,
       updatedAdmins: admins 
     });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ error: errorMessage(err) }, { status: 500 });
   }
 }

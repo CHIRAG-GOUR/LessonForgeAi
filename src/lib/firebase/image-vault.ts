@@ -37,8 +37,30 @@ export function createPromptHash(prompt: string, artStyle: string = ''): string 
   return crypto.createHash('sha256').update(normalized).digest('hex').substring(0, 24);
 }
 
+
+// Words that appear in nearly every generated image prompt and would otherwise create
+// meaningless matches between unrelated diagrams.
+const STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'this', 'that', 'from', 'into', 'a', 'an', 'of', 'on', 'in',
+  'diagram', 'illustration', 'image', 'visual', 'educational', 'clean', 'background', 'white',
+  'labeled', 'clear', 'high', 'quality', 'style', 'textbook', 'infographic', 'showing', 'simple'
+]);
+
 /**
- * Check if an exact matching educational image already exists in the Firestore asset vault
+ * Reduces a prompt to the distinctive terms used to look up reusable art in the vault.
+ */
+export function buildSearchTokens(prompt: string): string[] {
+  return Array.from(
+    new Set(
+      normalizeTopic(prompt)
+        .split(' ')
+        .filter(word => word.length > 3 && !STOP_WORDS.has(word))
+    )
+  );
+}
+
+/**
+ * Finds a reusable educational image already exists in the Firestore asset vault
  */
 export async function findMatchingImage(
   topicOrPrompt: string,
@@ -49,22 +71,61 @@ export async function findMatchingImage(
     const hash = createPromptHash(topicOrPrompt, artStyle);
     const collectionRef = db.collection('lessonforge_shared_assets');
 
-    // Only allow Exact hash match (same prompt + style)
+    // 1. Exact match on the prompt + style hash.
     const exactDoc = await collectionRef.doc(hash).get();
     if (exactDoc.exists) {
       const data = exactDoc.data() as SharedAssetRecord;
       // Do not reuse if already used in this same document output
-      if (data.storageUrl && excludeUrls.includes(data.storageUrl)) {
-        return null;
+      if (!data.storageUrl || !excludeUrls.includes(data.storageUrl)) {
+        await collectionRef.doc(hash).update({
+          reuseCount: (data.reuseCount || 0) + 1,
+          lastUsedAt: Date.now()
+        });
+        return { ...data, reuseCount: (data.reuseCount || 0) + 1 };
       }
-      await collectionRef.doc(hash).update({
-        reuseCount: (data.reuseCount || 0) + 1,
-        lastUsedAt: Date.now()
-      });
-      return { ...data, reuseCount: (data.reuseCount || 0) + 1 };
     }
 
-    return null;
+    // 2. Semantic match on the curriculum taxonomy recorded at save time.
+    //    Two teachers rarely phrase the same diagram identically ("water cycle diagram" vs
+    //    "the cycle of evaporation and condensation"), so an exact-hash-only vault almost never
+    //    hits across users. Matching on indexed keywords makes the shared vault actually shared.
+    const searchTokens = buildSearchTokens(topicOrPrompt);
+    if (searchTokens.length === 0) return null;
+
+    // Firestore allows at most 10 values in an array-contains-any filter.
+    const snapshot = await collectionRef
+      .where('keywords', 'array-contains-any', searchTokens.slice(0, 10))
+      .limit(25)
+      .get();
+
+    if (snapshot.empty) return null;
+
+    const normalizedStyle = normalizeTopic(artStyle);
+    let best: { record: SharedAssetRecord; score: number } | null = null;
+
+    for (const doc of snapshot.docs) {
+      const data = doc.data() as SharedAssetRecord;
+      if (!data.storageUrl || excludeUrls.includes(data.storageUrl)) continue;
+
+      const candidateTokens = new Set([...(data.keywords || []), ...(data.possibleTopics || [])]);
+      const overlap = searchTokens.filter(token => candidateTokens.has(token)).length;
+      // Require real overlap, not a single incidental word.
+      if (overlap < 2) continue;
+
+      // Prefer candidates drawn in the same art style so a document stays visually coherent.
+      const styleBonus = normalizeTopic(data.artStyle || '') === normalizedStyle ? 1.5 : 0;
+      const score = overlap + styleBonus;
+
+      if (!best || score > best.score) best = { record: data, score };
+    }
+
+    if (!best) return null;
+
+    await collectionRef.doc(best.record.id).update({
+      reuseCount: (best.record.reuseCount || 0) + 1,
+      lastUsedAt: Date.now()
+    });
+    return { ...best.record, reuseCount: (best.record.reuseCount || 0) + 1 };
   } catch (error) {
     console.error('Error finding matching image in asset vault:', error);
     return null;

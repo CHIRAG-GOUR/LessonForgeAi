@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Download, Plus, Trash2, Loader2, RefreshCw, Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight, Maximize2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImageGenerationProgress } from "@/components/engine/ImageGenerationProgress";
+import { apiFetch } from '@/lib/api-client';
 
 // ─── Interfaces & Types ───
 
@@ -661,7 +662,7 @@ export default function PresentationRenderer({ data, generationId }: { data: Pre
           const slide = updatedSlides[i];
           if (!slide.detailedContent || !slide.speakerNotes) {
             try {
-              const response = await fetch('/api/generate-slide-enrichment', {
+              const response = await apiFetch('/api/generate-slide-enrichment', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -730,7 +731,7 @@ export default function PresentationRenderer({ data, generationId }: { data: Pre
               const fallbackPrompt = `High quality presentation slide image about ${data.title || 'education'}`;
               const promptText = slide.imagePrompt || slide.title || fallbackPrompt;
 
-              const response = await fetch('/api/generate-slide-image', {
+              const response = await apiFetch('/api/generate-slide-image', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle })
@@ -856,7 +857,7 @@ export default function PresentationRenderer({ data, generationId }: { data: Pre
     try {
       const fallbackPrompt = `High quality presentation slide image about ${data.title || 'education'}`;
       const promptText = s.imagePrompt || s.title || fallbackPrompt;
-      const response = await fetch('/api/generate-slide-image', {
+      const response = await apiFetch('/api/generate-slide-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle })
@@ -879,7 +880,7 @@ export default function PresentationRenderer({ data, generationId }: { data: Pre
     const s = slides[idx];
     updateSlide(idx, 'isGeneratingImage', true);
     try {
-      const response = await fetch('/api/generate-slide-enrichment', {
+      const response = await apiFetch('/api/generate-slide-enrichment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1179,7 +1180,7 @@ export default function PresentationRenderer({ data, generationId }: { data: Pre
         const formData = new FormData();
         formData.append('file', blob, `presentation_${Date.now()}.pptx`);
 
-        const response = await fetch('/api/upload-temp-ppt', {
+        const response = await apiFetch('/api/upload-temp-ppt', {
           method: 'POST',
           body: formData
         });

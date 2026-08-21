@@ -15,7 +15,7 @@ export async function getUserProfile(uid: string) {
   }
 }
 
-export async function setUserProfile(uid: string, data: any) {
+export async function setUserProfile(uid: string, data: Record<string, unknown>) {
   try {
     await adminDb.collection('users').doc(uid).set(data, { merge: true });
     return true;
@@ -50,7 +50,7 @@ export async function verifyUserAccount(uid: string, token: string) {
     });
 
     return { success: true, message: 'Your account has been successfully verified! Welcome aboard.' };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Verification error:', err);
     return { success: false, message: 'An error occurred during verification. Please try again.' };
   }

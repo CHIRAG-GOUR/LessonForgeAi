@@ -1,10 +1,16 @@
 import { NextRequest } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
+import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
+import { errorMessage } from '@/lib/errors';
 
 export const maxDuration = 60; // Serverless function timeout
 
 export async function POST(req: NextRequest) {
   try {
+    // Reject anonymous callers before spending model quota on them.
+    const authedUser = await getRequestUser(req);
+    if (!authedUser) return unauthorized();
+
     const body = await req.json();
     const { slide, presentationContext } = body;
 
@@ -89,8 +95,8 @@ export async function POST(req: NextRequest) {
       headers: { 'Content-Type': 'application/json' }
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Slide Generation Error:', error);
-    return new Response(JSON.stringify({ error: error.message || 'Failed to generate slide' }), { status: 500 });
+    return new Response(JSON.stringify({ error: errorMessage(error) || 'Failed to generate slide' }), { status: 500 });
   }
 }

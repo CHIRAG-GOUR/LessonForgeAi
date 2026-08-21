@@ -68,7 +68,9 @@ export async function POST(req: Request) {
     const callerAdmin = await getAuthorizedAdmin(req);
     if (!callerAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     
-    let { email, role, allowedTools, password, teacherId, name, teacherName, preContext, defaultGrade, isVerified } = await req.json();
+    const body = await req.json();
+    const { allowedTools, password, teacherId, name, teacherName, preContext, defaultGrade, isVerified } = body;
+    let { email, role } = body;
     if (!email) return NextResponse.json({ error: 'Email required' }, { status: 400 });
     
     email = email.toLowerCase().trim();
@@ -208,11 +210,13 @@ export async function PATCH(req: Request) {
     const callerAdmin = await getAuthorizedAdmin(req);
     if (!callerAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     
-    let { email, role, approvedUntil, allowedTools, preContext, defaultGrade, isVerified, name, teacherName } = await req.json();
+    const body = await req.json();
+    const { role, approvedUntil, allowedTools, preContext, defaultGrade, isVerified, name, teacherName } = body;
+    let { email } = body;
     if (!email) return NextResponse.json({ error: 'Email required' }, { status: 400 });
 
     email = email.toLowerCase().trim();
-    let admins = await getAdmins();
+    const admins = await getAdmins();
     const adminIndex = admins.findIndex(a => a.email.toLowerCase() === email.toLowerCase());
 
     if (adminIndex === -1) {

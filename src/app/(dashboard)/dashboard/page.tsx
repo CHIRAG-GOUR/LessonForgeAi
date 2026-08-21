@@ -8,11 +8,28 @@ import "driver.js/dist/driver.css";
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { getUserProfile } from '@/data/users';
 import {
-  BookOpen, FileText, Table, Magnet, Edit3, MonitorPlay,
-  CalendarDays, Users, Projector, LayoutDashboard,
-  Search, Sparkles, ArrowRight, Copy, Check, Clock,
-  Zap, HelpCircle, History as HistoryIcon, Layers,
-  ChevronRight, Filter, Star
+  BookOpen,
+  FileText,
+  Table,
+  Magnet,
+  Edit3,
+  MonitorPlay,
+  CalendarDays,
+  Users,
+  Projector,
+  LayoutDashboard,
+  Search,
+  Sparkles,
+  ArrowRight,
+  Copy,
+  Check,
+  Zap,
+  HelpCircle,
+  History as HistoryIcon,
+  Layers,
+  ChevronRight,
+  Filter,
+  Star
 } from 'lucide-react';
 
 interface ToolCategoryGroup {
@@ -538,7 +555,7 @@ export default function DashboardPage() {
                                 <Zap className="w-3 h-3 text-amber-500 shrink-0" />
                                 <span className="truncate">
                                   {tool.exemplarInputs.grade || tool.exemplarInputs.gradeLevel ? `${tool.exemplarInputs.grade || tool.exemplarInputs.gradeLevel} • ` : ''}
-                                  {tool.exemplarInputs.topic ? `${tool.exemplarInputs.topic.substring(0, 35)}...` : 'Ready to customize'}
+                                  {tool.exemplarInputs.topic ? `${String(tool.exemplarInputs.topic).substring(0, 35)}...` : 'Ready to customize'}
                                 </span>
                               </div>
                             </div>
@@ -609,7 +626,7 @@ export default function DashboardPage() {
                             <Zap className="w-3 h-3 text-amber-500 shrink-0" />
                             <span className="truncate">
                               {tool.exemplarInputs.grade || tool.exemplarInputs.gradeLevel ? `${tool.exemplarInputs.grade || tool.exemplarInputs.gradeLevel} • ` : ''}
-                              {tool.exemplarInputs.topic ? `${tool.exemplarInputs.topic.substring(0, 35)}...` : 'Ready to customize'}
+                              {tool.exemplarInputs.topic ? `${String(tool.exemplarInputs.topic).substring(0, 35)}...` : 'Ready to customize'}
                             </span>
                           </div>
                         </div>

@@ -31,7 +31,7 @@ function VerifyContent() {
           setStatus('error');
           setMessage(result.message);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Verification error:', err);
         setStatus('error');
         setMessage('An error occurred during verification. Please try again.');

@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/firebase/AuthContext';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { errorMessage, errorCode } from '@/lib/errors';
 
 export default function LoginPage() {
   const { user, loading, signInWithGoogle, signInWithEmail, registerWithEmail } = useAuth();
@@ -31,7 +32,7 @@ export default function LoginPage() {
       const dx = e.clientX - originX;
       const dy = e.clientY - originY;
 
-      let angle = Math.atan2(dy, dx) * (180 / Math.PI);
+      const angle = Math.atan2(dy, dx) * (180 / Math.PI);
       const rotation = angle + 30; // base offset
       const constrainedRotation = Math.max(-40, Math.min(rotation, 60));
 
@@ -66,8 +67,8 @@ export default function LoginPage() {
     setIsSubmitting(true);
     try {
       await signInWithGoogle();
-    } catch (err: any) {
-      setError(err.message || 'Failed to sign in with Google');
+    } catch (err: unknown) {
+      setError(errorMessage(err) || 'Failed to sign in with Google');
       setIsSubmitting(false);
     }
   };
@@ -86,11 +87,11 @@ export default function LoginPage() {
       } else {
         await signInWithEmail(email, password);
       }
-    } catch (err: any) {
-      if (err.code === 'auth/email-already-in-use') {
+    } catch (err: unknown) {
+      if (errorCode(err) === 'auth/email-already-in-use') {
         setError('This email is already registered. Please sign in instead.');
       } else {
-        setError(err.message || 'Authentication failed. Please check your credentials.');
+        setError(errorMessage(err) || 'Authentication failed. Please check your credentials.');
       }
     } finally {
       setIsSubmitting(false);

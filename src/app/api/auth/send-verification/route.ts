@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import { getAdmins, saveAdmins, AdminUser } from '@/data/authStore';
+import { errorMessage } from '@/lib/errors';
 
 const DEFAULT_TEACHER_TOOLS = [
   'lesson-forge',
@@ -86,8 +87,8 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ success: true, message: 'Registration submitted for verification' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in send-verification route:', error);
-    return NextResponse.json({ error: error.message || 'Failed to process registration' }, { status: 500 });
+    return NextResponse.json({ error: errorMessage(error) || 'Failed to process registration' }, { status: 500 });
   }
 }

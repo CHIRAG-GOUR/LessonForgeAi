@@ -1,3 +1,10 @@
+/** One entry in a cards / metrics / timeline slide. */
+export interface SlideItem {
+  heading?: string;
+  text?: string;
+  value?: string;
+}
+
 export interface OutlineSlide {
   id: string;
   slideNumber: number;
@@ -22,7 +29,8 @@ export interface SlideV2 {
     title: string;
     subtitle?: string;
     bodyText?: string;
-    items?: any[]; // Dynamic array for timelines, metrics, cards, etc.
+    /** Dynamic array for timelines, metrics, cards, etc. Layouts read whichever fields apply. */
+    items?: SlideItem[];
     requiresImage?: boolean;
     isGeneratingImage?: boolean;
     mediaUrl?: string;

@@ -314,6 +314,7 @@ export const toolsConfig: ToolConfig[] = [
   },
   {
     id: 'academic-content',
+    autoFactCheck: true,
     name: 'Academic Content',
     description: 'Custom reading passages, informational articles, stories, and textbook chapters calibrated to exact grade levels and length.',
     iconName: 'book-open',
@@ -568,6 +569,7 @@ export const toolsConfig: ToolConfig[] = [
   },
   {
     id: 'assessment-studio',
+    autoFactCheck: true,
     name: 'Assessment Studio',
     description: 'Rigorous tests, quizzes, exit tickets, and practice papers with auto-distributed marks and full answer keys.',
     iconName: 'file-text',

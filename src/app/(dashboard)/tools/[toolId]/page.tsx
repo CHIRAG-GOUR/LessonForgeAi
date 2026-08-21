@@ -16,6 +16,8 @@ import { ThemeId } from '@/lib/presentation-pro/themes';
 import { PresentationOutline } from '@/types/presentation-v2';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { getGeneration } from '@/lib/firebase/firestore';
+import { apiFetch } from '@/lib/api-client';
+import { consumeEventStream } from '@/lib/streaming/protocol';
 
 function ToolView({ toolId }: { toolId: string }) {
   const searchParams = useSearchParams();
@@ -153,7 +155,7 @@ function ToolView({ toolId }: { toolId: string }) {
         ? { topic: data.topic, gradeLevel: data.gradeLevel, numberOfSlides: data.numberOfSlides, presentationStyle: data.presentationStyle, designMood: data.designMood, presentationDepth: data.presentationDepth, additionalCriteria: data.additionalCriteria }
         : { toolId: tool.id, inputs: data, preContext, teacherName, classesTaught };
 
-      const response = await fetch(apiUrl, {
+      const response = await apiFetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(apiBody)
@@ -173,27 +175,17 @@ function ToolView({ toolId }: { toolId: string }) {
       setMobileTab('output');
 
       if (response.body) {
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let accumulatedJsonString = '';
-
         // Re-parsing the whole accumulated string on every chunk is O(n^2) and janks the UI on
         // long documents, so the live preview only refreshes once enough new text has arrived
         // to be worth re-rendering.
         let lastPreviewLength = 0;
         const PREVIEW_GROWTH_CHARS = 2000;
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+        const result = await consumeEventStream(response.body, (accumulated) => {
+          if (accumulated.length - lastPreviewLength < PREVIEW_GROWTH_CHARS) return;
+          lastPreviewLength = accumulated.length;
 
-          const chunk = decoder.decode(value, { stream: true });
-          accumulatedJsonString += chunk;
-
-          if (accumulatedJsonString.length - lastPreviewLength < PREVIEW_GROWTH_CHARS) continue;
-          lastPreviewLength = accumulatedJsonString.length;
-
-          const repaired = attemptJsonRepair(accumulatedJsonString);
+          const repaired = attemptJsonRepair(accumulated);
           if (repaired && Object.keys(repaired).length > 0) {
             if (isPresentationPro) {
               setOutline(repaired as unknown as PresentationOutline);
@@ -201,14 +193,16 @@ function ToolView({ toolId }: { toolId: string }) {
               setOutput(repaired);
             }
           }
-        }
+        });
+
+        if (result.error) throw new Error(result.error);
 
         try {
-          parsedOutput = JSON.parse(accumulatedJsonString);
-          setWasTruncated(false);
+          parsedOutput = JSON.parse(result.text);
+          setWasTruncated(result.truncated);
         } catch {
           // Valid JSON never needs repair, so reaching here means the stream ended mid-document.
-          parsedOutput = attemptJsonRepair(accumulatedJsonString);
+          parsedOutput = attemptJsonRepair(result.text);
           setWasTruncated(true);
         }
       } else {
@@ -253,7 +247,7 @@ function ToolView({ toolId }: { toolId: string }) {
         classesTaught = (userProfile.classesTaught as string) || "";
       }
 
-      const response = await fetch('/api/generate', {
+      const response = await apiFetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -279,35 +273,27 @@ function ToolView({ toolId }: { toolId: string }) {
 
       let parsedOutput: Record<string, unknown> | null = null;
       if (response.body) {
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let accumulatedJsonString = '';
-
         // Same growth-budgeted preview as the generation path; see the note there.
         let lastPreviewLength = 0;
         const PREVIEW_GROWTH_CHARS = 2000;
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+        const result = await consumeEventStream(response.body, (accumulated) => {
+          if (accumulated.length - lastPreviewLength < PREVIEW_GROWTH_CHARS) return;
+          lastPreviewLength = accumulated.length;
 
-          const chunk = decoder.decode(value, { stream: true });
-          accumulatedJsonString += chunk;
-
-          if (accumulatedJsonString.length - lastPreviewLength < PREVIEW_GROWTH_CHARS) continue;
-          lastPreviewLength = accumulatedJsonString.length;
-
-          const repaired = attemptJsonRepair(accumulatedJsonString);
+          const repaired = attemptJsonRepair(accumulated);
           if (repaired && Object.keys(repaired).length > 0) {
             setOutput(repaired);
           }
-        }
+        });
+
+        if (result.error) throw new Error(result.error);
 
         try {
-          parsedOutput = JSON.parse(accumulatedJsonString);
-          setWasTruncated(false);
+          parsedOutput = JSON.parse(result.text);
+          setWasTruncated(result.truncated);
         } catch {
-          parsedOutput = attemptJsonRepair(accumulatedJsonString);
+          parsedOutput = attemptJsonRepair(result.text);
           setWasTruncated(true);
         }
       } else {
@@ -663,7 +649,7 @@ function ToolView({ toolId }: { toolId: string }) {
               ) : isPresentationTool && output ? (
                 <PresentationRenderer data={output} generationId={generationId} />
               ) : (
-                <OutputRenderer data={output} onRefineSection={(prompt) => handleRefine(prompt)} />
+                <OutputRenderer data={output} onRefineSection={(prompt) => handleRefine(prompt)} autoFactCheck={!!tool.autoFactCheck} />
               )}
 
               {wasTruncated && !isLoading && !isRefining && (

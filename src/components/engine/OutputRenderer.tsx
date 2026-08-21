@@ -9,6 +9,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRef, useState, useEffect } from "react";
+import { apiFetch } from '@/lib/api-client';
+import { consumeImageStream, type StreamEvent } from '@/lib/streaming/protocol';
+import { findImageTargets } from '@/lib/images/document-targets';
 
 // Helper: convert camelCase key to Title Case
 const formatKey = (key: string): string => {
@@ -27,6 +30,8 @@ const escapeRegex = (string: string): string => {
 export const extractCleanTitle = (raw: unknown): string => {
   if (typeof raw !== "string") return "Generated Document";
   return raw
+    .replace(/<[^>]*>/g, "")               // strip any HTML tags outright
+    .replace(/[<>]/g, "")                  // and any stray angle brackets
     .replace(/!\[.*?\](?:\(.*?\))?/g, "") // remove ![alt](url) or ![alt]
     .replace(/\[Image of [^\]]*\]/gi, "")  // remove [Image of ...]
     .replace(/\[.*?\](?:\(.*?\))?/g, "")   // remove all markdown links
@@ -34,9 +39,65 @@ export const extractCleanTitle = (raw: unknown): string => {
     .trim() || "Generated Document";
 };
 
+// Escapes HTML control characters so generated text can never introduce live markup.
+// The rendered document is written straight into `innerHTML`, and model output is influenced by
+// user topics, refinement prompts and scraped web pages — so an echoed `<img onerror=...>` would
+// otherwise execute. Markdown syntax characters are untouched, so the transforms below still run.
+const escapeHTML = (val: string): string =>
+  val
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+
+/**
+ * Writes a finished image into the document at `path`, immutably.
+ *
+ * Schema-shaped targets get an `imageUrl`; in-text targets have their `![alt]` / `[Image of alt]`
+ * placeholder rewritten in place. `url === null` marks the target as failed so the renderer stops
+ * showing a pending state for it.
+ */
+const patchImageAtPath = (
+  root: Record<string, unknown> | unknown[],
+  path: (string | number)[],
+  url: string | null,
+  prompt?: string
+): Record<string, unknown> | unknown[] => {
+  const write = (node: unknown, rest: (string | number)[]): unknown => {
+    if (rest.length === 0) {
+      if (typeof node === "string") {
+        if (!url || !prompt) return node;
+        const link = `![${prompt}](${url})`;
+        if (node.includes(`![${prompt}]`)) {
+          return node.replace(
+            new RegExp(`!\[${escapeRegex(prompt)}\](?:\([^)]*\))?`),
+            link
+          );
+        }
+        return node.replace(new RegExp(`\[Image of ${escapeRegex(prompt)}\]`, "i"), link);
+      }
+      const obj = (node && typeof node === "object" ? node : {}) as Record<string, unknown>;
+      return { ...obj, imageUrl: url ?? "failed", isGenerating: false };
+    }
+
+    const [head, ...tail] = rest;
+    if (Array.isArray(node)) {
+      const next = [...node];
+      next[Number(head)] = write(next[Number(head)], tail);
+      return next;
+    }
+    const obj = (node && typeof node === "object" ? node : {}) as Record<string, unknown>;
+    return { ...obj, [String(head)]: write(obj[String(head)], tail) };
+  };
+
+  return write(root, path) as Record<string, unknown> | unknown[];
+};
+
 // ---- Convert markdown-like text to styled HTML ----
 const renderTextToHTML = (val: string): string => {
-  return val
+  return escapeHTML(val)
     .replace(/^###\s+(.*?)$/gm, "<strong style='font-weight:bold;font-size:1.1em;color:#0f172a'>$1</strong>")
     .replace(/^##\s+(.*?)$/gm, "<strong style='font-weight:bold;font-size:1.2em;color:#0f172a'>$1</strong>")
     .replace(/^#\s+(.*?)$/gm, "<strong style='font-weight:bold;font-size:1.4em;color:#0f172a'>$1</strong>")
@@ -48,16 +109,16 @@ const renderTextToHTML = (val: string): string => {
       if (url.includes("pollinations.ai")) {
         return `
           <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
-            ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${cleanAlt}</h5>` : ''}
+            ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${escapeHTML(cleanAlt)}</h5>` : ''}
             <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Generating Visual with Gemini 3.1...</p>
           </div>
         `;
       }
       return `
         <div style="margin:20px 0;text-align:center;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;box-shadow:0 4px 14px rgba(0,0,0,0.04);page-break-inside:avoid;">
-          ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 10px 0;">${cleanAlt}</h5>` : ''}
-          <img src="${url}" alt="${cleanAlt || 'Visual'}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
-          ${cleanAlt ? `<p style="font-size:12.5px;color:#64748b;font-style:italic;margin:0;">${cleanAlt}</p>` : ''}
+          ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 10px 0;">${escapeHTML(cleanAlt)}</h5>` : ''}
+          <img src="${encodeURI(url)}" alt="${escapeHTML(cleanAlt || 'Visual')}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+          ${cleanAlt ? `<p style="font-size:12.5px;color:#64748b;font-style:italic;margin:0;">${escapeHTML(cleanAlt)}</p>` : ''}
         </div>
       `;
     })
@@ -68,7 +129,7 @@ const renderTextToHTML = (val: string): string => {
       const showAlt = cleanAlt && cleanAlt !== 'Generated Document';
       return `
         <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
-          ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${cleanAlt}</h5>` : ''}
+          ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${escapeHTML(cleanAlt)}</h5>` : ''}
           <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Generating Visual with Gemini 3.1...</p>
         </div>
       `;
@@ -79,7 +140,7 @@ const renderTextToHTML = (val: string): string => {
       const showAlt = cleanAlt && cleanAlt !== 'Generated Document';
       return `
         <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
-          ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${cleanAlt}</h5>` : ''}
+          ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${escapeHTML(cleanAlt)}</h5>` : ''}
           <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Generating Visual with Gemini 3.1...</p>
         </div>
       `;
@@ -252,22 +313,22 @@ const buildValueHTML = (val: unknown): string => {
       if (imageUrl && imageUrl !== 'failed') {
         return `
           <div style="margin:20px 0;text-align:center;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;box-shadow:0 4px 14px rgba(0,0,0,0.04);page-break-inside:avoid;">
-            ${showTitle ? `<h4 style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 10px 0;">${cleanTitle}</h4>` : ''}
-            <img src="${imageUrl}" alt="${cleanTitle || 'Visual'}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+            ${showTitle ? `<h4 style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 10px 0;">${escapeHTML(cleanTitle)}</h4>` : ''}
+            <img src="${encodeURI(String(imageUrl))}" alt="${escapeHTML(cleanTitle || 'Visual')}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
             ${explanation ? `<p style="font-size:12.5px;color:#64748b;font-style:italic;margin:0;line-height:1.5;">${explanation}</p>` : ''}
           </div>
         `;
       } else if (isGenerating) {
         return `
           <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #0d9488;page-break-inside:avoid;">
-            ${showTitle ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${cleanTitle}</h5>` : ''}
+            ${showTitle ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${escapeHTML(cleanTitle)}</h5>` : ''}
             <p style="font-size:13px;color:#0d9488;font-weight:600;margin:0;">Generating Visual with Gemini...</p>
           </div>
         `;
       } else if (obj.imagePrompt) {
         return `
           <div style="margin:20px 0;text-align:center;background:#f8fafc;padding:20px 16px;border-radius:12px;border:2px dashed #cbd5e1;page-break-inside:avoid;">
-            ${showTitle ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${cleanTitle}</h5>` : ''}
+            ${showTitle ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${escapeHTML(cleanTitle)}</h5>` : ''}
             <p style="font-size:13px;color:#64748b;margin:0;">Queued for Image Rendering...</p>
           </div>
         `;
@@ -316,7 +377,7 @@ const buildDocumentHTML = (docData: Record<string, unknown> | null | undefined):
   // Title
   if (docData.title) {
     const cleanTitle = extractCleanTitle(docData.title);
-    html += `<h1 style="font-family:Georgia,'Times New Roman',serif;font-size:18pt;font-weight:bold;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:16px">${cleanTitle}</h1>`;
+    html += `<h1 style="font-family:Georgia,'Times New Roman',serif;font-size:18pt;font-weight:bold;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:16px">${escapeHTML(cleanTitle)}</h1>`;
   }
 
   // Collect and sort keys for standardized template uniformity
@@ -431,9 +492,10 @@ interface SlideItem {
 }
 
 // ---- The OutputRenderer Component ----
-export default function OutputRenderer({ data, onRefineSection: _onRefineSection }: { 
+export default function OutputRenderer({ data, onRefineSection: _onRefineSection, autoFactCheck = false }: { 
   data: Record<string, unknown> | null | undefined; 
   onRefineSection?: (prompt: string) => void;
+  autoFactCheck?: boolean;
 }) {
   const [localData, setLocalData] = useState<Record<string, unknown> | null>(data || null);
   const [isStudentMode, setIsStudentMode] = useState(false);
@@ -488,252 +550,47 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
     }
   }, [data]);
 
-  // ---- Deep recursive image generator for ALL sections across any tool or blueprint ----
+  // ---- Illustrate the document (server-orchestrated) ----
+  // The server reads the image prompts out of the document itself and streams each finished
+  // diagram back, so prompt selection, deduplication and rate limiting all live in one place
+  // instead of being driven from the browser.
+  const illustratedRef = useRef<Record<string, unknown> | null | undefined>(null);
   useEffect(() => {
-    if (!localData) return;
+    if (!localData || illustratedRef.current === data) return;
+    if (findImageTargets(localData).length === 0) return;
+    illustratedRef.current = data;
 
-    interface ImageTarget {
-      path: (string | number)[];
-      prompt: string;
-      title: string;
-      isStringReplacement?: boolean;
-      originalString?: string;
-    }
+    let cancelled = false;
 
-    const findUngenerated = (node: unknown, currentPath: (string | number)[] = []): ImageTarget[] => {
-      if (!node) return [];
-      const targets: ImageTarget[] = [];
+    const applyPatch = (path: (string | number)[], url: string | null, prompt?: string) => {
+      setLocalData((prev) => {
+        if (!prev) return prev;
+        return patchImageAtPath(prev, path, url, prompt) as Record<string, unknown>;
+      });
+    };
 
-      if (typeof node === "string") {
-        // Detect markdown images with empty, missing, or pollination URLs
-        const mdImageRegex = /!\[([^\]]+)\](?:\(([^)]*)\))?/g;
-        let match;
-        while ((match = mdImageRegex.exec(node)) !== null) {
-          const alt = match[1];
-          const url = match[2] || "";
-          if (!url || url.includes("pollinations.ai")) {
-            targets.push({
-              path: currentPath,
-              prompt: alt,
-              title: alt,
-              isStringReplacement: true,
-              originalString: node
-            });
-          }
-        }
-        // Detect [Image of xyz] patterns
-        const imageOfRegex = /\[Image of ([^\]]+)\]/gi;
-        let imgOfMatch;
-        while ((imgOfMatch = imageOfRegex.exec(node)) !== null) {
-          const alt = imgOfMatch[1];
-          targets.push({
-            path: currentPath,
-            prompt: alt,
-            title: alt,
-            isStringReplacement: true,
-            originalString: node
-          });
-        }
-        return targets;
-      }
-
-      if (Array.isArray(node)) {
-        node.forEach((item, idx) => {
-          targets.push(...findUngenerated(item, [...currentPath, idx]));
+    (async () => {
+      try {
+        const response = await apiFetch('/api/generate-document-images', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ document: localData })
         });
-      } else if (typeof node === "object") {
-        const obj = node as Record<string, unknown>;
-        if (
-          obj.imagePrompt &&
-          typeof obj.imagePrompt === "string" &&
-          (!obj.imageUrl || obj.imageUrl === "" || obj.imageUrl === "failed" || String(obj.imageUrl).includes("pollinations.ai")) &&
-          !obj.isGenerating
-        ) {
-          targets.push({
-            path: currentPath,
-            prompt: obj.imagePrompt,
-            title: String(obj.diagramTitle || obj.title || "Educational Visual Diagram")
-          });
-        }
-        Object.entries(obj).forEach(([key, val]) => {
-          if (key !== "imagePrompt" && key !== "imageUrl" && key !== "isGenerating") {
-            targets.push(...findUngenerated(val, [...currentPath, key]));
-          }
+        if (!response.ok || !response.body) return;
+
+        await consumeImageStream(response.body, (event: StreamEvent) => {
+          if (cancelled) return;
+          if (event.t === 'img') applyPatch(event.path, event.url, event.prompt);
+          else if (event.t === 'imgfail') applyPatch(event.path, null, event.prompt);
         });
+      } catch (err) {
+        console.error('Document illustration failed:', err);
       }
-      return targets;
-    };
+    })();
 
-    const updateNestedNode = (
-      obj: Record<string, unknown> | unknown[],
-      path: (string | number)[],
-      updates: Record<string, unknown> | string
-    ): Record<string, unknown> | unknown[] => {
-      if (path.length === 0) {
-        if (typeof updates === "string") return updates as unknown as Record<string, unknown>;
-        if (Array.isArray(obj)) return obj;
-        return { ...obj, ...updates };
-      }
-      const [head, ...tail] = path;
-      if (Array.isArray(obj)) {
-        const newArr = [...obj];
-        const idx = Number(head);
-        if (tail.length === 0) {
-          if (typeof updates === "string") {
-            newArr[idx] = updates;
-          } else {
-            newArr[idx] = { ...(newArr[idx] as Record<string, unknown>), ...updates };
-          }
-        } else {
-          newArr[idx] = updateNestedNode(newArr[idx] as Record<string, unknown>, tail, updates);
-        }
-        return newArr;
-      } else {
-        const newObj = { ...obj };
-        const key = String(head);
-        if (tail.length === 0) {
-          if (typeof updates === "string") {
-            newObj[key] = updates;
-          } else {
-            newObj[key] = { ...(newObj[key] as Record<string, unknown>), ...updates };
-          }
-        } else {
-          newObj[key] = updateNestedNode((newObj[key] || {}) as Record<string, unknown>, tail, updates);
-        }
-        return newObj;
-      }
-    };
+    return () => { cancelled = true; };
+  }, [localData, data]);
 
-    // Collect all existing image URLs in localData so we never duplicate an image in the same output
-    const collectExistingUrls = (node: unknown): string[] => {
-      const urls: string[] = [];
-      if (!node) return urls;
-      if (typeof node === "string") {
-        const matches = node.matchAll(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g);
-        for (const m of matches) {
-          if (m[1]) urls.push(m[1]);
-        }
-      } else if (Array.isArray(node)) {
-        node.forEach((item) => urls.push(...collectExistingUrls(item)));
-      } else if (typeof node === "object") {
-        const obj = node as Record<string, unknown>;
-        if (obj.imageUrl && typeof obj.imageUrl === "string" && obj.imageUrl !== "failed" && !obj.imageUrl.includes("pollinations.ai")) {
-          urls.push(obj.imageUrl);
-        }
-        Object.values(obj).forEach((val) => urls.push(...collectExistingUrls(val)));
-      }
-      return urls;
-    };
-
-    const targets = findUngenerated(localData);
-    if (targets.length === 0) return;
-
-    const usedUrls = new Set<string>(collectExistingUrls(localData));
-
-    // Skip anything already requested during this document's lifetime, then cap how many
-    // requests are in flight at once: a large lesson plan can contain 15+ diagrams, and firing
-    // them all simultaneously reliably trips the image model's rate limit.
-    const pending = targets.filter((target) => {
-      const dedupeKey = `${target.path.join(".")}|${target.prompt}`;
-      if (requestedImagePromptsRef.current.has(dedupeKey)) return false;
-      requestedImagePromptsRef.current.add(dedupeKey);
-      return true;
-    });
-    if (pending.length === 0) return;
-
-    const MAX_CONCURRENT_IMAGE_REQUESTS = 3;
-
-    const runTarget = (target: ImageTarget) => {
-      if (!target.isStringReplacement) {
-        // Mark as generating
-        setLocalData((prev) => {
-          if (!prev) return prev;
-          return updateNestedNode(prev, target.path, { isGenerating: true }) as Record<string, unknown>;
-        });
-      }
-
-      return fetch("/api/generate-slide-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: target.prompt,
-          artStyle: "clear educational textbook illustration, labeled scientific infographic, clean white background",
-          // `excludeUrls` alone keeps a document from showing the same picture twice. `forceNew`
-          // is deliberately not set: setting it for every image after the first bypassed the
-          // shared vault entirely, so every diagram was regenerated from scratch on every run.
-          excludeUrls: Array.from(usedUrls)
-        })
-      })
-        .then((res) => res.json())
-        .then((resData) => {
-          if (resData.imageUrl) {
-            usedUrls.add(resData.imageUrl);
-            setLocalData((prev) => {
-              if (!prev) return prev;
-              if (target.isStringReplacement && target.originalString) {
-                const placeholder1 = `![${target.prompt}]`;
-                const placeholder2 = `[Image of ${target.prompt}]`;
-                let replacedStr = target.originalString;
-                if (replacedStr.includes(placeholder1)) {
-                  replacedStr = replacedStr.replace(placeholder1, `![${target.prompt}](${resData.imageUrl})`);
-                } else if (replacedStr.includes(placeholder2)) {
-                  replacedStr = replacedStr.replace(placeholder2, `![${target.prompt}](${resData.imageUrl})`);
-                } else {
-                  replacedStr = replacedStr
-                    .replace(new RegExp(`!\\[${escapeRegex(target.prompt)}\\](?:\\([^)]*\\))?`), `![${target.prompt}](${resData.imageUrl})`)
-                    .replace(new RegExp(`\\[Image of ${escapeRegex(target.prompt)}\\]`, 'i'), `![${target.prompt}](${resData.imageUrl})`);
-                }
-                return updateNestedNode(prev, target.path, replacedStr) as Record<string, unknown>;
-              } else {
-                return updateNestedNode(prev, target.path, {
-                  imageUrl: resData.imageUrl,
-                  isGenerating: false,
-                  isCached: resData.cached
-                }) as Record<string, unknown>;
-              }
-            });
-          } else {
-            setLocalData((prev) => {
-              if (!prev) return prev;
-              if (!target.isStringReplacement) {
-                return updateNestedNode(prev, target.path, {
-                  isGenerating: false,
-                  imageUrl: "failed"
-                }) as Record<string, unknown>;
-              }
-              return prev;
-            });
-          }
-        })
-        .catch((err) => {
-          console.error("Failed to generate image for node:", target.path, err);
-          setLocalData((prev) => {
-            if (!prev) return prev;
-            if (!target.isStringReplacement) {
-              return updateNestedNode(prev, target.path, {
-                isGenerating: false,
-                imageUrl: "failed"
-              }) as Record<string, unknown>;
-            }
-            return prev;
-          });
-        });
-    };
-
-    // Drain the queue with a fixed number of workers so each finished request immediately
-    // starts the next one, keeping throughput high without a simultaneous burst.
-    const queue = [...pending];
-    const worker = async () => {
-      let next = queue.shift();
-      while (next) {
-        await runTarget(next);
-        next = queue.shift();
-      }
-    };
-    for (let i = 0; i < Math.min(MAX_CONCURRENT_IMAGE_REQUESTS, queue.length); i++) {
-      void worker();
-    }
-  }, [localData]);
 
   // ---- Inject HTML into contentEditable div when data changes (non-slides only) ----
   useEffect(() => {
@@ -753,6 +610,44 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
       lastInjectedRef.current = html;
     }
   }, [localData]);
+
+  // ---- Fact check the generated document against grounded web sources ----
+  const handleFactCheck = async () => {
+    if (!localData || isFactChecking) return;
+    setIsFactChecking(true);
+    setFactCheckError(null);
+    setFactReport(null);
+    try {
+      const res = await apiFetch("/api/fact-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ document: localData })
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        setFactCheckError(result.error || "Fact check failed. Please try again.");
+      } else {
+        setFactReport(result as FactReport);
+      }
+    } catch (err) {
+      console.error("Fact check error:", err);
+      setFactCheckError("Could not reach the fact-check service.");
+    } finally {
+      setIsFactChecking(false);
+    }
+  };
+
+  // Tools flagged `autoFactCheck` produce material students read verbatim, so the grounded
+  // check runs once per document without waiting for the teacher to ask.
+  const autoCheckedRef = useRef<Record<string, unknown> | null | undefined>(null);
+  useEffect(() => {
+    if (!autoFactCheck || !localData) return;
+    if (autoCheckedRef.current === data) return;
+    autoCheckedRef.current = data;
+    void handleFactCheck();
+    // handleFactCheck is stable for a given document; re-running on its identity would loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoFactCheck, data, localData]);
 
   if (!localData) return (
     <div className="flex flex-col items-center justify-center h-full text-slate-400">
@@ -802,32 +697,6 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
     }
   };
 
-  // ---- Fact check the generated document against grounded web sources ----
-  const handleFactCheck = async () => {
-    if (!localData || isFactChecking) return;
-    setIsFactChecking(true);
-    setFactCheckError(null);
-    setFactReport(null);
-    try {
-      const res = await fetch("/api/fact-check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ document: localData })
-      });
-      const result = await res.json();
-      if (!res.ok) {
-        setFactCheckError(result.error || "Fact check failed. Please try again.");
-      } else {
-        setFactReport(result as FactReport);
-      }
-    } catch (err) {
-      console.error("Fact check error:", err);
-      setFactCheckError("Could not reach the fact-check service.");
-    } finally {
-      setIsFactChecking(false);
-    }
-  };
-
   // ---- Print / Export to PDF ----
   const handlePrint = () => {
     if (!contentRef.current) return;
@@ -856,7 +725,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${cleanTitle}</title>
+          <title>${escapeHTML(cleanTitle)}</title>
           <style>${EXPORT_STYLES}</style>
         </head>
         <body>
@@ -897,7 +766,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
             xmlns="http://www.w3.org/TR/REC-html40">
         <head>
           <meta charset="utf-8">
-          <title>${cleanTitle}</title>
+          <title>${escapeHTML(cleanTitle)}</title>
           <style>${EXPORT_STYLES}</style>
         </head>
         <body>
@@ -1135,7 +1004,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
     if (!aiImagePrompt.trim()) return;
     setIsGeneratingAiImage(true);
     try {
-      const res = await fetch('/api/generate-slide-image', {
+      const res = await apiFetch('/api/generate-slide-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1150,8 +1019,8 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
           const imgHtml = `
             <div style="margin:24px 0;text-align:center;background:#f8fafc;padding:20px;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,0.04);page-break-inside:avoid;">
               <div style="display:inline-block;padding:4px 12px;background:#e0e7ff;color:#4338ca;border-radius:9999px;font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:10px;">✨ Educational Visual & Diagram</div>
-              <h4 style="font-size:16px;font-weight:700;color:#0f172a;margin:0 0 12px 0;">${aiImagePrompt.trim()}</h4>
-              <img src="${result.imageUrl}" alt="${aiImagePrompt.trim()}" style="max-width:100%;max-height:480px;border-radius:10px;margin:0 auto 12px auto;display:block;box-shadow:0 6px 20px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+              <h4 style="font-size:16px;font-weight:700;color:#0f172a;margin:0 0 12px 0;">${escapeHTML(aiImagePrompt.trim())}</h4>
+              <img src="${encodeURI(String(result.imageUrl))}" alt="${escapeHTML(aiImagePrompt.trim())}" style="max-width:100%;max-height:480px;border-radius:10px;margin:0 auto 12px auto;display:block;box-shadow:0 6px 20px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
               <p style="font-size:13.5px;color:#475569;margin:0;line-height:1.6;font-style:italic;">Visual diagram generated with Gemini 3.1</p>
             </div>
           `;

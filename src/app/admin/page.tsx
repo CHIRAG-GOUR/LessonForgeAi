@@ -2,20 +2,54 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  ShieldCheck, UserPlus, Trash2, Mail, AlertCircle, Check, 
-  Search, Users, BarChart3, Activity, Settings, ArrowLeft,
-  Calendar, Key, Clock, Sparkles, Filter, ChevronDown, CheckCircle2,
-  RefreshCw, Layers, SlidersHorizontal, BookOpen, UploadCloud,
-  FileSpreadsheet, Download, Terminal, CheckCircle, XCircle,
-  AlertTriangle, Cpu, Database, Send, Lock, UserCheck, UserX,
-  X, Eye, Edit, Code2, Bug, Play, CheckSquare, ListFilter,
-  FileText, Copy
+import {
+  ShieldCheck,
+  UserPlus,
+  Trash2,
+  Mail,
+  AlertCircle,
+  Check,
+  Search,
+  Users,
+  BarChart3,
+  Activity,
+  ArrowLeft,
+  Clock,
+  Filter,
+  CheckCircle2,
+  RefreshCw,
+  Layers,
+  SlidersHorizontal,
+  BookOpen,
+  UploadCloud,
+  FileSpreadsheet,
+  Download,
+  Terminal,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  Cpu,
+  Database,
+  Send,
+  Lock,
+  UserCheck,
+  UserX,
+  X,
+  Eye,
+  Edit,
+  Code2,
+  Bug,
+  Play,
+  CheckSquare,
+  ListFilter,
+  FileText,
+  Copy
 } from 'lucide-react';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toolsConfig } from '@/config/tools';
+import { errorMessage } from '@/lib/errors';
 
 interface AdminUser {
   email: string;
@@ -38,7 +72,7 @@ interface DiagnosticResult {
   status: 'healthy' | 'warning' | 'error';
   latencyMs?: number;
   message: string;
-  details?: any;
+  details?: unknown;
 }
 
 interface SystemLogEntry {
@@ -52,7 +86,7 @@ interface SystemLogEntry {
   userId?: string;
   statusCode?: number;
   durationMs?: number;
-  details?: any;
+  details?: unknown;
   stack?: string;
 }
 
@@ -250,8 +284,8 @@ export default function AdminSettings() {
       } else {
         showMessage(data.error || 'Failed to create user', true);
       }
-    } catch (e: any) {
-      showMessage(e.message || 'Error occurred while creating user', true);
+    } catch (e: unknown) {
+      showMessage(errorMessage(e) || 'Error occurred while creating user', true);
     } finally {
       setIsActionLoading(false);
     }
@@ -281,8 +315,8 @@ export default function AdminSettings() {
       } else {
         showMessage(data.error || 'Failed to delete user', true);
       }
-    } catch (e: any) {
-      showMessage(e.message || 'Error deleting user', true);
+    } catch (e: unknown) {
+      showMessage(errorMessage(e) || 'Error deleting user', true);
     } finally {
       setIsActionLoading(false);
     }
@@ -313,8 +347,8 @@ export default function AdminSettings() {
       } else {
         showMessage(data.error || 'Failed to update user', true);
       }
-    } catch (e: any) {
-      showMessage(e.message || 'Error updating user', true);
+    } catch (e: unknown) {
+      showMessage(errorMessage(e) || 'Error updating user', true);
     } finally {
       setIsActionLoading(false);
     }
@@ -361,11 +395,11 @@ export default function AdminSettings() {
       }
 
       const headers = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/['"]/g, ''));
-      const rows: any[] = [];
+      const rows: Record<string, string>[] = [];
 
       for (let i = 1; i < lines.length; i++) {
         const values = lines[i].split(',').map(v => v.trim().replace(/^['"]|['"]$/g, ''));
-        const rowObj: any = {};
+        const rowObj: Record<string, string> = {};
         headers.forEach((h, idx) => {
           rowObj[h] = values[idx] || '';
         });
@@ -404,8 +438,8 @@ export default function AdminSettings() {
       } else {
         showMessage(data.error || 'Bulk import failed', true);
       }
-    } catch (e: any) {
-      showMessage(e.message || 'Error processing bulk import', true);
+    } catch (e: unknown) {
+      showMessage(errorMessage(e) || 'Error processing bulk import', true);
     } finally {
       setIsImportingCsv(false);
     }
@@ -446,8 +480,8 @@ coordinator.mark@school.edu,Welcome@123,Mark Davis,coordinator,5th Grade,lesson-
       } else {
         showMessage(data.error || 'Failed to run diagnostics', true);
       }
-    } catch (e: any) {
-      showMessage(e.message || 'Error running diagnostics', true);
+    } catch (e: unknown) {
+      showMessage(errorMessage(e) || 'Error running diagnostics', true);
     } finally {
       setIsRunningDiagnostics(false);
     }
@@ -1374,7 +1408,7 @@ coordinator.mark@school.edu,Welcome@123,Mark Davis,coordinator,5th Grade,lesson-
                   </div>
                 )}
 
-                {selectedLogEntry.details && (
+                {!!selectedLogEntry.details && (
                   <div>
                     <p className="text-[10px] font-bold uppercase text-slate-400">Metadata Payload</p>
                     <pre className="mt-1 p-3 bg-slate-950 border border-slate-800 rounded-xl overflow-x-auto font-mono text-[10px] text-teal-300 leading-relaxed max-h-48">

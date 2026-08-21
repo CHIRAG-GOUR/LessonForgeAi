@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdmins, saveAdmins, AdminUser } from '@/data/authStore';
 import { authAdmin, db as adminDb } from '@/lib/firebase/admin';
-import { toolsConfig } from '@/config/tools';
+import { errorMessage, errorCode } from '@/lib/errors';
 
 const ADMIN_EMAILS = [
   'pa1@skillizee.io',
@@ -125,8 +125,8 @@ export async function POST(req: Request) {
             emailVerified: true
           });
           updatedCount++;
-        } catch (authErr: any) {
-          if (authErr.code === 'auth/user-not-found') {
+        } catch (authErr: unknown) {
+          if (errorCode(authErr) === 'auth/user-not-found') {
             const newUser = await authAdmin.createUser({
               email,
               password,
@@ -173,9 +173,9 @@ export async function POST(req: Request) {
         };
         adminsMap.set(email, entry);
 
-      } catch (userErr: any) {
+      } catch (userErr: unknown) {
         console.error(`Error provisioning ${email}:`, userErr);
-        errors.push({ email, error: userErr.message || 'Failed to provision user' });
+        errors.push({ email, error: errorMessage(userErr) || 'Failed to provision user' });
       }
     }
 
@@ -191,8 +191,8 @@ export async function POST(req: Request) {
       totalProcessed: users.length,
       admins: updatedAdminsList
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Bulk import error:', err);
-    return NextResponse.json({ error: err.message || 'Failed to process bulk import' }, { status: 500 });
+    return NextResponse.json({ error: errorMessage(err) || 'Failed to process bulk import' }, { status: 500 });
   }
 }

@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
+import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
+import { errorMessage } from '@/lib/errors';
 
 
 
 export async function POST(req: NextRequest) {
   try {
+    // Reject anonymous callers before spending model quota on them.
+    const authedUser = await getRequestUser(req);
+    if (!authedUser) return unauthorized();
+
     const { topic, slideTitle, summaryContent } = await req.json();
 
     const safeTopic = topic || 'General Presentation';
@@ -50,8 +56,8 @@ export async function POST(req: NextRequest) {
     const output = JSON.parse(response.text);
     return NextResponse.json({ output }, { status: 200 });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Enrichment Error:', error);
-    return NextResponse.json({ error: error.message || 'Failed' }, { status: 500 });
+    return NextResponse.json({ error: errorMessage(error) || 'Failed' }, { status: 500 });
   }
 }

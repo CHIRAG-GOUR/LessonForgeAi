@@ -7,9 +7,14 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useState, useRef, useEffect } from 'react';
-import { Paperclip, Upload, Cloud, Link as LinkIcon, Camera, ChevronDown, Sparkles, CornerUpLeft } from 'lucide-react';
+import {
+  Paperclip,
+  Sparkles,
+  CornerUpLeft
+} from 'lucide-react';
+import { apiFetch } from '@/lib/api-client';
 
-export default function DynamicForm({ tool, onSubmit, isLoading, userProfile }: { tool: ToolConfig; onSubmit: (data: any) => void; isLoading: boolean; userProfile?: any }) {
+export default function DynamicForm({ tool, onSubmit, isLoading, userProfile }: { tool: ToolConfig; onSubmit: (data: Record<string, unknown>) => void; isLoading: boolean; userProfile?: Record<string, unknown> | null }) {
   const { register, handleSubmit, setValue, getValues, watch, formState: { errors }, reset } = useForm();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [showingExemplar, setShowingExemplar] = useState(false);
@@ -86,7 +91,7 @@ export default function DynamicForm({ tool, onSubmit, isLoading, userProfile }: 
       const formData = new FormData();
       formData.append('file', file);
       
-      const res = await fetch('/api/extract-text', {
+      const res = await apiFetch('/api/extract-text', {
         method: 'POST',
         body: formData,
       });
@@ -257,7 +262,7 @@ export default function DynamicForm({ tool, onSubmit, isLoading, userProfile }: 
                       try {
                         const formData = new FormData();
                         formData.append('file', file);
-                        const res = await fetch('/api/extract-text', { method: 'POST', body: formData });
+                        const res = await apiFetch('/api/extract-text', { method: 'POST', body: formData });
                         const data = await res.json();
                         if (data.text !== undefined) {
                           setAttachedFiles(prev => ({

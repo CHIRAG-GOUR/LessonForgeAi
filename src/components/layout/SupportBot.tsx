@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { MessageCircle, X, Send } from 'lucide-react';
+import { apiFetch } from '@/lib/api-client';
 
 export default function SupportBot() {
   const [isOpen, setIsOpen] = useState(false);
@@ -23,7 +24,7 @@ export default function SupportBot() {
     setIsLoading(true);
 
     try {
-      const res = await fetch('/api/chat', {
+      const res = await apiFetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: newMessages })

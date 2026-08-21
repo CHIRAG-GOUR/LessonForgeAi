@@ -4,6 +4,7 @@ import { db as adminDb, authAdmin } from '@/lib/firebase/admin';
 import nodemailer from 'nodemailer';
 import fs from 'fs';
 import path from 'path';
+import { errorMessage } from '@/lib/errors';
 
 const ADMIN_EMAILS = [
   'pa1@skillizee.io',
@@ -26,7 +27,7 @@ async function verifyCaller(req: Request) {
 
     const doc = await adminDb.collection('lessonforge_users_access').doc('admins').get();
     const admins = doc.data()?.admins || [];
-    const caller = admins.find((a: any) => a.email.toLowerCase() === email);
+    const caller = admins.find((a: { email: string }) => a.email.toLowerCase() === email);
     if (caller && (caller.role === 'superadmin' || caller.role === 'admin' || caller.role === 'subadmin')) {
       return { ...caller, role: (caller.role === 'superadmin' ? 'admin' : caller.role) };
     }
@@ -46,7 +47,7 @@ export async function POST(req: Request) {
     status: 'healthy' | 'warning' | 'error';
     latencyMs?: number;
     message: string;
-    details?: any;
+    details?: unknown;
   }> = {};
 
   // 1. Environment Variables Audit
@@ -84,11 +85,11 @@ export async function POST(req: Request) {
       message: `Gemini API online (${latency}ms). Model response: "${responseText.substring(0, 30)}"`,
       details: { model: 'gemini-2.5-flash', latencyMs: latency }
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     results.gemini = {
       status: 'error',
-      message: `Gemini AI failed: ${err.message || 'Unknown error'}`,
-      details: { error: err.toString() }
+      message: `Gemini AI failed: ${errorMessage(err) || 'Unknown error'}`,
+      details: { error: errorMessage(err) }
     };
   }
 
@@ -106,11 +107,11 @@ export async function POST(req: Request) {
       message: `Firestore read/write successful (${latency}ms)`,
       details: { exists: snap.exists, latencyMs: latency }
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     results.firestore = {
       status: 'error',
-      message: `Firestore error: ${err.message || 'Unknown error'}`,
-      details: { error: err.toString() }
+      message: `Firestore error: ${errorMessage(err) || 'Unknown error'}`,
+      details: { error: errorMessage(err) }
     };
   }
 
@@ -126,11 +127,11 @@ export async function POST(req: Request) {
       message: `Firebase Auth Admin SDK connected (${latency}ms)`,
       details: { sampleUserCount: list.users.length }
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     results.firebaseAuth = {
       status: 'error',
-      message: `Firebase Auth Admin error: ${err.message || 'Unknown error'}`,
-      details: { error: err.toString() }
+      message: `Firebase Auth Admin error: ${errorMessage(err) || 'Unknown error'}`,
+      details: { error: errorMessage(err) }
     };
   }
 
@@ -163,11 +164,11 @@ export async function POST(req: Request) {
         details: { user: smtpUser, latencyMs: latency }
       };
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     results.smtp = {
       status: 'warning',
-      message: `SMTP verification issue: ${err.message || 'Check App Password'}`,
-      details: { error: err.toString() }
+      message: `SMTP verification issue: ${errorMessage(err) || 'Check App Password'}`,
+      details: { error: errorMessage(err) }
     };
   }
 

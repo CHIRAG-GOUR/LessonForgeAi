@@ -6,7 +6,7 @@ export interface ImageDoc {
   prompt: string;
   url: string;
   topic?: string;
-  createdAt: any;
+  createdAt: number;
 }
 
 export async function uploadAndCacheImage(prompt: string, originalUrl: string, topic?: string): Promise<string> {

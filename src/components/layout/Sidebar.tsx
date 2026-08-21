@@ -6,17 +6,41 @@ import { usePathname } from 'next/navigation';
 import { toolsConfig } from '@/config/tools';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import {
-  BookOpen, FileText, Table, LayoutDashboard, Settings, History,
-  Menu, X, LogOut, ShieldCheck, Magnet, Edit3, MonitorPlay,
-  CalendarDays, Users, Projector, ChevronDown, ChevronRight,
-  PanelLeftClose, PanelLeftOpen, Sparkles
+  BookOpen,
+  FileText,
+  LayoutDashboard,
+  Settings,
+  History,
+  Menu,
+  X,
+  LogOut,
+  ShieldCheck,
+  CalendarDays,
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Sparkles,
+  Rocket,
+  CheckSquare,
+  FileSpreadsheet,
+  LayoutGrid,
+  GraduationCap,
+  SpellCheck,
+  Award,
+  Presentation,
+  Wand2,
+  PenTool,
+  Flame,
+  ArrowUpRight
 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 interface ToolCategory {
   id: string;
   label: string;
-  iconName: string;
+  icon: any;
+  accentColor: string;
+  accentBg: string;
   ids: string[];
 }
 
@@ -24,28 +48,112 @@ const CATEGORIES: ToolCategory[] = [
   {
     id: 'lesson-planning',
     label: 'Lesson Planning',
-    iconName: 'book-open',
+    icon: BookOpen,
+    accentColor: 'text-teal-600 dark:text-teal-400',
+    accentBg: 'bg-teal-500/10 text-teal-600 dark:text-teal-400',
     ids: ['lesson-forge', 'unit-plan-generator', 'project-based-learning'],
   },
   {
     id: 'assessment-worksheets',
     label: 'Assessments',
-    iconName: 'file-text',
+    icon: CheckSquare,
+    accentColor: 'text-blue-600 dark:text-blue-400',
+    accentBg: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
     ids: ['assessment-studio', 'worksheet-generator', 'rubric-builder'],
   },
   {
     id: 'content-writing',
     label: 'Content & Writing',
-    iconName: 'edit-3',
+    icon: PenTool,
+    accentColor: 'text-amber-600 dark:text-amber-400',
+    accentBg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
     ids: ['academic-content', 'lesson-hook', 'text-proofreader', 'letter-of-recommendation'],
   },
   {
     id: 'presentations',
     label: 'Presentations',
-    iconName: 'monitor-play',
+    icon: Presentation,
+    accentColor: 'text-purple-600 dark:text-purple-400',
+    accentBg: 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
     ids: ['presentation-generator', 'presentation-pro'],
   },
 ];
+
+const TOOL_META: Record<string, { icon: any; color: string; bg: string; shortName: string; isPro?: boolean }> = {
+  'lesson-forge': {
+    icon: BookOpen,
+    color: 'text-teal-600 dark:text-teal-400',
+    bg: 'bg-teal-50 dark:bg-teal-950/40',
+    shortName: 'LessonForge'
+  },
+  'unit-plan-generator': {
+    icon: CalendarDays,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-50 dark:bg-emerald-950/40',
+    shortName: 'Unit Plan Generator'
+  },
+  'project-based-learning': {
+    icon: Rocket,
+    color: 'text-cyan-600 dark:text-cyan-400',
+    bg: 'bg-cyan-50 dark:bg-cyan-950/40',
+    shortName: 'Project-Based Learning'
+  },
+  'assessment-studio': {
+    icon: CheckSquare,
+    color: 'text-blue-600 dark:text-blue-400',
+    bg: 'bg-blue-50 dark:bg-blue-950/40',
+    shortName: 'Assessment Studio'
+  },
+  'worksheet-generator': {
+    icon: FileSpreadsheet,
+    color: 'text-indigo-600 dark:text-indigo-400',
+    bg: 'bg-indigo-50 dark:bg-indigo-950/40',
+    shortName: 'Worksheet Generator'
+  },
+  'rubric-builder': {
+    icon: LayoutGrid,
+    color: 'text-violet-600 dark:text-violet-400',
+    bg: 'bg-violet-50 dark:bg-violet-950/40',
+    shortName: 'Rubric Builder'
+  },
+  'academic-content': {
+    icon: GraduationCap,
+    color: 'text-amber-600 dark:text-amber-400',
+    bg: 'bg-amber-50 dark:bg-amber-950/40',
+    shortName: 'Academic Content'
+  },
+  'lesson-hook': {
+    icon: Flame,
+    color: 'text-orange-600 dark:text-orange-400',
+    bg: 'bg-orange-50 dark:bg-orange-950/40',
+    shortName: 'Lesson Hook'
+  },
+  'text-proofreader': {
+    icon: SpellCheck,
+    color: 'text-rose-600 dark:text-rose-400',
+    bg: 'bg-rose-50 dark:bg-rose-950/40',
+    shortName: 'Text Proofreader'
+  },
+  'letter-of-recommendation': {
+    icon: Award,
+    color: 'text-yellow-600 dark:text-yellow-400',
+    bg: 'bg-yellow-50 dark:bg-yellow-950/40',
+    shortName: 'Letter of Recommendation'
+  },
+  'presentation-generator': {
+    icon: Presentation,
+    color: 'text-purple-600 dark:text-purple-400',
+    bg: 'bg-purple-50 dark:bg-purple-950/40',
+    shortName: 'Presentation Generator'
+  },
+  'presentation-pro': {
+    icon: Wand2,
+    color: 'text-amber-500 dark:text-amber-400',
+    bg: 'bg-amber-50 dark:bg-amber-950/40',
+    shortName: 'Presentation Builder',
+    isPro: true
+  }
+};
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -55,10 +163,11 @@ export default function Sidebar() {
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({
     'lesson-planning': true,
     'assessment-worksheets': true,
-    'content-writing': false,
-    'presentations': false,
+    'content-writing': true,
+    'presentations': true,
   });
   const [activeFlyout, setActiveFlyout] = useState<string | null>(null);
+  const flyoutTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Restore collapsed preference
   useEffect(() => {
@@ -105,25 +214,23 @@ export default function Sidebar() {
     }));
   };
 
-  const getIcon = (name: string, cls = "w-5 h-5") => {
-    switch (name) {
-      case 'book-open': return <BookOpen className={cls} />;
-      case 'file-text': return <FileText className={cls} />;
-      case 'table': return <Table className={cls} />;
-      case 'magnet': return <Magnet className={cls} />;
-      case 'edit-3': return <Edit3 className={cls} />;
-      case 'monitor-play': return <MonitorPlay className={cls} />;
-      case 'calendar-days': return <CalendarDays className={cls} />;
-      case 'users': return <Users className={cls} />;
-      case 'projector': return <Projector className={cls} />;
-      default: return <LayoutDashboard className={cls} />;
-    }
+  const handleFlyoutEnter = (catId: string) => {
+    if (!isCollapsed) return;
+    if (flyoutTimeoutRef.current) clearTimeout(flyoutTimeoutRef.current);
+    setActiveFlyout(catId);
+  };
+
+  const handleFlyoutLeave = () => {
+    if (!isCollapsed) return;
+    flyoutTimeoutRef.current = setTimeout(() => {
+      setActiveFlyout(null);
+    }, 150);
   };
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
 
   const isToolAllowed = (toolId: string) => {
-    const isSuper = isSuperAdmin || userData?.role === 'superadmin';
+    const isSuper = isSuperAdmin || userData?.role === 'superadmin' || userData?.role === 'admin';
     if (toolId === 'presentation-pro') {
       const allowedEmails = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
       return (user?.email && allowedEmails.includes(user.email.toLowerCase())) || isSuper;
@@ -133,6 +240,9 @@ export default function Sidebar() {
 
   const toolMap = new Map(toolsConfig.map(t => [t.id, t]));
 
+  // Display educator name
+  const displayName = userData?.teacherName || userData?.name || user?.displayName || 'Educator';
+
   // Collapsed Sidebar View
   const renderCollapsedSidebar = () => (
     <div className="flex flex-col h-full items-center py-3 select-none justify-between">
@@ -141,7 +251,7 @@ export default function Sidebar() {
         {/* Expand / Logo Button */}
         <button
           onClick={toggleCollapse}
-          className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-teal-700 text-white flex items-center justify-center font-bold shadow-md hover:scale-105 transition-all group relative"
+          className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-teal-700 text-white flex items-center justify-center font-bold shadow-sm hover:shadow-md hover:scale-105 transition-all group relative"
           title="Expand sidebar"
         >
           <span className="text-xs font-black tracking-tighter">LF</span>
@@ -155,144 +265,132 @@ export default function Sidebar() {
         {/* Dashboard Icon */}
         <Link
           href="/dashboard"
-          title="Dashboard"
           className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
             isActive('/dashboard') && pathname === '/dashboard'
-              ? 'bg-teal-50 dark:bg-teal-950/40 text-[var(--lf-primary)] ring-1 ring-teal-500/30'
+              ? 'bg-teal-500/15 text-[var(--lf-primary)] font-bold shadow-xs'
               : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
           }`}
+          title="Dashboard"
         >
-          <LayoutDashboard className="w-5 h-5" />
+          <LayoutDashboard className="w-4 h-4" />
         </Link>
 
-        {/* Categories Flyout Buttons */}
-        {CATEGORIES.map(category => {
-          const visibleTools = category.ids
-            .map(id => toolMap.get(id))
-            .filter(t => t && isToolAllowed(t.id) && !('hidden' in t && (t as any).hidden));
+        {/* Categories Icon List with Hover Flyout */}
+        <div className="flex flex-col items-center space-y-2 w-full pt-1">
+          {CATEGORIES.map(category => {
+            const visibleTools = category.ids
+              .map(id => toolMap.get(id))
+              .filter(t => t && isToolAllowed(t.id) && !('hidden' in t && (t as any).hidden));
 
-          if (visibleTools.length === 0) return null;
-          const hasActiveTool = visibleTools.some(t => t && isActive(`/tools/${t.id}`));
+            if (visibleTools.length === 0) return null;
+            const hasActiveTool = visibleTools.some(t => t && isActive(`/tools/${t.id}`));
+            const isFlyoutOpen = activeFlyout === category.id;
+            const CategoryIcon = category.icon;
 
-          return (
-            <div
-              key={category.id}
-              className="relative"
-              onMouseEnter={() => setActiveFlyout(category.id)}
-              onMouseLeave={() => setActiveFlyout(null)}
-            >
-              <button
-                className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
-                  hasActiveTool
-                    ? 'bg-teal-50 dark:bg-teal-950/40 text-[var(--lf-primary)] ring-1 ring-teal-500/30'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
-                }`}
-                title={category.label}
+            return (
+              <div
+                key={category.id}
+                className="relative flex justify-center w-full"
+                onMouseEnter={() => handleFlyoutEnter(category.id)}
+                onMouseLeave={handleFlyoutLeave}
               >
-                {getIcon(category.iconName, "w-5 h-5")}
-              </button>
+                <button
+                  onClick={() => toggleCollapse()}
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all relative ${
+                    hasActiveTool
+                      ? 'bg-teal-50 dark:bg-teal-950/40 text-[var(--lf-primary)] ring-1 ring-teal-500/30'
+                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                  }`}
+                  title={category.label}
+                >
+                  <CategoryIcon className="w-4 h-4" />
+                  {hasActiveTool && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--lf-primary)] absolute top-2 right-2" />
+                  )}
+                </button>
 
-              {/* Flyout Menu */}
-              {activeFlyout === category.id && (
-                <div className="absolute left-full top-0 ml-3 z-50 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 shadow-2xl space-y-1">
-                  <div className="px-2.5 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      {category.label}
-                    </span>
-                    <span className="text-[10px] px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-500 rounded-full font-bold">
-                      {visibleTools.length}
-                    </span>
+                {/* Floating Flyout Menu */}
+                {isFlyoutOpen && (
+                  <div className="absolute left-full ml-3 top-0 z-50 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-2 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="px-2.5 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200">{category.label}</span>
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                        {visibleTools.length}
+                      </span>
+                    </div>
+                    <div className="py-1 space-y-0.5">
+                      {visibleTools.map(tool => {
+                        if (!tool) return null;
+                        const meta = TOOL_META[tool.id] || { icon: FileText, color: 'text-slate-500', bg: 'bg-slate-50', shortName: tool.name };
+                        const ToolIcon = meta.icon;
+                        const isToolActive = isActive(`/tools/${tool.id}`);
+
+                        return (
+                          <Link
+                            key={tool.id}
+                            href={`/tools/${tool.id}`}
+                            onClick={() => setActiveFlyout(null)}
+                            className={`flex items-center justify-between px-2.5 py-1.5 text-xs rounded-xl transition-all ${
+                              isToolActive
+                                ? 'bg-teal-50 dark:bg-teal-950/40 text-[var(--lf-primary)] font-bold'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <ToolIcon className={`w-3.5 h-3.5 ${meta.color} shrink-0`} />
+                              <span className="truncate text-[11px]">{meta.shortName}</span>
+                            </div>
+                            {meta.isPro && (
+                              <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white shrink-0 shadow-2xs">
+                                PRO
+                              </span>
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </div>
                   </div>
-                  {visibleTools.map(tool => {
-                    if (!tool) return null;
-                    const isToolActive = isActive(`/tools/${tool.id}`);
-                    return (
-                      <Link
-                        key={tool.id}
-                        href={`/tools/${tool.id}`}
-                        onClick={() => setActiveFlyout(null)}
-                        className={`flex items-center px-2.5 py-2 text-xs font-medium rounded-xl transition-all ${
-                          isToolActive
-                            ? 'bg-teal-50 dark:bg-teal-900/30 text-[var(--lf-primary)] font-semibold'
-                            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-200'
-                        }`}
-                      >
-                        <span className="mr-2 text-slate-400">{getIcon(tool.iconName, "w-4 h-4")}</span>
-                        <span className="truncate">{tool.name}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
-        <div className="w-8 h-px bg-slate-200 dark:bg-slate-800 my-1" />
-
-        {/* History */}
+      {/* Bottom Section */}
+      <div className="flex flex-col items-center space-y-2 w-full pt-3 border-t border-slate-200 dark:border-slate-800">
         <Link
           href="/history"
-          title="History"
           className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
             isActive('/history')
-              ? 'bg-teal-50 dark:bg-teal-950/40 text-[var(--lf-primary)] ring-1 ring-teal-500/30'
+              ? 'bg-teal-500/15 text-[var(--lf-primary)]'
               : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
           }`}
+          title="History"
         >
-          <History className="w-5 h-5" />
+          <History className="w-4 h-4" />
         </Link>
 
-        {/* Settings */}
-        <Link
-          href="/settings"
-          title="Settings"
-          className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
-            isActive('/settings')
-              ? 'bg-teal-50 dark:bg-teal-950/40 text-[var(--lf-primary)] ring-1 ring-teal-500/30'
-              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
-          }`}
-        >
-          <Settings className="w-5 h-5" />
-        </Link>
-
-        {/* Admin Panel */}
         {isAdminOrSuper && (
           <Link
             href="/admin"
-            title="Admin Panel"
             className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
               isActive('/admin')
-                ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 ring-1 ring-amber-500/30'
-                : 'text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/20'
+                ? 'bg-amber-500/15 text-amber-600'
+                : 'text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30'
             }`}
+            title="Admin Command Center"
           >
-            <ShieldCheck className="w-5 h-5" />
+            <ShieldCheck className="w-4 h-4" />
           </Link>
         )}
-      </div>
 
-      {/* Bottom User Avatar */}
-      <div className="flex flex-col items-center pt-3 border-t border-slate-100 dark:border-slate-800 w-full">
         <button
           onClick={signOut}
-          className="w-10 h-10 rounded-full flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+          className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
           title="Sign Out"
         >
-          {user?.photoURL ? (
-            <Image
-              src={user.photoURL}
-              alt=""
-              width={32}
-              height={32}
-              className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 object-cover"
-              unoptimized
-            />
-          ) : (
-            <div className="w-8 h-8 rounded-full bg-teal-50 dark:bg-teal-900/40 text-[var(--lf-primary)] flex items-center justify-center text-xs font-bold border border-teal-200 dark:border-teal-800">
-              {user?.displayName?.[0] || 'T'}
-            </div>
-          )}
+          <LogOut className="w-4 h-4" />
         </button>
       </div>
     </div>
@@ -301,114 +399,139 @@ export default function Sidebar() {
   // Expanded Sidebar View
   const renderExpandedSidebar = () => (
     <div className="flex flex-col h-full select-none justify-between">
-      {/* Header */}
+      {/* Header & Logo */}
       <div>
         <div className="p-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Image src="/skillizee-logo.png" alt="Skillizee" width={28} height={28} className="w-7 h-7 object-contain shrink-0" priority />
+          <Link href="/dashboard" className="flex items-center gap-2.5 group">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-500 to-teal-700 flex items-center justify-center text-white font-bold shadow-xs group-hover:scale-105 transition-transform">
+              <span className="text-xs font-black tracking-tight">LF</span>
+            </div>
             <div className="flex flex-col">
-              <span className="text-base font-bold text-slate-800 dark:text-white font-[var(--font-heading)] tracking-tight leading-none">
+              <span className="text-sm font-bold text-slate-900 dark:text-white tracking-tight leading-none">
                 LessonForge
               </span>
-              <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-widest mt-1">
+              <span className="text-[9px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-widest mt-1">
                 AI Workspace
               </span>
             </div>
-          </div>
+          </Link>
 
           <button
             onClick={toggleCollapse}
-            className="hidden md:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="hidden md:flex p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             title="Collapse sidebar"
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Scrollable Nav Area */}
-        <div className="py-3 px-3 space-y-1 overflow-y-auto max-h-[calc(100vh-140px)] custom-scrollbar">
+        {/* Scrollable Navigation Area */}
+        <div className="py-3 px-3 space-y-1.5 overflow-y-auto max-h-[calc(100vh-140px)] custom-scrollbar">
+          
+          {/* Main Dashboard Link */}
           <Link
             href="/dashboard"
             onClick={() => setMobileOpen(false)}
-            className={`flex items-center px-3 py-2.5 text-xs font-medium rounded-xl transition-all ${
+            className={`flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-xl transition-all ${
               isActive('/dashboard') && pathname === '/dashboard'
-                ? 'bg-teal-50 dark:bg-teal-900/20 text-[var(--lf-primary)] font-bold shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-800 dark:hover:text-slate-200'
+                ? 'bg-teal-50 dark:bg-teal-950/40 text-[var(--lf-primary)] ring-1 ring-teal-500/30 font-bold shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <LayoutDashboard className="w-4 h-4 mr-2.5 shrink-0" />
-            <span>Dashboard</span>
+            <div className="flex items-center gap-2.5">
+              <LayoutDashboard className={`w-4 h-4 ${isActive('/dashboard') && pathname === '/dashboard' ? 'text-[var(--lf-primary)]' : 'text-slate-400'}`} />
+              <span>Dashboard</span>
+            </div>
           </Link>
 
-          <div className="pt-3 pb-1.5 px-2">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">AI Forges</p>
+          {/* Section Divider */}
+          <div className="pt-2 pb-1 px-3">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">AI Forges & Tools</p>
           </div>
 
-          {CATEGORIES.map(category => {
-            const visibleTools = category.ids
-              .map(id => toolMap.get(id))
-              .filter(t => t && isToolAllowed(t.id) && !('hidden' in t && (t as any).hidden));
+          {/* Categories Accordion */}
+          <div className="space-y-1">
+            {CATEGORIES.map(category => {
+              const visibleTools = category.ids
+                .map(id => toolMap.get(id))
+                .filter(t => t && isToolAllowed(t.id) && !('hidden' in t && (t as any).hidden));
 
-            if (visibleTools.length === 0) return null;
-            const isCatOpen = openCategories[category.id] ?? false;
-            const hasActiveTool = visibleTools.some(t => t && isActive(`/tools/${t.id}`));
+              if (visibleTools.length === 0) return null;
+              const isCatOpen = openCategories[category.id] ?? false;
+              const hasActiveTool = visibleTools.some(t => t && isActive(`/tools/${t.id}`));
+              const CategoryIcon = category.icon;
 
-            return (
-              <div key={category.id} className="space-y-0.5">
-                <button
-                  type="button"
-                  onClick={() => toggleCategory(category.id)}
-                  className={`w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-xl transition-colors ${
-                    hasActiveTool
-                      ? 'text-[var(--lf-primary)] bg-teal-50/50 dark:bg-teal-950/20'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className={hasActiveTool ? 'text-[var(--lf-primary)]' : 'text-slate-400'}>
-                      {getIcon(category.iconName, "w-4 h-4")}
-                    </span>
-                    <span className="truncate">{category.label}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-slate-400">
-                    <span className="text-[10px] px-1.5 py-0.2 bg-slate-100 dark:bg-slate-800 rounded-full font-bold">
-                      {visibleTools.length}
-                    </span>
-                    {isCatOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                  </div>
-                </button>
+              return (
+                <div key={category.id} className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => toggleCategory(category.id)}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs font-semibold rounded-xl transition-all group ${
+                      hasActiveTool
+                        ? 'text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-800/40'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50/80 dark:hover:bg-slate-800/30 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className={`p-1 rounded-lg ${category.accentBg} transition-transform group-hover:scale-105`}>
+                        <CategoryIcon className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="truncate text-xs font-bold">{category.label}</span>
+                    </div>
 
-                {isCatOpen && (
-                  <div className="pl-3 pr-1 space-y-0.5 border-l border-slate-100 dark:border-slate-800 ml-4 my-1">
-                    {visibleTools.map(tool => {
-                      if (!tool) return null;
-                      const isToolActive = isActive(`/tools/${tool.id}`);
-                      return (
-                        <Link
-                          key={tool.id}
-                          href={`/tools/${tool.id}`}
-                          onClick={() => setMobileOpen(false)}
-                          className={`flex items-center px-2.5 py-1.5 text-xs font-medium rounded-lg transition-all ${
-                            isToolActive
-                              ? 'bg-teal-50 dark:bg-teal-900/20 text-[var(--lf-primary)] font-bold'
-                              : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-800 dark:hover:text-slate-200'
-                          }`}
-                        >
-                          <span className={`mr-2 shrink-0 ${isToolActive ? 'text-[var(--lf-primary)]' : 'text-slate-400'}`}>
-                            {getIcon(tool.iconName, "w-3.5 h-3.5")}
-                          </span>
-                          <span className="truncate">{tool.name}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                    <div className="flex items-center gap-1.5 text-slate-400">
+                      <span className="text-[10px] px-1.5 py-0.2 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-full font-bold">
+                        {visibleTools.length}
+                      </span>
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isCatOpen ? 'rotate-0' : '-rotate-90'}`} />
+                    </div>
+                  </button>
 
-          <div className="pt-3 pb-1.5 px-2">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Account</p>
+                  {isCatOpen && (
+                    <div className="pl-3 pr-1 space-y-0.5 ml-2 border-l border-slate-100 dark:border-slate-800/80 py-0.5">
+                      {visibleTools.map(tool => {
+                        if (!tool) return null;
+                        const isToolActive = isActive(`/tools/${tool.id}`);
+                        const meta = TOOL_META[tool.id] || { icon: FileText, color: 'text-slate-500', bg: 'bg-slate-50', shortName: tool.name };
+                        const ToolIcon = meta.icon;
+
+                        return (
+                          <Link
+                            key={tool.id}
+                            href={`/tools/${tool.id}`}
+                            onClick={() => setMobileOpen(false)}
+                            title={tool.name}
+                            className={`flex items-center justify-between px-2.5 py-1.5 text-xs font-medium rounded-xl transition-all group ${
+                              isToolActive
+                                ? 'bg-teal-50 dark:bg-teal-950/40 text-[var(--lf-primary)] font-bold shadow-2xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0 pr-1">
+                              <ToolIcon className={`w-3.5 h-3.5 shrink-0 ${isToolActive ? 'text-[var(--lf-primary)]' : meta.color}`} />
+                              <span className="truncate text-[11px] leading-tight">
+                                {meta.shortName}
+                              </span>
+                            </div>
+
+                            {meta.isPro && (
+                              <span className="text-[9px] font-black px-1.5 py-0.2 rounded-md bg-gradient-to-r from-amber-500 to-orange-500 text-white shrink-0 tracking-wider shadow-2xs">
+                                PRO
+                              </span>
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Section Divider */}
+          <div className="pt-3 pb-1 px-3">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Account & System</p>
           </div>
 
           <Link
@@ -416,12 +539,12 @@ export default function Sidebar() {
             onClick={() => setMobileOpen(false)}
             className={`flex items-center px-3 py-2 text-xs font-medium rounded-xl transition-all ${
               isActive('/history')
-                ? 'bg-teal-50 dark:bg-teal-900/20 text-[var(--lf-primary)] font-bold'
-                : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-700 dark:hover:text-slate-300'
+                ? 'bg-teal-50 dark:bg-teal-950/40 text-[var(--lf-primary)] font-bold'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <History className="w-4 h-4 mr-2.5 shrink-0" />
-            <span>History</span>
+            <History className="w-4 h-4 mr-2.5 text-slate-400 shrink-0" />
+            <span>Generation History</span>
           </Link>
 
           <Link
@@ -429,35 +552,38 @@ export default function Sidebar() {
             onClick={() => setMobileOpen(false)}
             className={`flex items-center px-3 py-2 text-xs font-medium rounded-xl transition-all ${
               isActive('/settings')
-                ? 'bg-teal-50 dark:bg-teal-900/20 text-[var(--lf-primary)] font-bold'
-                : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-700 dark:hover:text-slate-300'
+                ? 'bg-teal-50 dark:bg-teal-950/40 text-[var(--lf-primary)] font-bold'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Settings className="w-4 h-4 mr-2.5 shrink-0" />
-            <span>Settings</span>
+            <Settings className="w-4 h-4 mr-2.5 text-slate-400 shrink-0" />
+            <span>Profile & Settings</span>
           </Link>
 
           {isAdminOrSuper && (
             <Link
               href="/admin"
               onClick={() => setMobileOpen(false)}
-              className={`flex items-center px-3 py-2 text-xs font-medium rounded-xl transition-all ${
+              className={`flex items-center justify-between px-3 py-2 text-xs font-medium rounded-xl transition-all ${
                 isActive('/admin')
-                  ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 font-bold'
-                  : 'text-slate-500 dark:text-slate-400 hover:bg-amber-50/50 dark:hover:bg-amber-900/10 hover:text-amber-700 dark:hover:text-amber-400'
+                  ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 font-bold ring-1 ring-purple-500/30'
+                  : 'text-purple-700 dark:text-purple-400 bg-purple-50/50 dark:bg-purple-950/20 hover:bg-purple-100/60 dark:hover:bg-purple-900/30'
               }`}
             >
-              <ShieldCheck className="w-4 h-4 mr-2.5 shrink-0" />
-              <span>Admin Panel</span>
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                <span className="font-bold">Admin Console</span>
+              </div>
+              <ArrowUpRight className="w-3.5 h-3.5 text-purple-500 opacity-70" />
             </Link>
           )}
         </div>
       </div>
 
       {/* User Profile Footer */}
-      <div className="p-3 border-t border-slate-100 dark:border-slate-800">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center min-w-0">
+      <div className="p-3 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/30">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center min-w-0 gap-2.5">
             {user?.photoURL ? (
               <Image
                 src={user.photoURL}
@@ -468,22 +594,23 @@ export default function Sidebar() {
                 unoptimized
               />
             ) : (
-              <div className="w-8 h-8 rounded-full bg-teal-50 dark:bg-teal-900/30 flex items-center justify-center text-[var(--lf-primary)] text-xs font-bold shrink-0">
-                {user?.displayName?.[0] || 'T'}
+              <div className="w-8 h-8 rounded-full bg-teal-600 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-2xs">
+                {displayName[0]?.toUpperCase() || 'E'}
               </div>
             )}
-            <div className="ml-2.5 min-w-0">
-              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate leading-tight">
-                {user?.displayName || 'Educator'}
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate leading-tight">
+                {displayName}
               </p>
               <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate leading-tight mt-0.5">
                 {user?.email || ''}
               </p>
             </div>
           </div>
+
           <button
             onClick={signOut}
-            className="p-1.5 text-slate-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20"
+            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors shrink-0"
             title="Sign Out"
           >
             <LogOut className="w-4 h-4" />
@@ -495,10 +622,10 @@ export default function Sidebar() {
 
   return (
     <>
-      {/* Mobile Hamburger */}
+      {/* Mobile Hamburger Button */}
       <button
         onClick={() => setMobileOpen(!mobileOpen)}
-        className="md:hidden fixed top-4 left-4 z-50 p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm text-slate-700 dark:text-slate-300"
+        className="md:hidden fixed top-4 left-4 z-50 p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm text-slate-700 dark:text-slate-300"
       >
         {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
       </button>
@@ -506,7 +633,7 @@ export default function Sidebar() {
       {/* Mobile Overlay */}
       {mobileOpen && (
         <div
-          className="md:hidden fixed inset-0 bg-black/30 z-30 backdrop-blur-sm"
+          className="md:hidden fixed inset-0 bg-black/40 z-30 backdrop-blur-xs transition-opacity"
           onClick={() => setMobileOpen(false)}
         />
       )}

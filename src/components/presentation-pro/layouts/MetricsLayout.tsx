@@ -1,6 +1,7 @@
 import React from 'react';
 import { LayoutProps } from './types';
 import { cn } from '@/lib/utils';
+import type { SlideItem } from '@/types/presentation-v2';
 
 export const MetricsLayout: React.FC<LayoutProps> = ({
   slide,
@@ -21,7 +22,7 @@ export const MetricsLayout: React.FC<LayoutProps> = ({
         </div>
       </div>
       <div className="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-6 content-center">
-        {slide.content.items?.map((item: any, i: number) => (
+        {slide.content.items?.map((item: SlideItem, i: number) => (
           <div key={i} className={cn("p-8 flex flex-col items-center text-center transition-all h-full justify-center", theme.cardStyle === 'flat' && "bg-black/5 dark:bg-white/5", theme.cardStyle === 'shadow' && "bg-white dark:bg-slate-800 shadow-xl", theme.cardStyle === 'border' && "border-2 border-current", theme.cardStyle === 'glass' && "bg-white/10 dark:bg-black/20 backdrop-blur-md")} style={{ borderRadius: theme.borderRadius }}>
             <div className="text-6xl lg:text-7xl font-black mb-4 outline-none tracking-tighter" style={{ color: theme.primaryColor, fontFamily: theme.fontFamilyHeading }} contentEditable suppressContentEditableWarning>
               {item.value || '0%'}

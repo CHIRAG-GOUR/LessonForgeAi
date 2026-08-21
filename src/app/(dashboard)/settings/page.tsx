@@ -3,11 +3,15 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { Button } from '@/components/ui/button';
-import { LogOut, User } from 'lucide-react';
+import { 
+  LogOut, User, Sparkles, CheckCircle2, ShieldCheck, 
+  Settings as SettingsIcon, GraduationCap, BookOpen, Layers,
+  Save, AlertCircle
+} from 'lucide-react';
 import { getUserProfile, setUserProfile } from '@/data/users';
 
 export default function SettingsPage() {
-  const { user, signOut } = useAuth();
+  const { user, userData, signOut } = useAuth();
   const [preContext, setPreContext] = useState('');
   const [teacherName, setTeacherName] = useState('');
   const [classesTaught, setClassesTaught] = useState('');
@@ -28,7 +32,7 @@ export default function SettingsPage() {
           const data = await getUserProfile(user.uid);
           if (data) {
             setPreContext(data.preContext || '');
-            setTeacherName(data.teacherName || '');
+            setTeacherName(data.teacherName || data.name || '');
             setClassesTaught(data.classesTaught || '');
           }
         } catch (e) {
@@ -55,6 +59,7 @@ export default function SettingsPage() {
       await setUserProfile(user.uid, {
         preContext,
         teacherName,
+        name: teacherName,
         classesTaught 
       });
       setSaveSuccess(true);
@@ -66,87 +71,139 @@ export default function SettingsPage() {
     }
   };
 
+  const displayName = teacherName || userData?.teacherName || userData?.name || user?.displayName || 'Educator';
+  const roleName = userData?.role || 'Teacher';
+
   return (
-    <div className="p-8 max-w-3xl mx-auto h-full overflow-y-auto custom-scrollbar">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Settings</h1>
-        <p className="text-slate-500 mt-1">Manage your account and preferences.</p>
+    <div className="p-6 md:p-10 max-w-4xl mx-auto h-full overflow-y-auto custom-scrollbar space-y-6">
+      
+      {/* Header */}
+      <div className="border-b border-slate-200 dark:border-slate-800 pb-5">
+        <div className="flex items-center gap-2">
+          <SettingsIcon className="w-5 h-5 text-teal-600" />
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            Profile & Pedagogical Settings
+          </h1>
+        </div>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          Customize your educator profile and pedagogical defaults for AI lesson generation.
+        </p>
       </div>
 
       {/* Profile Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 mb-6">
-        <div className="flex items-center gap-4 mb-6">
-          {user?.photoURL ? (
-            <img src={user.photoURL} alt="avatar" className="w-14 h-14 rounded-full" />
-          ) : (
-            <div className="w-14 h-14 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-              <User className="w-7 h-7 text-blue-600" />
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-2xs space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            {user?.photoURL ? (
+              <img src={user.photoURL} alt="avatar" className="w-14 h-14 rounded-2xl border border-slate-200 dark:border-slate-700 object-cover" />
+            ) : (
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-teal-700 text-white flex items-center justify-center font-bold text-xl shadow-xs">
+                {displayName[0]?.toUpperCase() || 'E'}
+              </div>
+            )}
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="text-base font-bold text-slate-900 dark:text-white">{displayName}</p>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 uppercase">
+                  {roleName}
+                </span>
+                {userData?.isVerified !== false && (
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Verified
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-400 font-mono mt-0.5">{user?.email || 'Not signed in'}</p>
             </div>
-          )}
-          <div>
-            <p className="text-lg font-semibold text-slate-800 dark:text-slate-100">{user?.displayName || 'Educator'}</p>
-            <p className="text-sm text-slate-500">{user?.email || 'Not signed in'}</p>
           </div>
         </div>
 
-        <div className="mt-6 border-t border-slate-100 dark:border-slate-800 pt-6">
-          <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-2">Teacher Pre-Context</h2>
-          <p className="text-sm text-slate-500 mb-6">Add details about the classes and subjects you teach. This will be automatically included as context for the AI when generating lesson plans.</p>
+        {/* AI Pre-Context Form */}
+        <div className="border-t border-slate-100 dark:border-slate-800/80 pt-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-teal-600" />
+            <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+              AI Pedagogical Pre-Context
+            </h2>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            These preferences are automatically fed into the AI when crafting your lesson plans, assessments, and worksheets.
+          </p>
           
-          <div className="space-y-5">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Teacher Name</label>
-              <input
-                type="text"
-                value={teacherName}
-                onChange={(e) => setTeacherName(e.target.value)}
-                placeholder="e.g. Mr. Smith"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-              />
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
+                  Educator / Teacher Name
+                </label>
+                <input
+                  type="text"
+                  value={teacherName}
+                  onChange={(e) => setTeacherName(e.target.value)}
+                  placeholder="e.g. Dr. Sarah Jenkins"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
+                  Classes & Subjects Taught
+                </label>
+                <input
+                  type="text"
+                  value={classesTaught}
+                  onChange={(e) => setClassesTaught(e.target.value)}
+                  placeholder="e.g. 8th Grade Science, 9th Grade Physics"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
+                />
+              </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Which Classes Do You Teach In?</label>
-              <input
-                type="text"
-                value={classesTaught}
-                onChange={(e) => setClassesTaught(e.target.value)}
-                placeholder="e.g. 10th Grade Science, 11th Grade Biology"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">General Teaching Pre-Context</label>
+              <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
+                Teaching Style & Curriculum Preferences
+              </label>
               <textarea
                 value={preContext}
                 onChange={(e) => setPreContext(e.target.value)}
-                placeholder="e.g. My teaching style is interactive and focuses on hands-on experiments..."
-                className="w-full min-h-[120px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 resize-y"
+                rows={4}
+                placeholder="e.g. Inquiry-driven approach with frequent hands-on laboratory activities, formative exit tickets, and differentiated scaffolds for varied learning levels..."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs resize-y"
               />
             </div>
-            <Button 
-              onClick={handleSaveContext} 
-              disabled={isSaving}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
-            >
-              {isSaving ? 'Saving...' : 'Save Context'}
-            </Button>
-            {saveSuccess && <p className="text-sm text-green-600 font-medium">Context saved successfully!</p>}
+
+            <div className="flex items-center gap-3 pt-2">
+              <button 
+                onClick={handleSaveContext} 
+                disabled={isSaving}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{isSaving ? 'Saving...' : 'Save Preferences'}</span>
+              </button>
+
+              {saveSuccess && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 animate-in fade-in">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Preferences saved!
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
-        <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4">Account Actions</h2>
-        <Button 
-          variant="destructive" 
+      {/* Account Actions */}
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">Session & Security</h2>
+          <p className="text-xs text-slate-400 mt-0.5">End your current session across this device.</p>
+        </div>
+        <button 
           onClick={signOut}
-          className="w-full sm:w-auto"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/50 text-red-600 dark:text-red-300 transition-colors shadow-2xs shrink-0"
         >
-          <LogOut className="w-4 h-4 mr-2" /> Sign Out
-        </Button>
+          <LogOut className="w-3.5 h-3.5" /> Sign Out
+        </button>
       </div>
     </div>
   );
