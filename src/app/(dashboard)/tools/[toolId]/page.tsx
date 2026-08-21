@@ -247,9 +247,14 @@ function ToolView({ toolId }: { toolId: string }) {
 
         // Save to Firestore and local history for cross-device sync
         const userId = user?.uid || 'hardcoded-admin';
+        const userEmail = user?.email || (userProfile?.email as string) || '';
+        const teacherName = (userProfile?.teacherName as string) || (userProfile?.name as string) || user?.displayName || 'Educator';
+        
         try {
           const genId = await saveGeneration({
             userId,
+            userEmail,
+            teacherName,
             toolId: tool.id,
             toolName: tool.name,
             inputs: data,
@@ -265,6 +270,8 @@ function ToolView({ toolId }: { toolId: string }) {
           const localItem = {
             id: `gen_${Date.now()}`,
             userId,
+            userEmail,
+            teacherName,
             toolId: tool.id,
             toolName: tool.name,
             inputs: data,

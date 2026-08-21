@@ -3,14 +3,21 @@
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/firebase/AuthContext';
-import { getUserGenerations, GenerationDoc } from '@/lib/firebase/firestore';
+import { getUserGenerations, getAllGenerations, GenerationDoc } from '@/lib/firebase/firestore';
 import Link from 'next/link';
 import { 
   Clock, FileText, BookOpen, CalendarDays, Rocket, CheckSquare, 
   FileSpreadsheet, LayoutGrid, GraduationCap, Flame, SpellCheck, 
   Award, Presentation, Wand2, ArrowRight, Sparkles, Search,
-  Filter, Calendar
+  Calendar, Users, User, ShieldCheck
 } from 'lucide-react';
+
+const ADMIN_EMAILS = [
+  'pa1@skillizee.io',
+  'aarna@cambridgecourtgroup.com',
+  'tech@skillizee.io',
+  'pm@skillizee.io'
+];
 
 const TOOL_ICONS: Record<string, { icon: LucideIcon; color: string; bg: string }> = {
   'lesson-forge': { icon: BookOpen, color: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-50 dark:bg-teal-950/40' },
@@ -32,8 +39,8 @@ function formatGeneratedAt(value: GenerationDoc['createdAt']): string {
   let date: Date;
   if (typeof value === 'string' || typeof value === 'number') {
     date = new Date(value);
-  } else if (typeof value.toDate === 'function') {
-    date = value.toDate();
+  } else if (typeof value === 'object' && value && typeof (value as any).toDate === 'function') {
+    date = (value as any).toDate();
   } else {
     return 'Recent';
   }
@@ -47,21 +54,28 @@ function formatGeneratedAt(value: GenerationDoc['createdAt']): string {
 }
 
 export default function HistoryPage() {
-  const { user } = useAuth();
+  const { user, userData } = useAuth();
   const [generations, setGenerations] = useState<GenerationDoc[]>([]);
+  const [allSchoolGenerations, setAllSchoolGenerations] = useState<GenerationDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [scope, setScope] = useState<'my' | 'all'>('my');
+
+  const isSuperAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
+  const isAdminOrSuper = isSuperAdmin || userData?.role === 'superadmin' || userData?.role === 'admin' || userData?.role === 'subadmin';
 
   useEffect(() => {
     let isMounted = true;
     const fetchHistory = async () => {
       setLoading(true);
       const userId = user?.uid || 'hardcoded-admin';
-      let dbDocs: GenerationDoc[] = [];
+      
+      // 1. Fetch user's own generations
+      let myDbDocs: GenerationDoc[] = [];
       try {
-        dbDocs = await getUserGenerations(userId);
+        myDbDocs = await getUserGenerations(userId);
       } catch (err) {
-        console.warn('Failed to fetch from firestore', err);
+        console.warn('Failed to fetch user generations from firestore', err);
       }
 
       // Merge with local storage generations
@@ -70,35 +84,51 @@ export default function HistoryPage() {
         localDocs = JSON.parse(localStorage.getItem('lessonforge_local_generations') || '[]');
       } catch {}
 
-      const combined = [...dbDocs];
+      const myCombined = [...myDbDocs];
       for (const item of localDocs) {
-        if (!combined.some(d => d.id === item.id || (d.toolId === item.toolId && String(d.createdAt) === String(item.createdAt)))) {
-          combined.push(item);
+        if (!myCombined.some(d => d.id === item.id || (d.toolId === item.toolId && String(d.createdAt) === String(item.createdAt)))) {
+          myCombined.push(item);
         }
       }
 
-      combined.sort((a, b) => {
+      myCombined.sort((a, b) => {
         const timeA = new Date(typeof a.createdAt === 'object' && a.createdAt && 'toDate' in a.createdAt ? (a.createdAt as any).toDate() : a.createdAt).getTime() || 0;
         const timeB = new Date(typeof b.createdAt === 'object' && b.createdAt && 'toDate' in b.createdAt ? (b.createdAt as any).toDate() : b.createdAt).getTime() || 0;
         return timeB - timeA;
       });
 
+      // 2. If Admin, also fetch all school generations
+      let schoolDocs: GenerationDoc[] = [];
+      if (isAdminOrSuper) {
+        try {
+          schoolDocs = await getAllGenerations(200);
+        } catch (err) {
+          console.warn('Failed to fetch school-wide generations', err);
+        }
+      }
+
       if (isMounted) {
-        setGenerations(combined);
+        setGenerations(myCombined);
+        setAllSchoolGenerations(schoolDocs);
         setLoading(false);
       }
     };
 
     fetchHistory();
     return () => { isMounted = false; };
-  }, [user]);
+  }, [user, isAdminOrSuper]);
 
-  const filteredGenerations = generations.filter(gen => {
+  const currentList = scope === 'all' && isAdminOrSuper ? allSchoolGenerations : generations;
+
+  const filteredGenerations = currentList.filter(gen => {
     if (!searchQuery.trim()) return true;
     const query = searchQuery.toLowerCase();
     return (
       (gen.toolName && gen.toolName.toLowerCase().includes(query)) ||
-      gen.toolId.toLowerCase().includes(query)
+      gen.toolId.toLowerCase().includes(query) ||
+      (gen.userEmail && gen.userEmail.toLowerCase().includes(query)) ||
+      (gen.teacherName && gen.teacherName.toLowerCase().includes(query)) ||
+      (gen.inputs && JSON.stringify(gen.inputs).toLowerCase().includes(query))
     );
   });
 
@@ -131,7 +161,7 @@ export default function HistoryPage() {
             </h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Review, reopen, and export your previous lesson materials and generated resources.
+            Review, reopen, and export all generated lesson materials, unit guides, and assessments.
           </p>
         </div>
 
@@ -142,11 +172,40 @@ export default function HistoryPage() {
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Search generated lessons..."
+            placeholder="Search by topic, tool, or teacher..."
             className="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
           />
         </div>
       </div>
+
+      {/* Admin Scope Filter Tabs */}
+      {isAdminOrSuper && (
+        <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-2">
+          <button
+            onClick={() => setScope('my')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              scope === 'my'
+                ? 'bg-teal-50 dark:bg-teal-950/50 text-[var(--lf-primary)] shadow-2xs border border-teal-200/80 dark:border-teal-800/80'
+                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <User className="w-3.5 h-3.5" />
+            <span>My Generations ({generations.length})</span>
+          </button>
+
+          <button
+            onClick={() => setScope('all')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              scope === 'all'
+                ? 'bg-teal-50 dark:bg-teal-950/50 text-[var(--lf-primary)] shadow-2xs border border-teal-200/80 dark:border-teal-800/80'
+                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>All School Teachers ({allSchoolGenerations.length})</span>
+          </button>
+        </div>
+      )}
 
       {/* Generations List */}
       {filteredGenerations.length === 0 ? (
@@ -156,7 +215,9 @@ export default function HistoryPage() {
           </div>
           <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">No Generations Recorded</h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            When you create lesson plans, assessments, rubrics, or presentations, they will be preserved here for easy access.
+            {scope === 'all' 
+              ? 'No teacher generations recorded yet in the school repository.' 
+              : 'When you create lesson plans, assessments, rubrics, or presentations, they will be preserved here for easy access.'}
           </p>
           <Link
             href="/dashboard"
@@ -170,29 +231,47 @@ export default function HistoryPage() {
           {filteredGenerations.map((gen) => {
             const meta = TOOL_ICONS[gen.toolId] || { icon: FileText, color: 'text-teal-600', bg: 'bg-teal-50 dark:bg-teal-950/40' };
             const ToolIcon = meta.icon;
+            const topic = (gen.inputs as any)?.topic || (gen.inputs as any)?.prompt || (gen.inputs as any)?.topicOrStandard || '';
 
             return (
               <Link
-                key={gen.id}
+                key={gen.id || `${gen.toolId}_${gen.createdAt}`}
                 href={`/tools/${gen.toolId}?historyId=${gen.id}`}
                 className="flex items-center justify-between p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-500/50 dark:hover:border-teal-500/50 hover:shadow-md transition-all group"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className={`w-10 h-10 rounded-xl ${meta.bg} flex items-center justify-center shrink-0 transition-transform group-hover:scale-105`}>
+                  <div className={`w-10 h-10 rounded-xl ${meta.bg} flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-2xs`}>
                     <ToolIcon className={`w-5 h-5 ${meta.color}`} />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-bold text-xs md:text-sm text-slate-800 dark:text-slate-100 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors truncate">
-                      {gen.toolName || gen.toolId}
-                    </p>
-                    <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
-                      <Calendar className="w-3 h-3 text-slate-400" />
-                      <span>{formatGeneratedAt(gen.createdAt)}</span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-bold text-xs md:text-sm text-slate-800 dark:text-slate-100 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors truncate">
+                        {gen.toolName || gen.toolId}
+                      </p>
+                      {topic && (
+                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate max-w-xs bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
+                          {topic}
+                        </span>
+                      )}
+                    </div>
+                    
+                    <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-1 flex-wrap">
+                      <div className="flex items-center gap-1">
+                        <Calendar className="w-3 h-3 text-slate-400" />
+                        <span>{formatGeneratedAt(gen.createdAt)}</span>
+                      </div>
+                      
+                      {(gen.userEmail || gen.teacherName) && (
+                        <div className="flex items-center gap-1 text-teal-700 dark:text-teal-300 font-medium">
+                          <User className="w-3 h-3 text-teal-600" />
+                          <span>{gen.teacherName || gen.userEmail}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 text-slate-400 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors shrink-0">
+                <div className="flex items-center gap-2 text-slate-400 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors shrink-0 ml-4">
                   <span className="text-xs font-semibold hidden sm:inline">Open</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                 </div>

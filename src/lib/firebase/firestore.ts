@@ -5,6 +5,8 @@ import { db as adminDb } from '@/lib/firebase/admin';
 export interface GenerationDoc {
   id?: string;
   userId: string;
+  userEmail?: string;
+  teacherName?: string;
   toolId: string;
   toolName: string;
   inputs: Record<string, unknown>;
@@ -30,7 +32,7 @@ export async function saveGeneration(data: Omit<GenerationDoc, 'id' | 'createdAt
   }
 }
 
-/** Get all generations for a user, most recent first */
+/** Get all generations for a specific user, most recent first */
 export async function getUserGenerations(userId: string): Promise<GenerationDoc[]> {
   try {
     let docs: GenerationDoc[] = [];
@@ -56,6 +58,34 @@ export async function getUserGenerations(userId: string): Promise<GenerationDoc[
     return docs;
   } catch (e) {
     console.error("getUserGenerations error", e);
+    return [];
+  }
+}
+
+/** Get all generations across all teachers & administrators (for school-wide review) */
+export async function getAllGenerations(limitCount = 200): Promise<GenerationDoc[]> {
+  try {
+    let docs: GenerationDoc[] = [];
+    try {
+      const snapshot = await adminDb.collection(COLLECTION)
+        .orderBy('createdAt', 'desc')
+        .limit(limitCount)
+        .get();
+      docs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as GenerationDoc));
+    } catch {
+      const snapshot = await adminDb.collection(COLLECTION)
+        .limit(limitCount)
+        .get();
+      docs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as GenerationDoc));
+      docs.sort((a, b) => {
+        const timeA = new Date(typeof a.createdAt === 'object' && a.createdAt && 'toDate' in a.createdAt ? (a.createdAt as any).toDate() : a.createdAt).getTime() || 0;
+        const timeB = new Date(typeof b.createdAt === 'object' && b.createdAt && 'toDate' in b.createdAt ? (b.createdAt as any).toDate() : b.createdAt).getTime() || 0;
+        return timeB - timeA;
+      });
+    }
+    return docs;
+  } catch (e) {
+    console.error("getAllGenerations error", e);
     return [];
   }
 }

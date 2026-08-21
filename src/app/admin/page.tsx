@@ -147,6 +147,12 @@ export default function AdminSettings() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  // Reset Password Modal State
+  const [resetPasswordUser, setResetPasswordUser] = useState<AdminUser | null>(null);
+  const [newResetPassword, setNewResetPassword] = useState('');
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [resetPasswordSuccessLink, setResetPasswordSuccessLink] = useState('');
+
   const isAdmin = user?.email && ['pa1@skillizee.io', 'tech@skillizee.io', 'aarna@cambridgecourtgroup.com', 'pm@skillizee.io'].includes(user.email.toLowerCase()) || callerRole === 'admin' || callerRole === 'superadmin';
 
   const fetchAdmins = async () => {
@@ -533,6 +539,50 @@ coordinator.mark@school.edu,Welcome@123,Mark Davis,coordinator,5th Grade,lesson-
     downloadAnchor.remove();
   };
 
+  // Reset Password Handler
+  const handleResetPassword = async (generateLink = false) => {
+    if (!resetPasswordUser || !user) return;
+    setIsResettingPassword(true);
+    try {
+      let token = 'mock-admin-token-bypass';
+      if (typeof user.getIdToken === 'function') {
+        const t = await user.getIdToken();
+        if (t) token = t;
+      }
+
+      const res = await fetch('/api/admin/reset-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          email: resetPasswordUser.email,
+          newPassword: generateLink ? undefined : newResetPassword,
+          generateLink
+        })
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        if (generateLink && data.link) {
+          setResetPasswordSuccessLink(data.link);
+          showMessage('Password reset link generated.');
+        } else {
+          showMessage(`Password for ${resetPasswordUser.email} updated successfully.`);
+          setResetPasswordUser(null);
+          setNewResetPassword('');
+        }
+      } else {
+        showMessage(data.error || 'Failed to reset password', true);
+      }
+    } catch (e: unknown) {
+      showMessage(errorMessage(e) || 'Failed to reset password', true);
+    } finally {
+      setIsResettingPassword(false);
+    }
+  };
+
   // Filtered Users
   const filteredAdmins = useMemo(() => {
     return admins.filter(a => {
@@ -811,6 +861,18 @@ coordinator.mark@school.edu,Welcome@123,Mark Davis,coordinator,5th Grade,lesson-
                                     <UserCheck className="w-4 h-4" />
                                   </button>
                                 )}
+
+                                <button
+                                  onClick={() => {
+                                    setResetPasswordUser(adminUser);
+                                    setNewResetPassword('');
+                                    setResetPasswordSuccessLink('');
+                                  }}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors"
+                                  title="Reset account password"
+                                >
+                                  <Lock className="w-4 h-4" />
+                                </button>
 
                                 <button
                                   onClick={() => setEditingUser(adminUser)}
@@ -1601,6 +1663,114 @@ coordinator.mark@school.edu,Welcome@123,Mark Davis,coordinator,5th Grade,lesson-
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* RESET PASSWORD MODAL */}
+        {resetPasswordUser && (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">Reset Account Password</h3>
+                    <p className="text-[11px] text-slate-400 font-mono truncate max-w-xs">{resetPasswordUser.email}</p>
+                  </div>
+                </div>
+                <button onClick={() => setResetPasswordUser(null)} className="text-slate-400 hover:text-slate-600">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {resetPasswordSuccessLink ? (
+                <div className="space-y-3 bg-emerald-50 dark:bg-emerald-950/40 p-4 rounded-2xl border border-emerald-200 dark:border-emerald-800/60">
+                  <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span>Password Reset Link Generated</span>
+                  </div>
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                    Send this secure link to the user to reset their password:
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={resetPasswordSuccessLink}
+                      className="flex-1 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-800 rounded-xl px-3 py-1.5 text-[11px] font-mono select-all text-slate-800 dark:text-slate-200"
+                    />
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(resetPasswordSuccessLink);
+                        showMessage('Reset link copied to clipboard!');
+                      }}
+                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      New Password (minimum 6 characters)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={newResetPassword}
+                        onChange={(e) => setNewResetPassword(e.target.value)}
+                        placeholder="Enter new password (e.g. Teacher@2026)"
+                        className="flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const randomPass = 'Pass@' + Math.random().toString(36).slice(-6) + '!';
+                          setNewResetPassword(randomPass);
+                        }}
+                        className="px-2.5 py-2 text-[11px] font-bold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 shrink-0"
+                        title="Generate random secure password"
+                      >
+                        Generate
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 gap-2">
+                    <button
+                      type="button"
+                      disabled={isResettingPassword}
+                      onClick={() => handleResetPassword(true)}
+                      className="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline disabled:opacity-50"
+                    >
+                      Generate Reset Link
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setResetPasswordUser(null)}
+                        className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-50"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isResettingPassword || !newResetPassword || newResetPassword.length < 6}
+                        onClick={() => handleResetPassword(false)}
+                        className="px-4 py-2 rounded-xl bg-[var(--lf-primary)] hover:bg-teal-700 text-white text-xs font-bold disabled:opacity-50 shadow-sm transition-all"
+                      >
+                        {isResettingPassword ? 'Updating...' : 'Set Password'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
