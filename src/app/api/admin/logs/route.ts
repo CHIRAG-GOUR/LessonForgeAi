@@ -42,17 +42,18 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const limit = parseInt(searchParams.get('limit') || '150', 10);
-    const level = searchParams.get('level') as LogLevel | null;
-    const category = searchParams.get('category') as LogCategory | null;
+    // 'all' is a sentinel from the query string, not a LogLevel/LogCategory member.
+    const level = searchParams.get('level');
+    const category = searchParams.get('category');
     const query = searchParams.get('query')?.toLowerCase().trim();
 
     let logs = await getSystemLogs(limit);
 
-    if (level && level !== ('all' as any)) {
-      logs = logs.filter(l => l.level === level);
+    if (level && level !== 'all') {
+      logs = logs.filter(l => l.level === (level as LogLevel));
     }
-    if (category && category !== ('all' as any)) {
-      logs = logs.filter(l => l.category === category);
+    if (category && category !== 'all') {
+      logs = logs.filter(l => l.category === (category as LogCategory));
     }
     if (query) {
       logs = logs.filter(l => 

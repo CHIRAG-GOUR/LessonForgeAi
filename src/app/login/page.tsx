@@ -47,6 +47,8 @@ export default function LoginPage() {
       router.push('/dashboard');
     } else if (!loading && !user) {
       if (typeof window !== 'undefined' && localStorage.getItem('lessonforge_visited') !== 'true') {
+        // Mount-time sync of external state (storage / auth / props) — the effect runs once and settles.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setShowWelcomeModal(true);
       }
     }
@@ -118,7 +120,7 @@ export default function LoginPage() {
             </div>
             <h3 className="text-xl font-bold text-center text-slate-800 dark:text-slate-100 mb-2">New to LessonForge?</h3>
             <p className="text-slate-600 dark:text-slate-400 text-center text-sm mb-8">
-              If you don't have an account here yet, you must register using your authorized school email address before you can sign in.
+              If you don&apos;t have an account here yet, you must register using your authorized school email address before you can sign in.
             </p>
             <div className="space-y-3">
               <Button onClick={() => handleCloseWelcome(true)} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl">

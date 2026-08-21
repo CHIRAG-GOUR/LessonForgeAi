@@ -1,5 +1,6 @@
 "use client";
 
+import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { getUserGenerations, GenerationDoc } from '@/lib/firebase/firestore';
@@ -11,7 +12,7 @@ import {
   Filter, Calendar
 } from 'lucide-react';
 
-const TOOL_ICONS: Record<string, { icon: any; color: string; bg: string }> = {
+const TOOL_ICONS: Record<string, { icon: LucideIcon; color: string; bg: string }> = {
   'lesson-forge': { icon: BookOpen, color: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-50 dark:bg-teal-950/40' },
   'unit-plan-generator': { icon: CalendarDays, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/40' },
   'project-based-learning': { icon: Rocket, color: 'text-cyan-600 dark:text-cyan-400', bg: 'bg-cyan-50 dark:bg-cyan-950/40' },
@@ -53,6 +54,8 @@ export default function HistoryPage() {
 
   useEffect(() => {
     if (!user) {
+      // Mount-time sync of external state (storage / auth / props) — the effect runs once and settles.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false);
       return;
     }

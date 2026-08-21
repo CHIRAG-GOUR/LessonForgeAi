@@ -115,7 +115,8 @@ export async function exportToPptx(presentation: PresentationV2, themeId: ThemeI
           slide.content.items.slice(0, 4).forEach((item: SlideItem, i: number) => {
             const xPos = 10 + (i * widthPerItem);
             // Circle
-            pptxSlide.addShape((pptx.ShapeType as any).oval || (pptx.ShapeType as any).ellipse || 'ellipse', { x: `${xPos - 2}%`, y: '46%', w: '4%', h: '8%', fill: { color: bgColor }, line: { color: accentColor, width: 3 } });
+            const shapeTypes = pptx.ShapeType as unknown as Record<string, typeof pptx.ShapeType.ellipse>;
+            pptxSlide.addShape(shapeTypes.oval || shapeTypes.ellipse || 'ellipse', { x: `${xPos - 2}%`, y: '46%', w: '4%', h: '8%', fill: { color: bgColor }, line: { color: accentColor, width: 3 } });
             pptxSlide.addText(`${i + 1}`, { fontFace: themeStyles.fontFamilyHeading, color: accentColor, x: `${xPos - 2}%`, y: '46%', w: '4%', h: '8%', fontSize: 14, align: 'center', valign: 'middle', bold: true });
             
             // Text

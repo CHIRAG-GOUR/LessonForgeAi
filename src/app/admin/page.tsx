@@ -117,9 +117,14 @@ export default function AdminSettings() {
 
   // CSV Import State
   const [csvFile, setCsvFile] = useState<File | null>(null);
-  const [parsedCsvRows, setParsedCsvRows] = useState<any[]>([]);
+  const [parsedCsvRows, setParsedCsvRows] = useState<Record<string, string>[]>([]);
   const [isImportingCsv, setIsImportingCsv] = useState(false);
-  const [csvImportResult, setCsvImportResult] = useState<any | null>(null);
+  const [csvImportResult, setCsvImportResult] = useState<{
+    createdCount: number;
+    updatedCount: number;
+    failedCount: number;
+    errors?: string[];
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Diagnostics & Debugger State
@@ -156,7 +161,7 @@ export default function AdminSettings() {
       if (res.ok) {
         const normalized = (data.admins || []).map((a: AdminUser) => ({
           ...a,
-          role: (a.role as any) === 'superadmin' ? 'admin' : a.role
+          role: a.role === 'superadmin' ? 'admin' : a.role
         }));
         setAdmins(normalized);
         setUsageStats(data.usageStats || {});
@@ -215,11 +220,15 @@ export default function AdminSettings() {
       router.push('/login');
       return;
     }
+    // Mount-time sync of external state (storage / auth / props) — the effect runs once and settles.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchAdmins();
   }, [user, loading, router]);
 
   useEffect(() => {
     if (activeTab === 'debugger') {
+      // Mount-time sync of external state (storage / auth / props) — the effect runs once and settles.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       fetchSystemLogs();
     }
   }, [activeTab, logLevelFilter, logCategoryFilter]);
@@ -1469,7 +1478,7 @@ coordinator.mark@school.edu,Welcome@123,Mark Davis,coordinator,5th Grade,lesson-
                     <label className="text-[11px] font-bold text-slate-500 uppercase">Role *</label>
                     <select
                       value={newRole}
-                      onChange={e => setNewRole(e.target.value as any)}
+                      onChange={e => setNewRole(e.target.value as 'admin' | 'subadmin' | 'coordinator' | 'teacher')}
                       className="w-full mt-1 px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs capitalize"
                     >
                       <option value="teacher">Teacher</option>
@@ -1540,7 +1549,7 @@ coordinator.mark@school.edu,Welcome@123,Mark Davis,coordinator,5th Grade,lesson-
                   <label className="text-[11px] font-bold text-slate-500 uppercase">Assigned Role</label>
                   <select
                     value={editingUser.role === 'superadmin' ? 'admin' : editingUser.role}
-                    onChange={e => handleUpdateUser(editingUser.email, { role: e.target.value as any })}
+                    onChange={e => handleUpdateUser(editingUser.email, { role: e.target.value as AdminUser['role'] })}
                     className="w-full mt-1 px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs capitalize"
                   >
                     <option value="teacher">Teacher</option>

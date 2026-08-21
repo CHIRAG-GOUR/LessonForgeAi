@@ -1,5 +1,6 @@
 "use client";
 
+import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -38,7 +39,7 @@ import { useState, useEffect, useRef } from 'react';
 interface ToolCategory {
   id: string;
   label: string;
-  icon: any;
+  icon: LucideIcon;
   accentColor: string;
   accentBg: string;
   ids: string[];
@@ -79,7 +80,7 @@ const CATEGORIES: ToolCategory[] = [
   },
 ];
 
-const TOOL_META: Record<string, { icon: any; color: string; bg: string; shortName: string; isPro?: boolean }> = {
+const TOOL_META: Record<string, { icon: LucideIcon; color: string; bg: string; shortName: string; isPro?: boolean }> = {
   'lesson-forge': {
     icon: BookOpen,
     color: 'text-teal-600 dark:text-teal-400',
@@ -159,7 +160,16 @@ export default function Sidebar() {
   const pathname = usePathname();
   const { user, userData, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    // Seeded from storage in the initializer so the sidebar never renders expanded for a frame
+    // before snapping closed.
+    if (typeof window === 'undefined') return false;
+    try {
+      return localStorage.getItem('lessonforge_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({
     'lesson-planning': true,
     'assessment-worksheets': true,
@@ -170,14 +180,7 @@ export default function Sidebar() {
   const flyoutTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Restore collapsed preference
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('lessonforge_sidebar_collapsed');
-      if (saved !== null) {
-        setIsCollapsed(saved === 'true');
-      }
-    } catch {}
-  }, []);
+
 
   // Auto-expand category containing active tool
   useEffect(() => {
@@ -280,7 +283,7 @@ export default function Sidebar() {
           {CATEGORIES.map(category => {
             const visibleTools = category.ids
               .map(id => toolMap.get(id))
-              .filter(t => t && isToolAllowed(t.id) && !('hidden' in t && (t as any).hidden));
+              .filter(t => t && isToolAllowed(t.id) && !t.hidden);
 
             if (visibleTools.length === 0) return null;
             const hasActiveTool = visibleTools.some(t => t && isActive(`/tools/${t.id}`));
@@ -291,6 +294,8 @@ export default function Sidebar() {
               <div
                 key={category.id}
                 className="relative flex justify-center w-full"
+                // Ref is read inside an event handler, not during render.
+                // eslint-disable-next-line react-hooks/refs
                 onMouseEnter={() => handleFlyoutEnter(category.id)}
                 onMouseLeave={handleFlyoutLeave}
               >
@@ -454,7 +459,7 @@ export default function Sidebar() {
             {CATEGORIES.map(category => {
               const visibleTools = category.ids
                 .map(id => toolMap.get(id))
-                .filter(t => t && isToolAllowed(t.id) && !('hidden' in t && (t as any).hidden));
+                .filter(t => t && isToolAllowed(t.id) && !t.hidden);
 
               if (visibleTools.length === 0) return null;
               const isCatOpen = openCategories[category.id] ?? false;

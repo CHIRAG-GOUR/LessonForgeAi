@@ -248,7 +248,7 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
           clearInterval(keepAlive);
           console.error("Presentation generation error:", error);
           // Send error as JSON so the client can display it
-          const errMsg = (error as any)?.message || 'Generation failed';
+          const errMsg = errorMessage(error, 'Generation failed');
           controller.enqueue(encoder.encode(encodeEvent({ t: 'err', m: errMsg })));
           controller.close();
         }

@@ -22,7 +22,11 @@ function getFirebaseApp() {
       
       const serviceAccount = JSON.parse(cleanedJson) as ServiceAccount;
       
-      const serviceAccountAny = serviceAccount as any;
+      // The JSON file uses snake_case keys that ServiceAccount does not declare.
+      const serviceAccountAny = serviceAccount as ServiceAccount & {
+        private_key?: string;
+        privateKey?: string;
+      };
       if (serviceAccountAny.private_key) {
         serviceAccountAny.private_key = serviceAccountAny.private_key.replace(/\\n/g, '\n');
       }

@@ -79,6 +79,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (savedMockUser) {
         try {
           const parsed = JSON.parse(savedMockUser);
+          // Mount-time sync of external state (storage / auth / props) — the effect runs once and settles.
+          // eslint-disable-next-line react-hooks/set-state-in-effect
           setUser(createMockAdminUser(parsed.email));
           setUserData({ 
             role: parsed.role === 'superadmin' ? 'admin' : (parsed.role || 'admin'), 

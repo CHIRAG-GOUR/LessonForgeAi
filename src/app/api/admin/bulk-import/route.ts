@@ -80,7 +80,7 @@ export async function POST(req: Request) {
 
       // Role resolution
       let role = (item.role ? String(item.role).toLowerCase().trim() : 'teacher') as AdminUser['role'];
-      if (role === 'superadmin' as any) {
+      if (role === 'superadmin') {
         role = 'admin';
       } else if (!['admin', 'subadmin', 'coordinator', 'teacher'].includes(role)) {
         role = 'teacher';

@@ -40,7 +40,7 @@ export async function getAdmins(): Promise<AdminUser[]> {
       if (data?.admins && Array.isArray(data.admins)) {
         return data.admins.map((a: AdminUser) => ({
           ...a,
-          role: (a.role as any) === 'superadmin' ? 'admin' : a.role
+          role: a.role === 'superadmin' ? 'admin' : a.role
         }));
       }
     }

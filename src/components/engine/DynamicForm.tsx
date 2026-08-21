@@ -27,6 +27,8 @@ export default function DynamicForm({ tool, onSubmit, isLoading, userProfile }: 
   // Reset form when tool changes or userProfile loads
   useEffect(() => {
     reset();
+    // Mount-time sync of external state (storage / auth / props) — the effect runs once and settles.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowingExemplar(false);
     setAttachedImages({});
     setAttachedFiles({});

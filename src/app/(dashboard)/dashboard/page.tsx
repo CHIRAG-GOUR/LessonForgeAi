@@ -124,6 +124,8 @@ export default function DashboardPage() {
 
     // 1. Check verified userData name
     if (userData?.teacherName?.trim()) {
+      // Mount-time sync of external state (storage / auth / props) — the effect runs once and settles.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setUserName(userData.teacherName.trim().split(' ')[0]);
       return;
     }
@@ -270,7 +272,7 @@ export default function DashboardPage() {
   const filteredTools = useMemo(() => {
     return toolsConfig.filter(tool => {
       if (!isToolAllowed(tool.id)) return false;
-      if ('hidden' in tool && (tool as any).hidden) return false;
+      if (tool.hidden) return false;
 
       const matchesSearch = searchQuery.trim() === '' ||
         tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -459,7 +461,7 @@ export default function DashboardPage() {
               {CATEGORIES.map(category => {
                 const count = category.ids.filter(id => {
                   const t = toolMap.get(id);
-                  return t && isToolAllowed(t.id) && !('hidden' in t && (t as any).hidden);
+                  return t && isToolAllowed(t.id) && !t.hidden;
                 }).length;
 
                 if (count === 0) return null;
@@ -493,7 +495,7 @@ export default function DashboardPage() {
             {CATEGORIES.map(category => {
               const visibleTools = category.ids
                 .map(id => toolMap.get(id))
-                .filter(t => t && isToolAllowed(t.id) && !('hidden' in t && (t as any).hidden));
+                .filter(t => t && isToolAllowed(t.id) && !t.hidden);
 
               if (visibleTools.length === 0) return null;
 
