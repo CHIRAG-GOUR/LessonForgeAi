@@ -45,30 +45,62 @@ export default function DynamicForm({
   const [isExtracting, setIsExtracting] = useState(false);
 
   // Separate inputs into primary/essential vs secondary/advanced
-  const { gradeInput, topicInput, otherPrimaryInputs, advancedInputs } = useMemo<{
+  const { gradeInput, topicInput, primarySelects, otherPrimaryInputs, advancedInputs } = useMemo<{
     gradeInput: ToolInput | null;
     topicInput: ToolInput | null;
+    primarySelects: ToolInput[];
     otherPrimaryInputs: ToolInput[];
     advancedInputs: ToolInput[];
   }>(() => {
     let grade: ToolInput | null = null;
     let topic: ToolInput | null = null;
+    const primarySel: ToolInput[] = [];
     const otherPrimary: ToolInput[] = [];
     const advanced: ToolInput[] = [];
 
-    tool.inputs.forEach((input: ToolInput, index: number) => {
+    // Find grade input
+    tool.inputs.forEach((input: ToolInput) => {
       if (input.id === 'grade' || input.id === 'gradeLevel') {
         grade = input;
-      } else if (input.id === 'topic' || input.id === 'prompt' || input.id === 'topicOrStandard') {
+      }
+    });
+
+    // Find main prompt / topic input
+    const topicKeywords = ['topic', 'prompt', 'topicOrStandard', 'unitTopic', 'contentTopic', 'lessonTopic', 'concept', 'learningObjective', 'assignmentDescription'];
+    tool.inputs.forEach((input: ToolInput) => {
+      if (input === grade) return;
+      if (!topic && topicKeywords.includes(input.id)) {
         topic = input;
-      } else if (input.required || index < 2) {
+      }
+    });
+
+    // If still no topic, use the first textarea
+    if (!topic) {
+      const firstTextarea = tool.inputs.find(i => i.type === 'textarea' && i !== grade);
+      if (firstTextarea) {
+        topic = firstTextarea;
+      }
+    }
+
+    // Partition remaining inputs
+    tool.inputs.forEach((input: ToolInput) => {
+      if (input === grade || input === topic) return;
+      if (input.type === 'select' && (input.required || input.id === 'lengthOfUnit' || input.id === 'subject' || input.id === 'bloomsLevel')) {
+        primarySel.push(input);
+      } else if (input.required) {
         otherPrimary.push(input);
       } else {
         advanced.push(input);
       }
     });
 
-    return { gradeInput: grade, topicInput: topic, otherPrimaryInputs: otherPrimary, advancedInputs: advanced };
+    return { 
+      gradeInput: grade, 
+      topicInput: topic, 
+      primarySelects: primarySel, 
+      otherPrimaryInputs: otherPrimary, 
+      advancedInputs: advanced 
+    };
   }, [tool.inputs]);
 
   // Reset form when tool changes or userProfile loads
@@ -315,23 +347,41 @@ export default function DynamicForm({
         
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-md transition-all space-y-4">
           
-          {/* Top Row: Grade Level & Optional Selectors */}
+          {/* Top Row: Grade Level, Unit Length / Primary Selectors, & Actions */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/80">
-            {gradeInput ? (
-              <div className="flex items-center gap-2 min-w-56">
-                <Label htmlFor={gradeInput.id} className="text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
-                  Target Grade:
-                </Label>
-                <CustomSelect
-                  id={gradeInput.id}
-                  value={watch(gradeInput.id)}
-                  placeholder="Select Grade Level..."
-                  options={gradeInput.options || []}
-                  onChange={(val) => setValue(gradeInput.id, val, { shouldValidate: true })}
-                  required={gradeInput.required}
-                />
-              </div>
-            ) : <div />}
+            <div className="flex items-center gap-3 flex-wrap">
+              {gradeInput && (
+                <div className="flex items-center gap-2 min-w-44">
+                  <Label htmlFor={gradeInput.id} className="text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                    Grade:
+                  </Label>
+                  <CustomSelect
+                    id={gradeInput.id}
+                    value={watch(gradeInput.id)}
+                    placeholder="Select Grade Level..."
+                    options={gradeInput.options || []}
+                    onChange={(val) => setValue(gradeInput.id, val, { shouldValidate: true })}
+                    required={gradeInput.required}
+                  />
+                </div>
+              )}
+
+              {primarySelects.map((sel) => (
+                <div key={sel.id} className="flex items-center gap-2 min-w-44">
+                  <Label htmlFor={sel.id} className="text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                    {sel.label.replace(':', '').replace('*', '').trim()}:
+                  </Label>
+                  <CustomSelect
+                    id={sel.id}
+                    value={watch(sel.id)}
+                    placeholder={sel.placeholder || `Select ${sel.label.replace(':', '').replace('*', '').trim()}...`}
+                    options={sel.options || []}
+                    onChange={(val) => setValue(sel.id, val, { shouldValidate: true })}
+                    required={sel.required}
+                  />
+                </div>
+              ))}
+            </div>
 
             <div className="flex items-center gap-2">
               {advancedInputs.length > 0 && (

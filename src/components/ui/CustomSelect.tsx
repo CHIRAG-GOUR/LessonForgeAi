@@ -125,7 +125,7 @@ export function CustomSelect({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl backdrop-blur-lg overflow-hidden"
+            className="absolute left-0 right-0 top-full mt-1.5 z-20 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl backdrop-blur-lg overflow-hidden"
             role="listbox"
           >
             <div className="max-h-56 overflow-y-auto p-1.5 pr-2 custom-select-scrollbar">
