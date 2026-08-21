@@ -192,10 +192,6 @@ export default function Sidebar() {
     });
   }, [pathname]);
 
-  // Close sidebar on tool page for maximum workspace
-  const isToolPage = pathname.startsWith('/tools/');
-  if (isToolPage) return null;
-
   const isSuperAdmin = user?.email && ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'].includes(user.email.toLowerCase());
   const isAdminOrSuper = isSuperAdmin || userData?.role === 'superadmin' || userData?.role === 'admin' || userData?.role === 'subadmin';
 

@@ -16,7 +16,9 @@ import {
   FileText,
   X,
   UploadCloud,
-  CheckCircle2
+  CheckCircle2,
+  ArrowRight,
+  Plus
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api-client';
 
@@ -41,21 +43,31 @@ export default function DynamicForm({
   const [attachedFiles, setAttachedFiles] = useState<Record<string, {name: string, text: string}[]>>({});
   const [isExtracting, setIsExtracting] = useState(false);
 
-  // Group inputs into Essential vs Advanced
-  const { essentialInputs, advancedInputs } = useMemo(() => {
-    const essential: ToolInput[] = [];
+  // Separate inputs into primary/essential vs secondary/advanced
+  const { gradeInput, topicInput, otherPrimaryInputs, advancedInputs } = useMemo<{
+    gradeInput: ToolInput | null;
+    topicInput: ToolInput | null;
+    otherPrimaryInputs: ToolInput[];
+    advancedInputs: ToolInput[];
+  }>(() => {
+    let grade: ToolInput | null = null;
+    let topic: ToolInput | null = null;
+    const otherPrimary: ToolInput[] = [];
     const advanced: ToolInput[] = [];
 
-    tool.inputs.forEach((input, index) => {
-      // First 2 inputs or any required input is essential
-      if (input.required || index < 2 || input.id === 'topic' || input.id === 'grade' || input.id === 'gradeLevel') {
-        essential.push(input);
+    tool.inputs.forEach((input: ToolInput, index: number) => {
+      if (input.id === 'grade' || input.id === 'gradeLevel') {
+        grade = input;
+      } else if (input.id === 'topic' || input.id === 'prompt' || input.id === 'topicOrStandard') {
+        topic = input;
+      } else if (input.required || index < 2) {
+        otherPrimary.push(input);
       } else {
         advanced.push(input);
       }
     });
 
-    return { essentialInputs: essential, advancedInputs: advanced };
+    return { gradeInput: grade, topicInput: topic, otherPrimaryInputs: otherPrimary, advancedInputs: advanced };
   }, [tool.inputs]);
 
   // Reset form when tool changes or userProfile loads
@@ -175,17 +187,15 @@ export default function DynamicForm({
     onSubmit({ ...modifiedData, inlineImages: allImages });
   };
 
-  const renderInputField = (input: ToolInput) => {
+  const renderSingleInput = (input: ToolInput) => {
     const hasAttachments = (attachedImages[input.id]?.length > 0) || (attachedFiles[input.id]?.length > 0);
 
     return (
       <div key={input.id} className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <Label htmlFor={input.id} className="font-bold text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1">
-            <span>{input.label}</span>
-            {input.required && <span className="text-teal-600 font-bold">*</span>}
-          </Label>
-        </div>
+        <Label htmlFor={input.id} className="font-bold text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1">
+          <span>{input.label}</span>
+          {input.required && <span className="text-teal-600 font-bold">*</span>}
+        </Label>
         
         <div className="relative">
           {input.type === 'text' || input.type === 'number' ? (
@@ -202,14 +212,13 @@ export default function DynamicForm({
                 id={input.id}
                 placeholder={input.placeholder}
                 {...register(input.id, { required: input.required })}
-                className="w-full min-h-[95px] bg-transparent border-none focus-visible:ring-0 resize-y p-3 text-slate-800 dark:text-slate-100 text-xs leading-relaxed placeholder:text-slate-400 placeholder:text-[11px]"
+                className="w-full min-h-[90px] bg-transparent border-none focus-visible:ring-0 resize-y p-3 text-slate-800 dark:text-slate-100 text-xs leading-relaxed placeholder:text-slate-400 placeholder:text-[11px]"
               />
               
-              {/* File Attachment Chips */}
               {hasAttachments && (
                 <div className="p-2 border-t border-slate-100 dark:border-slate-800/80 flex gap-2 flex-wrap bg-white/60 dark:bg-slate-950/40">
                   {attachedImages[input.id]?.map((img, idx) => (
-                    <div key={`img-${idx}`} className="relative w-9 h-9 rounded-lg border border-teal-500 overflow-hidden group shadow-2xs bg-white">
+                    <div key={`img-${idx}`} className="relative w-8 h-8 rounded-lg border border-teal-500 overflow-hidden group shadow-2xs bg-white">
                       <img src={`data:${img.mimeType};base64,${img.data}`} alt={img.name} className="w-full h-full object-cover" />
                       <button 
                         type="button" 
@@ -224,7 +233,7 @@ export default function DynamicForm({
                     </div>
                   ))}
                   {attachedFiles[input.id]?.map((f, idx) => (
-                    <div key={`file-${idx}`} className="h-7 px-2 rounded-lg border border-teal-300 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/60 flex items-center gap-1.5 shadow-2xs text-[11px]" title={f.name}>
+                    <div key={`file-${idx}`} className="h-6 px-2 rounded-md border border-teal-300 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/60 flex items-center gap-1.5 shadow-2xs text-[10px]" title={f.name}>
                       <span className="font-semibold text-teal-800 dark:text-teal-300 truncate max-w-[120px]">{f.name}</span>
                       <button 
                         type="button" 
@@ -241,9 +250,8 @@ export default function DynamicForm({
                 </div>
               )}
 
-              {/* Attach action bar */}
               <div className="border-t border-slate-100 dark:border-slate-800/80 p-1.5 px-3 flex items-center justify-between bg-slate-100/50 dark:bg-slate-900/50">
-                <span className="text-[10px] text-slate-400">PDF, docs, images</span>
+                <span className="text-[10px] text-slate-400">Attach source PDF / doc</span>
                 <button
                   type="button"
                   onClick={() => triggerFileUpload(input.id)}
@@ -266,7 +274,7 @@ export default function DynamicForm({
               ))}
             </select>
           ) : input.type === 'multiselect' ? (
-            <div className="grid grid-cols-1 gap-1 bg-slate-50/70 dark:bg-slate-900/50 p-2 rounded-xl border border-slate-200 dark:border-slate-800 max-h-48 overflow-y-auto custom-scrollbar">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-slate-50/70 dark:bg-slate-900/50 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 max-h-48 overflow-y-auto custom-scrollbar">
               {input.options?.map(opt => (
                 <label key={opt.value} className="flex items-center space-x-2 text-[11px] font-medium text-slate-700 dark:text-slate-300 cursor-pointer hover:bg-white dark:hover:bg-slate-800 p-1.5 rounded-lg transition-colors">
                   <input 
@@ -282,9 +290,6 @@ export default function DynamicForm({
           ) : null}
         </div>
 
-        {input.description && (
-          <p className="text-[10px] text-slate-400 dark:text-slate-500">{input.description}</p>
-        )}
         {errors[input.id] && (
           <p className="text-[11px] text-red-500 font-semibold">This field is required</p>
         )}
@@ -292,8 +297,11 @@ export default function DynamicForm({
     );
   };
 
+  const topicInputId = topicInput?.id || 'topic';
+  const hasTopicAttachments = (attachedImages[topicInputId]?.length > 0) || (attachedFiles[topicInputId]?.length > 0);
+
   return (
-    <div className="flex flex-col h-full space-y-4">
+    <div className="w-full">
       {/* Hidden File Input */}
       <input 
         type="file" 
@@ -303,73 +311,181 @@ export default function DynamicForm({
         accept=".pdf,.xlsx,.csv,.docx,.txt,image/*" 
       />
 
-      {/* Exemplar Alert Banner */}
-      {showingExemplar && (
-        <div className="bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 rounded-xl p-2.5 flex items-center justify-between text-teal-800 dark:text-teal-300 text-xs">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-teal-600 shrink-0" />
-            <span className="font-semibold text-[11px]">Exemplar values loaded & submitted</span>
-          </div>
-          <button onClick={() => setShowingExemplar(false)}><X className="w-3.5 h-3.5" /></button>
-        </div>
-      )}
-
-      {/* Main Form */}
+      {/* Main Centered Horizontal Form Card */}
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
         
-        {/* Essential Primary Inputs */}
-        <div className="space-y-3.5">
-          {essentialInputs.map(renderInputField)}
-        </div>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-md transition-all space-y-4">
+          
+          {/* Top Row: Grade Level & Optional Selectors */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+            {gradeInput ? (
+              <div className="flex items-center gap-2 min-w-48">
+                <Label htmlFor={gradeInput.id} className="text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                  Target Grade:
+                </Label>
+                <select 
+                  id={gradeInput.id}
+                  {...register(gradeInput.id, { required: gradeInput.required })}
+                  className="flex h-8.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+                >
+                  <option value="">Select Grade Level...</option>
+                  {gradeInput.options?.map(opt => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
+            ) : <div />}
 
-        {/* Advanced Options Accordion */}
-        {advancedInputs.length > 0 && (
-          <div className="border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden bg-slate-50/40 dark:bg-slate-900/30">
-            <button
-              type="button"
-              onClick={() => setShowAdvanced(!showAdvanced)}
-              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100/50 dark:hover:bg-slate-800/50 transition-colors"
-            >
-              <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
+              {advancedInputs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced(!showAdvanced)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border transition-all ${
+                    showAdvanced 
+                      ? 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border-teal-300 dark:border-teal-800'
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:text-slate-900'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-teal-600" />
+                  <span>Pedagogical Options</span>
+                  <span className="text-[10px] px-1.5 py-0.2 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-full font-mono">
+                    {advancedInputs.length}
+                  </span>
+                </button>
+              )}
+
+              {tool.exemplarInputs && (
+                <button 
+                  type="button"
+                  onClick={handleShowExemplar}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl hover:bg-amber-100 transition-colors"
+                  title="Auto-fill with sample lesson prompt"
+                >
+                  <CornerUpLeft className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Exemplar</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Main Wide Topic Textarea */}
+          {topicInput ? (
+            <div className="relative border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/50 dark:bg-slate-950/40 focus-within:bg-white dark:focus-within:bg-slate-900 focus-within:ring-2 focus-within:ring-teal-500/30 focus-within:border-teal-500/50 transition-all overflow-hidden">
+              <Textarea 
+                id={topicInput.id}
+                placeholder={topicInput.placeholder || "Describe topic, standards, or key learning milestones (e.g. Photosynthesis and cellular respiration with interactive lab experiments)..."}
+                {...register(topicInput.id, { required: topicInput.required })}
+                className="w-full min-h-[105px] bg-transparent border-none focus-visible:ring-0 resize-y p-3.5 text-slate-800 dark:text-slate-100 text-xs md:text-sm leading-relaxed placeholder:text-slate-400 placeholder:text-xs"
+              />
+
+              {/* Attachments Chips */}
+              {hasTopicAttachments && (
+                <div className="p-2.5 border-t border-slate-100 dark:border-slate-800 flex gap-2 flex-wrap bg-white/70 dark:bg-slate-900/70">
+                  {attachedImages[topicInputId]?.map((img, idx) => (
+                    <div key={`img-${idx}`} className="relative w-9 h-9 rounded-lg border border-teal-500 overflow-hidden group shadow-2xs bg-white">
+                      <img src={`data:${img.mimeType};base64,${img.data}`} alt={img.name} className="w-full h-full object-cover" />
+                      <button 
+                        type="button" 
+                        onClick={() => setAttachedImages(prev => ({
+                          ...prev,
+                          [topicInputId]: prev[topicInputId].filter((_, i) => i !== idx)
+                        }))} 
+                        className="absolute inset-0 bg-black/60 text-white text-[10px] font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                  {attachedFiles[topicInputId]?.map((f, idx) => (
+                    <div key={`file-${idx}`} className="h-7 px-2.5 rounded-lg border border-teal-300 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/60 flex items-center gap-1.5 shadow-2xs text-[11px]" title={f.name}>
+                      <span className="font-semibold text-teal-800 dark:text-teal-300 truncate max-w-[140px]">{f.name}</span>
+                      <button 
+                        type="button" 
+                        onClick={() => setAttachedFiles(prev => ({
+                          ...prev,
+                          [topicInputId]: prev[topicInputId].filter((_, i) => i !== idx)
+                        }))} 
+                        className="text-red-500 hover:text-red-700 font-bold"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Bottom Card Controls: Attachment & Generate CTA */}
+              <div className="border-t border-slate-100 dark:border-slate-800/80 p-2.5 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-100/60 dark:bg-slate-900/60">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => triggerFileUpload(topicInputId)}
+                    className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl shadow-2xs transition-colors"
+                  >
+                    <Paperclip className="w-3.5 h-3.5 text-teal-600" />
+                    <span>Attach Curriculum / File</span>
+                  </button>
+                  <span className="text-[10px] text-slate-400 hidden sm:inline">Supports PDF, DOCX, XLSX, images</span>
+                </div>
+
+                <Button 
+                  type="submit" 
+                  disabled={isLoading}
+                  className="bg-[var(--lf-primary)] hover:bg-teal-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs md:text-sm shadow-sm transition-all duration-150 hover:shadow-md cursor-pointer flex items-center justify-center gap-2 shrink-0"
+                >
+                  {isLoading ? (
+                    <>
+                      <Sparkles className="w-4 h-4 animate-spin text-teal-200" />
+                      <span>Forging Material...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      <span>Generate {tool.name}</span>
+                      <kbd className="hidden md:inline-block ml-1 text-[10px] font-mono bg-white/20 px-1.5 py-0.5 rounded text-white">
+                        ⌘↵
+                      </kbd>
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            /* Fallback for tools without standard topic input */
+            <div className="space-y-3">
+              {otherPrimaryInputs.map(renderSingleInput)}
+              <Button 
+                type="submit" 
+                disabled={isLoading}
+                className="w-full bg-[var(--lf-primary)] hover:bg-teal-700 text-white py-3.5 rounded-xl font-bold text-xs md:text-sm"
+              >
+                {isLoading ? 'Generating...' : `Generate ${tool.name}`}
+              </Button>
+            </div>
+          )}
+
+          {/* Other Primary Inputs (if any) */}
+          {topicInput && otherPrimaryInputs.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              {otherPrimaryInputs.map(renderSingleInput)}
+            </div>
+          )}
+
+          {/* Expandable Advanced Pedagogical Customizations Drawer */}
+          {showAdvanced && advancedInputs.length > 0 && (
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-3.5 animate-in fade-in zoom-in-95 duration-150">
+              <div className="flex items-center gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-teal-600" />
-                <span>Pedagogical Options & Customizations</span>
-                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                  {advancedInputs.length}
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                  Pedagogical & Output Fine-Tuning
                 </span>
               </div>
-              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${showAdvanced ? 'rotate-180' : ''}`} />
-            </button>
-
-            {showAdvanced && (
-              <div className="p-3.5 pt-1 space-y-3.5 border-t border-slate-200/80 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 animate-in fade-in duration-150">
-                {advancedInputs.map(renderInputField)}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {advancedInputs.map(renderSingleInput)}
               </div>
-            )}
-          </div>
-        )}
-
-        {/* Action Button */}
-        <div className="pt-2">
-          <Button 
-            type="submit" 
-            disabled={isLoading}
-            className="w-full bg-[var(--lf-primary)] hover:bg-teal-700 text-white py-4.5 rounded-xl font-bold text-xs md:text-sm shadow-sm transition-all duration-150 hover:shadow-md cursor-pointer flex items-center justify-center gap-2"
-          >
-            {isLoading ? (
-              <>
-                <Sparkles className="w-4 h-4 animate-spin text-teal-200" />
-                <span>Forging Educational Material...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4" />
-                <span>Generate {tool.name}</span>
-                <kbd className="hidden sm:inline-block ml-1 text-[10px] font-mono bg-white/20 px-1.5 py-0.5 rounded text-white">
-                  ⌘↵
-                </kbd>
-              </>
-            )}
-          </Button>
+            </div>
+          )}
         </div>
       </form>
     </div>
