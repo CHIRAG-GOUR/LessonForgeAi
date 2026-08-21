@@ -152,7 +152,7 @@ a, button, input, select, textarea {
   transition: all 0.15s ease-in-out;
 }
 
-/* Custom scrollbar */
+/* Custom Global Scrollbars */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -161,11 +161,64 @@ a, button, input, select, textarea {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: oklch(0.7 0 0 / 25%);
-  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.5 0 0 / 40%);
+  background: rgba(13, 148, 136, 0.6);
+}
+
+/* Custom Dropdown List Scrollbar */
+.custom-select-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+}
+.custom-select-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-select-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 6px 0;
+}
+.custom-select-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+.custom-select-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--lf-primary);
+}
+.dark .custom-select-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.5);
+}
+.dark .custom-select-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--lf-primary-light);
+}
+
+/* Custom In-page Container Scrollbar */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px 0;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(13, 148, 136, 0.6);
+}
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.4);
+}
+.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(20, 184, 166, 0.6);
 }
 
 /* Clean surface utilities */

@@ -125,32 +125,34 @@ export function CustomSelect({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="absolute left-0 right-0 top-full mt-1.5 z-50 max-h-60 overflow-y-auto rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 shadow-xl backdrop-blur-lg custom-scrollbar"
+            className="absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl backdrop-blur-lg overflow-hidden"
             role="listbox"
           >
-            {options.length === 0 ? (
-              <div className="px-3 py-2 text-xs text-slate-400 text-center">No options available</div>
-            ) : (
-              options.map((opt) => {
-                const isSelected = opt.value === currentValue;
-                return (
-                  <div
-                    key={opt.value}
-                    role="option"
-                    aria-selected={isSelected}
-                    onClick={() => handleSelect(opt.value)}
-                    className={`flex items-center justify-between px-3 py-2 text-xs rounded-xl cursor-pointer transition-colors ${
-                      isSelected
-                        ? 'bg-teal-50 dark:bg-teal-950/60 text-[var(--lf-primary)] font-bold'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 font-medium'
-                    }`}
-                  >
-                    <span className="truncate">{opt.label}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-teal-600 shrink-0 ml-2" />}
-                  </div>
-                );
-              })
-            )}
+            <div className="max-h-56 overflow-y-auto p-1.5 pr-2 custom-select-scrollbar">
+              {options.length === 0 ? (
+                <div className="px-3 py-2 text-xs text-slate-400 text-center">No options available</div>
+              ) : (
+                options.map((opt) => {
+                  const isSelected = opt.value === currentValue;
+                  return (
+                    <div
+                      key={opt.value}
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => handleSelect(opt.value)}
+                      className={`flex items-center justify-between px-3 py-2 text-xs rounded-xl cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-teal-50 dark:bg-teal-950/60 text-[var(--lf-primary)] font-bold'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 font-medium'
+                      }`}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      {isSelected && <Check className="w-3.5 h-3.5 text-teal-600 shrink-0 ml-2" />}
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
