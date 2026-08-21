@@ -1,5 +1,3 @@
-'use server';
-
 /**
  * Per-user like/dislike tracking and content-based recommendation scoring.
  *
