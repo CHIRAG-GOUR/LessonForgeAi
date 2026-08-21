@@ -2,10 +2,55 @@ import { NextRequest, NextResponse } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
 import { getToolConfig } from '@/config/tools';
 
-async function fetchAndScrapeUrl(url: string): Promise<string> {
+/**
+ * Rejects URLs that point at anything other than a public web host.
+ * User-supplied links are fetched server-side, so without this check the route can be used to
+ * probe loopback, link-local (cloud metadata) and private-range addresses from inside the
+ * deployment network.
+ */
+function isPubliclyFetchable(rawUrl: string): boolean {
+  let parsed: URL;
   try {
-    const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' } });
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal') || host.endsWith('.local')) return false;
+  // IPv6 loopback / unique-local / link-local
+  if (host === '::1' || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80')) return false;
+
+  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if (a === 0 || a === 10 || a === 127) return false;               // this-host, private, loopback
+    if (a === 169 && b === 254) return false;                          // link-local / cloud metadata
+    if (a === 172 && b >= 16 && b <= 31) return false;                 // private
+    if (a === 192 && b === 168) return false;                          // private
+    if (a === 100 && b >= 64 && b <= 127) return false;                // carrier-grade NAT
+    if (a >= 224) return false;                                        // multicast / reserved
+  }
+  return true;
+}
+
+async function fetchAndScrapeUrl(url: string): Promise<string> {
+  if (!isPubliclyFetchable(url)) {
+    return `[Blocked: ${url} is not a public web address.]`;
+  }
+  try {
+    // A hung or endlessly-redirecting link must not stall the whole generation.
+    const response = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(8000)
+    });
     if (!response.ok) return `[Access Denied or Not Found: ${response.status}]`;
+    // A redirect can land somewhere private even when the original host was public.
+    if (response.url && !isPubliclyFetchable(response.url)) {
+      return `[Blocked: ${url} redirected to a non-public address.]`;
+    }
     const contentType = response.headers.get('content-type') || '';
 
     // For PDFs and Excel, we just return a placeholder indicating the AI to deduce it if it's a known URL or we'd need a backend parser

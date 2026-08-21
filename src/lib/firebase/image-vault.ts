@@ -137,30 +137,49 @@ export async function saveImageToVault(
   base64Data: string,
   prompt: string,
   artStyle: string = '',
-  userEmail?: string
+  userEmail?: string,
+  mimeType: string = 'image/png',
+  variantKey: string = ''
 ): Promise<SharedAssetRecord> {
   const hash = createPromptHash(prompt, artStyle);
+  // Variants (deliberate regenerations of the same prompt) get their own doc id so a
+  // regeneration never overwrites — and orphans — the blob an earlier document still references.
+  const docId = variantKey ? `${hash}_${variantKey}` : hash;
   const buffer = Buffer.from(base64Data, 'base64');
-  const filename = `shared-assets/images/${hash}_${Date.now()}.jpg`;
+  const ext = mimeType.includes('png') ? 'png' : mimeType.includes('webp') ? 'webp' : 'jpg';
+  // Deterministic path keyed on the doc id: re-saving the same asset overwrites its own blob
+  // in place instead of leaving an unreferenced file behind on every regeneration.
+  const filename = `shared-assets/images/${docId}.${ext}`;
 
   // 1. Upload to Firebase Storage
   const bucket = storage.bucket();
   const file = bucket.file(filename);
   await file.save(buffer, {
     metadata: {
-      contentType: 'image/jpeg',
-      cacheControl: 'public, max-age=31536000',
+      contentType: mimeType,
+      cacheControl: 'public, max-age=31536000, immutable',
     }
   });
 
-  await file.makePublic();
+  // Buckets with uniform bucket-level access reject per-object ACLs; the objects are already
+  // publicly readable there, so a failure here must not fail the whole save.
+  try {
+    await file.makePublic();
+  } catch (aclErr) {
+    console.warn('makePublic skipped (likely uniform bucket-level access):', aclErr);
+  }
   const storageUrl = `https://storage.googleapis.com/${bucket.name}/${file.name}`;
 
   // 2. Expand topics & curriculum metadata
   const taxonomy = await expandTopicTaxonomy(prompt, artStyle);
 
+  const docRef = db.collection('lessonforge_shared_assets').doc(docId);
+  const existing = await docRef.get();
+  const priorReuse = existing.exists ? ((existing.data() as SharedAssetRecord).reuseCount || 0) : 0;
+  const priorCreatedAt = existing.exists ? ((existing.data() as SharedAssetRecord).createdAt || Date.now()) : Date.now();
+
   const record: SharedAssetRecord = {
-    id: hash,
+    id: docId,
     storageUrl,
     prompt,
     artStyle,
@@ -168,14 +187,14 @@ export async function saveImageToVault(
     possibleTopics: taxonomy.possibleTopics,
     keywords: taxonomy.keywords,
     educationalDomain: taxonomy.educationalDomain,
-    reuseCount: 1,
+    reuseCount: priorReuse + 1,
     generatedBy: userEmail || 'system',
-    createdAt: Date.now(),
+    createdAt: priorCreatedAt,
     lastUsedAt: Date.now()
   };
 
   // 3. Save to Firestore shared assets collection
-  await db.collection('lessonforge_shared_assets').doc(hash).set(record);
+  await docRef.set(record);
 
   return record;
 }

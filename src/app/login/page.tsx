@@ -309,35 +309,35 @@ export default function LoginPage() {
         <div className="w-full max-w-md my-auto flex flex-col justify-center h-full max-h-[900px]">
           {/* Logo & Branding */}
           <div className="text-center mb-6">
-            <img src="/logo-main-cut.png" alt="LessonForge Logo" className="mx-auto w-[80px] object-contain mb-2 drop-shadow-md" />
-            <h1 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 mb-3">
+            <img src="/logo-main-cut.png" alt="LessonForge Logo" className="mx-auto w-[72px] object-contain mb-2 drop-shadow-md" />
+            <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-teal-600 to-teal-800 dark:from-teal-400 dark:to-teal-200 mb-2 font-[var(--font-heading)]">
               LessonForge
             </h1>
-            <p className="text-slate-500 text-lg">Intelligent productivity for educators</p>
+            <p className="text-slate-500 text-sm">Intelligent productivity for educators</p>
           </div>
 
           {/* Card */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-8">
-            <h2 className="text-xl font-semibold text-slate-800 dark:text-slate-100 text-center mb-2">
+            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 text-center mb-1">
               {isRegistering ? 'Create an account' : 'Welcome back'}
             </h2>
-            <p className="text-sm text-slate-500 text-center mb-8">
+            <p className="text-xs text-slate-500 text-center mb-6">
               {isRegistering ? 'Register to access intelligent productivity tools' : 'Sign in to start building lessons'}
             </p>
 
             {error && (
-              <div className="mb-6 p-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-600 dark:text-red-400 text-center">
+              <div className="mb-5 p-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-xl text-xs text-red-600 dark:text-red-400 text-center font-medium">
                 {error}
               </div>
             )}
 
             {success && (
-              <div className="mb-6 p-3 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-xl text-sm text-green-600 dark:text-green-400 text-center">
+              <div className="mb-5 p-3 bg-teal-50 dark:bg-teal-900/30 border border-teal-200 dark:border-teal-800 rounded-xl text-xs text-teal-700 dark:text-teal-300 text-center font-medium">
                 {success}
               </div>
             )}
 
-            <form onSubmit={handleEmailAuth} className="space-y-4 mb-6">
+            <form onSubmit={handleEmailAuth} className="space-y-3.5 mb-5">
               {isRegistering && (
                 <div>
                   <input
@@ -346,7 +346,7 @@ export default function LoginPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required={isRegistering}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40"
                   />
                 </div>
               )}
@@ -357,7 +357,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40"
                 />
               </div>
               <div>
@@ -367,13 +367,13 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40"
                 />
               </div>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full h-11 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium transition-colors disabled:opacity-70"
+                className="w-full h-11 bg-[var(--lf-primary)] hover:bg-teal-700 text-white rounded-xl font-semibold text-sm transition-colors disabled:opacity-70 cursor-pointer shadow-sm"
               >
                 {isSubmitting
                   ? (isRegistering ? 'Registering...' : 'Signing in...')
@@ -381,27 +381,27 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <div className="text-center mb-6">
+            <div className="text-center mb-5">
               <button
                 onClick={() => { setIsRegistering(!isRegistering); setError(null); setSuccess(null); }}
-                className="text-sm text-indigo-600 hover:text-indigo-700 font-medium hover:underline focus:outline-none"
+                className="text-xs text-teal-600 hover:text-teal-700 dark:text-teal-400 font-medium hover:underline focus:outline-none cursor-pointer"
               >
                 {isRegistering ? 'Already have an account? Sign in' : "Don't have an account? Register"}
               </button>
             </div>
 
-            <div className="flex items-center gap-3 mb-6">
+            <div className="flex items-center gap-3 mb-5">
               <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
-              <span className="text-xs text-slate-400 font-medium">OR</span>
+              <span className="text-[11px] text-slate-400 font-semibold tracking-wider">OR</span>
               <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
             </div>
 
             <Button
               onClick={handleGoogleSignIn}
               disabled={isSubmitting}
-              className="w-full h-12 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium rounded-xl flex items-center justify-center gap-3 transition-all disabled:opacity-70"
+              className="w-full h-11 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium rounded-xl flex items-center justify-center gap-2.5 transition-all disabled:opacity-70 cursor-pointer text-sm"
             >
-              <svg className="w-5 h-5" viewBox="0 0 24 24">
+              <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
                 <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
                 <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
@@ -410,12 +410,12 @@ export default function LoginPage() {
               Continue with Google
             </Button>
 
-            <p className="text-xs text-slate-400 text-center mt-6">
-              By continuing, you agree to our Terms of Service and Privacy Policy.<br />
+            <p className="text-[11px] text-slate-400 text-center mt-5 leading-relaxed">
+              By continuing, you agree to our Terms of Service.<br />
               Access is restricted to authorized school accounts.
             </p>
 
-            <p className="text-center text-xs text-slate-400 mt-4">
+            <p className="text-center text-[10px] text-slate-400 mt-3">
               © {new Date().getFullYear()} LessonForge. All rights reserved.
             </p>
           </div>

@@ -4,12 +4,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ── Education-Focused Color Palette ── */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: 'Playfair Display', Georgia, serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,72 +50,89 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
+  /* Warm education palette */
+  --lf-primary: #0D9488;       /* Deep Teal */
+  --lf-primary-light: #14B8A6; /* Lighter teal */
+  --lf-primary-dark: #0F766E;  /* Darker teal */
+  --lf-accent: #F59E0B;        /* Warm Amber */
+  --lf-accent-light: #FBBF24;
+  --lf-surface: #FFFDF7;       /* Cream */
+  --lf-bg: #FAFAF8;            /* Off-white */
+
+  --background: oklch(0.99 0.002 90);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --primary: oklch(0.55 0.15 175);       /* Teal-ish */
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
+  --secondary: oklch(0.97 0.005 90);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
+  --muted: oklch(0.97 0.003 90);
   --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
+  --accent: oklch(0.97 0.005 90);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --border: oklch(0.922 0.005 90);
+  --input: oklch(0.922 0.005 90);
+  --ring: oklch(0.55 0.15 175);
+  --chart-1: oklch(0.55 0.15 175);
+  --chart-2: oklch(0.75 0.12 85);
+  --chart-3: oklch(0.6 0.1 270);
+  --chart-4: oklch(0.65 0.15 25);
+  --chart-5: oklch(0.5 0.12 310);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: oklch(0.99 0.002 90);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary: oklch(0.55 0.15 175);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent: oklch(0.97 0.005 90);
   --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-border: oklch(0.922 0.005 90);
+  --sidebar-ring: oklch(0.55 0.15 175);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --lf-primary: #14B8A6;
+  --lf-primary-light: #2DD4BF;
+  --lf-primary-dark: #0D9488;
+  --lf-accent: #FBBF24;
+  --lf-accent-light: #FCD34D;
+  --lf-surface: #1A1D27;
+  --lf-bg: #0F1117;
+
+  --background: oklch(0.13 0.01 260);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: oklch(0.18 0.01 260);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
+  --popover: oklch(0.18 0.01 260);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
+  --primary: oklch(0.7 0.14 175);
+  --primary-foreground: oklch(0.13 0.01 260);
+  --secondary: oklch(0.24 0.01 260);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
+  --muted: oklch(0.24 0.01 260);
   --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
+  --accent: oklch(0.24 0.01 260);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
+  --ring: oklch(0.7 0.14 175);
+  --chart-1: oklch(0.7 0.14 175);
+  --chart-2: oklch(0.75 0.12 85);
+  --chart-3: oklch(0.6 0.1 270);
+  --chart-4: oklch(0.65 0.15 25);
+  --chart-5: oklch(0.5 0.12 310);
+  --sidebar: oklch(0.16 0.01 260);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary: oklch(0.7 0.14 175);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent: oklch(0.24 0.01 260);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-ring: oklch(0.7 0.14 175);
 }
 
 @layer base {
@@ -136,62 +154,54 @@ a, button, input, select, textarea {
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: oklch(0.7 0 0 / 30%);
+  background: oklch(0.7 0 0 / 25%);
   border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.5 0 0 / 50%);
+  background: oklch(0.5 0 0 / 40%);
 }
 
-/* Skeuomorphic Utilities */
-.skeu-bg {
-  background-color: #f8f9fa;
-  background-image: url('/texture.png');
-  background-blend-mode: multiply;
-  background-attachment: fixed;
+/* Clean surface utilities */
+.lf-surface {
+  background-color: var(--lf-surface);
+}
+.lf-bg {
+  background-color: var(--lf-bg);
 }
 
-.skeu-panel {
-  background: linear-gradient(145deg, #ffffff, #f0f2f5);
-  box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.05), -5px -5px 15px rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.5);
+/* Subtle hover border for cards */
+.lf-card-hover {
+  border: 1.5px solid transparent;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.lf-card-hover:hover {
+  border-color: var(--lf-primary);
+  box-shadow: 0 4px 20px -4px oklch(0.55 0.15 175 / 12%);
+}
+.dark .lf-card-hover:hover {
+  box-shadow: 0 4px 20px -4px oklch(0.7 0.14 175 / 15%);
 }
 
-.dark .skeu-panel {
-  background: linear-gradient(145deg, #1e293b, #0f172a);
-  box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.4), -5px -5px 15px rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+/* Active sidebar accent bar */
+.lf-active-bar {
+  position: relative;
 }
-
-.skeu-input {
-  background-color: #fafafa;
-  box-shadow: inset 3px 3px 6px rgba(0,0,0,0.06), inset -3px -3px 6px rgba(255,255,255,0.7);
-  border: 1px solid #e2e8f0;
-}
-
-.dark .skeu-input {
-  background-color: #0f172a;
-  box-shadow: inset 3px 3px 6px rgba(0,0,0,0.4), inset -3px -3px 6px rgba(255,255,255,0.05);
-  border: 1px solid #334155;
-}
-
-.skeu-button {
-  background: linear-gradient(145deg, #3b82f6, #2563eb);
-  box-shadow: 3px 3px 8px rgba(37, 99, 235, 0.3), -3px -3px 8px rgba(255, 255, 255, 0.5);
-  border: 1px solid #60a5fa;
-  color: white;
-  text-shadow: 0px 1px 2px rgba(0,0,0,0.2);
-}
-
-.skeu-button:active {
-  box-shadow: inset 3px 3px 6px rgba(0,0,0,0.2);
+.lf-active-bar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--lf-primary);
 }
 
 /* Print styles */
@@ -207,7 +217,6 @@ a, button, input, select, textarea {
     padding: 0 !important;
     margin: 0 !important;
   }
-  /* When #lf-print-target exists, hide everything else */
   #lf-print-target {
     position: absolute;
     top: 0;
@@ -216,29 +225,8 @@ a, button, input, select, textarea {
   }
 }
 
-/* Animated Blue Border (Facebook Theme) */
-@keyframes border-dance {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-.animated-blue-border {
-  position: relative;
-  border: 1px solid transparent;
-  background-clip: padding-box;
-}
-.animated-blue-border::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  /* Facebook colors: #1877F2 (Primary Blue), #898F9C (Gray), #4267B2 (Dark Blue) */
-  background: linear-gradient(90deg, #1877F2, #4267B2, #898F9C, #1877F2);
-  background-size: 300% 300%;
-  animation: border-dance 3s ease infinite;
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
+/* Shimmer animation for progress bars */
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }

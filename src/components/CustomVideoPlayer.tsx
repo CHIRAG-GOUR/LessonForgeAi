@@ -141,17 +141,17 @@ export function CustomVideoPlayer({ src, title, onPlay }: { src: string; title?:
           max="100"
           value={progress}
           onChange={handleSeek}
-          className="w-full h-1.5 appearance-none bg-slate-600 rounded-full cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#1877F2]"
+          className="w-full h-1.5 appearance-none bg-slate-600 rounded-full cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-teal-500"
         />
 
         <div className="flex items-center justify-between text-white mt-1">
           <div className="flex items-center gap-4">
-            <button onClick={togglePlay} className="hover:text-[#1877F2] transition-colors focus:outline-none">
+            <button onClick={togglePlay} className="hover:text-teal-400 transition-colors focus:outline-none" aria-label={isPlaying ? "Pause" : "Play"}>
               {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />}
             </button>
             
             <div className="flex items-center gap-2 group/vol">
-              <button onClick={toggleMute} className="hover:text-[#1877F2] transition-colors focus:outline-none">
+              <button onClick={toggleMute} className="hover:text-teal-400 transition-colors focus:outline-none" aria-label={isMuted ? "Unmute" : "Mute"}>
                 {isMuted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
               </button>
               <input
@@ -161,7 +161,7 @@ export function CustomVideoPlayer({ src, title, onPlay }: { src: string; title?:
                 step="0.05"
                 value={isMuted ? 0 : volume}
                 onChange={handleVolumeChange}
-                className="w-0 opacity-0 group-hover/vol:w-20 group-hover/vol:opacity-100 transition-all duration-300 h-1.5 appearance-none bg-slate-600 rounded-full cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#1877F2]"
+                className="w-0 opacity-0 group-hover/vol:w-20 group-hover/vol:opacity-100 transition-all duration-300 h-1.5 appearance-none bg-slate-600 rounded-full cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-teal-500"
               />
             </div>
             
@@ -172,7 +172,8 @@ export function CustomVideoPlayer({ src, title, onPlay }: { src: string; title?:
 
           <button 
             onClick={toggleFullscreen} 
-            className="hover:text-[#1877F2] transition-colors focus:outline-none"
+            className="hover:text-teal-400 transition-colors focus:outline-none"
+            aria-label="Toggle Fullscreen"
           >
             {isCustomFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
           </button>

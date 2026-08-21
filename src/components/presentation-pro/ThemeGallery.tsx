@@ -29,7 +29,7 @@ export default function ThemeGallery({ selectedThemeId, onSelectTheme }: ThemeGa
               className={cn(
                 "group relative cursor-pointer rounded-xl overflow-hidden border-2 transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg",
                 isSelected 
-                  ? "border-[#1877F2] shadow-md ring-4 ring-[#1877F2]/20" 
+                  ? "border-teal-600 shadow-md ring-4 ring-teal-500/20" 
                   : "border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-white dark:bg-slate-900"
               )}
             >
@@ -54,7 +54,7 @@ export default function ThemeGallery({ selectedThemeId, onSelectTheme }: ThemeGa
                 
                 {/* Floating Selection Indicator */}
                 {isSelected && (
-                  <div className="absolute top-2 right-2 bg-[#1877F2] rounded-full text-white p-0.5 shadow-sm">
+                  <div className="absolute top-2 right-2 bg-teal-600 rounded-full text-white p-0.5 shadow-sm">
                     <CheckCircle2 className="w-4 h-4" />
                   </div>
                 )}

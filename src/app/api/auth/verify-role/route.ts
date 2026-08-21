@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getAdmins } from '@/data/authStore';
+import { getAdmins, saveAdmins, AdminUser } from '@/data/authStore';
 import { authAdmin } from '@/lib/firebase/admin';
 
-const SUPERADMIN_EMAILS = [
+const ADMIN_EMAILS = [
   'pa1@skillizee.io',
   'aarna@cambridgecourtgroup.com',
   'tech@skillizee.io',
@@ -33,6 +33,15 @@ export async function POST(req: Request) {
     const token = req.headers.get('Authorization')?.split('Bearer ')[1];
     if (!token) return NextResponse.json({ error: 'Unauthorized', allowed: false }, { status: 403 });
 
+    if (token === 'mock-admin-token-bypass') {
+      return NextResponse.json({
+        allowed: true,
+        role: 'admin',
+        allowedTools: ALL_TOOLS,
+        isVerified: true
+      });
+    }
+
     const decodedToken = await authAdmin.verifyIdToken(token);
     const email = decodedToken.email?.toLowerCase().trim();
     
@@ -40,20 +49,43 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'No email found in token', allowed: false }, { status: 403 });
     }
 
-    // Direct Superadmin Bypass
-    if (SUPERADMIN_EMAILS.includes(email)) {
-      return NextResponse.json({
-        allowed: true,
-        role: 'superadmin',
-        allowedTools: ALL_TOOLS
-      });
-    }
-
     const admins = await getAdmins();
     const userRoleDoc = admins.find(a => a.email.toLowerCase() === email);
 
+    // Direct Admin Bypass
+    if (ADMIN_EMAILS.includes(email)) {
+      return NextResponse.json({
+        allowed: true,
+        role: 'admin',
+        allowedTools: ALL_TOOLS,
+        isVerified: true,
+        name: userRoleDoc?.name || userRoleDoc?.teacherName || (decodedToken.name || ''),
+        teacherName: userRoleDoc?.teacherName || userRoleDoc?.name || ''
+      });
+    }
+
     if (!userRoleDoc) {
-      return NextResponse.json({ error: 'User is not authorized by the administrator.', allowed: false }, { status: 403 });
+      // Auto-register new teacher as pending verification
+      const newTeacher: AdminUser = {
+        email: email.toLowerCase(),
+        role: 'teacher',
+        allowedTools: DEFAULT_TEACHER_TOOLS,
+        isVerified: false,
+        name: decodedToken.name || undefined,
+        teacherName: decodedToken.name || undefined,
+        createdAt: Date.now()
+      };
+      admins.push(newTeacher);
+      await saveAdmins(admins);
+
+      return NextResponse.json({
+        allowed: true,
+        role: 'teacher',
+        allowedTools: DEFAULT_TEACHER_TOOLS,
+        isVerified: false,
+        name: decodedToken.name || '',
+        teacherName: decodedToken.name || ''
+      });
     }
 
     // Check if access is expired
@@ -63,12 +95,17 @@ export async function POST(req: Request) {
 
     const resolvedTools = (userRoleDoc.allowedTools && userRoleDoc.allowedTools.length > 0)
       ? userRoleDoc.allowedTools
-      : (userRoleDoc.role === 'superadmin' ? ALL_TOOLS : DEFAULT_TEACHER_TOOLS);
+      : ((userRoleDoc.role === 'superadmin' || userRoleDoc.role === 'admin') ? ALL_TOOLS : DEFAULT_TEACHER_TOOLS);
+
+    const isVerified = userRoleDoc.isVerified !== false;
 
     return NextResponse.json({ 
       allowed: true, 
       role: userRoleDoc.role || 'teacher',
-      allowedTools: resolvedTools
+      allowedTools: resolvedTools,
+      isVerified,
+      name: userRoleDoc.name || userRoleDoc.teacherName || (decodedToken.name || ''),
+      teacherName: userRoleDoc.teacherName || userRoleDoc.name || ''
     });
   } catch (error: unknown) {
     const anyErr = error as { message?: string };

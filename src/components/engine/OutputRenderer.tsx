@@ -4,7 +4,8 @@ import {
   Copy, Download, Printer, FileText, ImagePlus, Plus, Trash2, Loader2,
   Bold, Italic, Underline, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
-  List, ListOrdered, Minus, Table, ChevronDown, ChevronUp, EyeOff, Wand2, PlusCircle, RefreshCw, Sparkles, X
+  List, ListOrdered, Minus, Table, ChevronDown, ChevronUp, EyeOff, Wand2, PlusCircle, RefreshCw, Sparkles, X,
+  ShieldCheck, AlertTriangle, CheckCircle2, ExternalLink
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRef, useState, useEffect } from "react";
@@ -108,7 +109,138 @@ const buildValueHTML = (val: unknown): string => {
   if (typeof val === "object" && val !== null) {
     const obj = val as Record<string, unknown>;
 
-    // Handle visual aids / diagram items
+    // 1. Board Work (Chalkboard / Whiteboard layout for teacher)
+    if ('layout' in obj && ('keyPointsToWrite' in obj || 'diagrams' in obj)) {
+      const layoutText = String(obj.layout || '');
+      const keyPoints = Array.isArray(obj.keyPointsToWrite) ? obj.keyPointsToWrite : [];
+      const diagramsText = String(obj.diagrams || '');
+      return `
+        <div style="background:#0f172a;color:#f8fafc;padding:20px;border-radius:14px;margin:18px 0;border:3px solid #334155;box-shadow:0 10px 30px rgba(0,0,0,0.15);page-break-inside:avoid;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;border-bottom:1px solid #334155;padding-bottom:10px;">
+            <span style="font-size:18px;">📋</span>
+            <h4 style="margin:0;font-size:14px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#2dd4bf;">Teacher Whiteboard & Chalkboard Plan</h4>
+          </div>
+          ${layoutText ? `
+            <div style="margin-bottom:14px;background:#1e293b;padding:12px;border-radius:8px;border-left:4px solid #0d9488;">
+              <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.05em;color:#94a3b8;display:block;margin-bottom:4px;">Physical Board Layout & Organization</strong>
+              <p style="margin:0;font-size:14px;color:#e2e8f0;line-height:1.6;">${renderTextToHTML(layoutText)}</p>
+            </div>
+          ` : ''}
+          ${keyPoints.length > 0 ? `
+            <div style="margin-bottom:14px;background:#1e293b;padding:12px;border-radius:8px;border-left:4px solid #f59e0b;">
+              <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.05em;color:#94a3b8;display:block;margin-bottom:6px;">Key Points / Notes To Write on Board</strong>
+              <ul style="margin:0;padding-left:20px;color:#f1f5f9;font-size:14px;line-height:1.6;">
+                ${keyPoints.map(p => `<li style="margin-bottom:4px;">${renderTextToHTML(String(p))}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+          ${diagramsText ? `
+            <div style="background:#1e293b;padding:12px;border-radius:8px;border-left:4px solid #38bdf8;">
+              <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.05em;color:#94a3b8;display:block;margin-bottom:4px;">Drawings & Sketches to Draw on Board</strong>
+              <p style="margin:0;font-size:14px;color:#e2e8f0;line-height:1.6;">${renderTextToHTML(diagramsText)}</p>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // 2. Matching Columns (Match Column A with Column B)
+    if ('columnA' in obj && 'columnB' in obj) {
+      const instructions = String(obj.instructions || 'Match each item in Column A with the correct definition or concept in Column B.');
+      const colA = Array.isArray(obj.columnA) ? obj.columnA : [];
+      const colB = Array.isArray(obj.columnB) ? obj.columnB : [];
+      return `
+        <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px;margin:16px 0;page-break-inside:avoid;">
+          <p style="margin:0 0 12px 0;font-size:14px;font-style:italic;color:#64748b;">${instructions}</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div style="background:#ffffff;padding:14px;border-radius:8px;border:1px solid #cbd5e1;">
+              <h5 style="margin:0 0 10px 0;font-size:13px;font-weight:700;color:#0d9488;text-transform:uppercase;">Column A</h5>
+              <ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#1e293b;">
+                ${colA.map(item => `<li style="margin-bottom:6px;">${renderTextToHTML(String(item))}</li>`).join('')}
+              </ol>
+            </div>
+            <div style="background:#ffffff;padding:14px;border-radius:8px;border:1px solid #cbd5e1;">
+              <h5 style="margin:0 0 10px 0;font-size:13px;font-weight:700;color:#0d9488;text-transform:uppercase;">Column B</h5>
+              <ul style="margin:0;padding-left:20px;list-style-type:upper-alpha;font-size:14px;line-height:1.8;color:#1e293b;">
+                ${colB.map(item => `<li style="margin-bottom:6px;">${renderTextToHTML(String(item))}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 3. Crossword Clues
+    if ('acrossClues' in obj || 'downClues' in obj) {
+      const instructions = String(obj.instructions || 'Solve the clues below:');
+      const across = Array.isArray(obj.acrossClues) ? obj.acrossClues : [];
+      const down = Array.isArray(obj.downClues) ? obj.downClues : [];
+      return `
+        <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px;margin:16px 0;page-break-inside:avoid;">
+          <p style="margin:0 0 12px 0;font-size:14px;font-style:italic;color:#64748b;">${instructions}</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            ${across.length > 0 ? `
+              <div style="background:#ffffff;padding:14px;border-radius:8px;border:1px solid #cbd5e1;">
+                <h5 style="margin:0 0 8px 0;font-size:13px;font-weight:700;color:#0d9488;text-transform:uppercase;">➡️ Across Clues</h5>
+                <ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#1e293b;">
+                  ${across.map(c => `<li style="margin-bottom:6px;">${renderTextToHTML(String(c))}</li>`).join('')}
+                </ul>
+              </div>
+            ` : ''}
+            ${down.length > 0 ? `
+              <div style="background:#ffffff;padding:14px;border-radius:8px;border:1px solid #cbd5e1;">
+                <h5 style="margin:0 0 8px 0;font-size:13px;font-weight:700;color:#0d9488;text-transform:uppercase;">⬇️ Down Clues</h5>
+                <ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#1e293b;">
+                  ${down.map(c => `<li style="margin-bottom:6px;">${renderTextToHTML(String(c))}</li>`).join('')}
+                </ul>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // 4. True/False Questions
+    if ('statements' in obj && Array.isArray(obj.statements)) {
+      const instructions = String(obj.instructions || 'Determine whether each statement is True (T) or False (F).');
+      const statements = obj.statements;
+      return `
+        <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px;margin:16px 0;">
+          <p style="margin:0 0 10px 0;font-size:14px;font-style:italic;color:#64748b;">${instructions}</p>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${statements.map((stmt, i) => `
+              <div style="display:flex;align-items:center;justify-content:space-between;background:#ffffff;padding:10px 14px;border-radius:8px;border:1px solid #e2e8f0;">
+                <span style="font-size:14px;color:#1e293b;"><strong style="color:#0d9488;">${i + 1}.</strong> ${renderTextToHTML(String(stmt))}</span>
+                <span style="font-size:12px;font-weight:700;color:#64748b;background:#f1f5f9;padding:4px 10px;border-radius:6px;border:1px solid #cbd5e1;white-space:nowrap;margin-left:12px;">[ T / F ]</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // 5. Case Study
+    if ('scenarioTitle' in obj && 'scenarioText' in obj) {
+      const title = String(obj.scenarioTitle || 'Case Study');
+      const text = String(obj.scenarioText || '');
+      const inquiryQuestions = Array.isArray(obj.inquiryQuestions) ? obj.inquiryQuestions : [];
+      return `
+        <div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:18px;margin:18px 0;">
+          <h4 style="margin:0 0 10px 0;font-size:16px;font-weight:700;color:#0f766e;">📖 ${title}</h4>
+          <div style="font-size:14.5px;line-height:1.7;color:#134e4a;background:#ffffff;padding:14px;border-radius:8px;border:1px solid #ccfbf1;margin-bottom:14px;">
+            ${renderTextToHTML(text)}
+          </div>
+          ${inquiryQuestions.length > 0 ? `
+            <strong style="font-size:13px;text-transform:uppercase;letter-spacing:0.05em;color:#0f766e;display:block;margin-bottom:6px;">Inquiry & Analysis Questions:</strong>
+            <ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#134e4a;">
+              ${inquiryQuestions.map(q => `<li style="margin-bottom:6px;">${renderTextToHTML(String(q))}</li>`).join('')}
+            </ol>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // 6. Visual aids / diagram items
     if ('diagramTitle' in obj || 'imagePrompt' in obj || 'imageUrl' in obj) {
       const rawTitle = String(obj.diagramTitle || obj.title || '');
       const cleanTitle = extractCleanTitle(rawTitle);
@@ -127,9 +259,9 @@ const buildValueHTML = (val: unknown): string => {
         `;
       } else if (isGenerating) {
         return `
-          <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
+          <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #0d9488;page-break-inside:avoid;">
             ${showTitle ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${cleanTitle}</h5>` : ''}
-            <p style="font-size:13px;color:#6366f1;font-weight:600;margin:0;">Generating Visual with Gemini 3.1...</p>
+            <p style="font-size:13px;color:#0d9488;font-weight:600;margin:0;">Generating Visual with Gemini...</p>
           </div>
         `;
       } else if (obj.imagePrompt) {
@@ -147,14 +279,37 @@ const buildValueHTML = (val: unknown): string => {
     const parts = entries.map(([k, v]) => {
       const content = buildValueHTML(v);
       if (!content) return "";
-      return `<div style="margin-bottom:12px"><h4 style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;font-weight:700;color:#4f46e5;margin-bottom:6px">${formatKey(k)}</h4><div>${content}</div></div>`;
+      return `<div style="margin-bottom:12px"><h4 style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;color:#0d9488;margin-bottom:6px">${formatKey(k)}</h4><div>${content}</div></div>`;
     }).filter(Boolean).join("");
     return `<div style="margin-top:10px">${parts}</div>`;
   }
   return "";
 };
 
-// ---- Build full document HTML from data ----
+// ---- Standardized Section Order for Educational Uniformity ----
+const SECTION_ORDER = [
+  'lessonOverview', 'unitOverview', 'overview',
+  'essentialQuestions',
+  'standardsAddressed', 'alignedStandards',
+  'learningObjectives', 'overallObjective',
+  'bloomsTaxonomyFocus',
+  'boardWork',
+  'keyVocabulary',
+  'materialsAndResources', 'materialsNeeded',
+  'instructionalSequence',
+  'dailyLessons',
+  'visualAidsAndDiagrams',
+  'differentiationStrategies',
+  'assessmentMethods', 'assessment',
+  'fillInTheBlank', 'matchingColumns', 'crosswordClues', 'trueFalseQuestions', 'diagramLabeling', 'caseStudy', 'multipleChoiceQuestions', 'openEndedQuestions',
+  'studentHandoutsAndWorksheets',
+  'analyticRubric', 'rubricCriteria', 'pointScaleHeaders',
+  'feedbackBank',
+  'culminatingActivities',
+  'answerKey'
+];
+
+// ---- Build full document HTML from data with uniform section ordering ----
 const buildDocumentHTML = (docData: Record<string, unknown> | null | undefined): string => {
   if (!docData) return "";
   let html = "";
@@ -163,10 +318,23 @@ const buildDocumentHTML = (docData: Record<string, unknown> | null | undefined):
     const cleanTitle = extractCleanTitle(docData.title);
     html += `<h1 style="font-family:Georgia,'Times New Roman',serif;font-size:18pt;font-weight:bold;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:16px">${cleanTitle}</h1>`;
   }
-  // All other sections
-  for (const [key, value] of Object.entries(docData)) {
-    if (key === "title") continue;
+
+  // Collect and sort keys for standardized template uniformity
+  const dataKeys = Object.keys(docData).filter(k => k !== 'title');
+  const sortedKeys = [...dataKeys].sort((a, b) => {
+    const indexA = SECTION_ORDER.indexOf(a);
+    const indexB = SECTION_ORDER.indexOf(b);
+    if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+    if (indexA !== -1) return -1;
+    if (indexB !== -1) return 1;
+    return 0;
+  });
+
+  // Render all sorted sections
+  for (const key of sortedKeys) {
+    const value = docData[key];
     const content = buildValueHTML(value);
+    if (!content) continue;
     html += `<div id="section-${key}" style="margin-bottom:4px">`;
     html += `<h2 style="font-family:Georgia,'Times New Roman',serif;font-size:13pt;font-weight:bold;text-transform:capitalize;border-bottom:1px solid #bbb;padding-bottom:3px;margin-top:20px;margin-bottom:8px">${formatKey(key)}</h2>`;
     html += `<div>${content}</div>`;
@@ -273,11 +441,36 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   const [showAddBlockMenu, setShowAddBlockMenu] = useState<string | null>(null);
   const [activeFormats, setActiveFormats] = useState<Record<string, boolean>>({});
   const [isExportingPptx, setIsExportingPptx] = useState(false);
+
+  // ---- Fact check ----
+  interface FactFinding {
+    claim: string;
+    section?: string;
+    verdict: string;
+    severity: string;
+    correction: string;
+    explanation: string;
+  }
+  interface FactReport {
+    overallVerdict: string;
+    summary: string;
+    findings: FactFinding[];
+    rawAnalysis?: string;
+    sources?: { uri: string; title: string }[];
+  }
+  const [factReport, setFactReport] = useState<FactReport | null>(null);
+  const [isFactChecking, setIsFactChecking] = useState(false);
+  const [factCheckError, setFactCheckError] = useState<string | null>(null);
   const [pptxTemplate, setPptxTemplate] = useState('professional');
   const [customColors, setCustomColors] = useState({ bg: '', title: '', text: '' });
   const [includeImages, setIncludeImages] = useState(true);
   const lastInjectedRef = useRef<string>("");
   const prevDataPropRef = useRef(data);
+  // Prompts already requested for this document. The image effect re-runs on every localData
+  // change (each completed image is a state update), and markdown/in-text targets carry no
+  // `isGenerating` marker, so without this guard the same prompt is re-requested — and re-billed —
+  // once per completed image.
+  const requestedImagePromptsRef = useRef<Set<string>>(new Set());
 
   // AI Diagram Modal State
   const [isAiImageModalOpen, setIsAiImageModalOpen] = useState(false);
@@ -288,6 +481,9 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   useEffect(() => {
     if (prevDataPropRef.current !== data) {
       prevDataPropRef.current = data;
+      // A new document gets a clean slate; otherwise its diagrams would be skipped as
+      // "already requested" by the previous document's dedupe keys.
+      requestedImagePromptsRef.current = new Set();
       setLocalData(data || null);
     }
   }, [data]);
@@ -434,7 +630,20 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
 
     const usedUrls = new Set<string>(collectExistingUrls(localData));
 
-    targets.forEach((target, index) => {
+    // Skip anything already requested during this document's lifetime, then cap how many
+    // requests are in flight at once: a large lesson plan can contain 15+ diagrams, and firing
+    // them all simultaneously reliably trips the image model's rate limit.
+    const pending = targets.filter((target) => {
+      const dedupeKey = `${target.path.join(".")}|${target.prompt}`;
+      if (requestedImagePromptsRef.current.has(dedupeKey)) return false;
+      requestedImagePromptsRef.current.add(dedupeKey);
+      return true;
+    });
+    if (pending.length === 0) return;
+
+    const MAX_CONCURRENT_IMAGE_REQUESTS = 3;
+
+    const runTarget = (target: ImageTarget) => {
       if (!target.isStringReplacement) {
         // Mark as generating
         setLocalData((prev) => {
@@ -443,14 +652,16 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         });
       }
 
-      fetch("/api/generate-slide-image", {
+      return fetch("/api/generate-slide-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: target.prompt,
           artStyle: "clear educational textbook illustration, labeled scientific infographic, clean white background",
-          excludeUrls: Array.from(usedUrls),
-          forceNew: index > 0 || usedUrls.size > 0
+          // `excludeUrls` alone keeps a document from showing the same picture twice. `forceNew`
+          // is deliberately not set: setting it for every image after the first bypassed the
+          // shared vault entirely, so every diagram was regenerated from scratch on every run.
+          excludeUrls: Array.from(usedUrls)
         })
       })
         .then((res) => res.json())
@@ -507,7 +718,21 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
             return prev;
           });
         });
-    });
+    };
+
+    // Drain the queue with a fixed number of workers so each finished request immediately
+    // starts the next one, keeping throughput high without a simultaneous burst.
+    const queue = [...pending];
+    const worker = async () => {
+      let next = queue.shift();
+      while (next) {
+        await runTarget(next);
+        next = queue.shift();
+      }
+    };
+    for (let i = 0; i < Math.min(MAX_CONCURRENT_IMAGE_REQUESTS, queue.length); i++) {
+      void worker();
+    }
   }, [localData]);
 
   // ---- Inject HTML into contentEditable div when data changes (non-slides only) ----
@@ -574,6 +799,32 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
       const text = contentRef.current.innerText;
       navigator.clipboard.writeText(text);
       alert("Document text copied to clipboard!");
+    }
+  };
+
+  // ---- Fact check the generated document against grounded web sources ----
+  const handleFactCheck = async () => {
+    if (!localData || isFactChecking) return;
+    setIsFactChecking(true);
+    setFactCheckError(null);
+    setFactReport(null);
+    try {
+      const res = await fetch("/api/fact-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ document: localData })
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        setFactCheckError(result.error || "Fact check failed. Please try again.");
+      } else {
+        setFactReport(result as FactReport);
+      }
+    } catch (err) {
+      console.error("Fact check error:", err);
+      setFactCheckError("Could not reach the fact-check service.");
+    } finally {
+      setIsFactChecking(false);
     }
   };
 
@@ -956,6 +1207,19 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
             <EyeOff className="w-3.5 h-3.5 mr-1.5" />
             {isStudentMode ? "Student Mode (Active)" : "Student Mode"}
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleFactCheck}
+            disabled={isFactChecking}
+            className="text-xs h-8 text-amber-700 border-amber-300 hover:bg-amber-50 no-print"
+            title="Verify the factual claims in this document against live web sources"
+          >
+            {isFactChecking
+              ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+              : <ShieldCheck className="w-3.5 h-3.5 mr-1.5" />}
+            {isFactChecking ? "Checking..." : "Fact Check"}
+          </Button>
           <Button variant="outline" size="sm" onClick={handlePrint} className="text-xs h-8 text-rose-600 border-rose-200 hover:bg-rose-50">
             <Printer className="w-3.5 h-3.5 mr-1.5" /> PDF
           </Button>
@@ -1009,6 +1273,93 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
           </Button>
         </div>
       </div>
+
+      {/* ═══ Fact Check Report ═══ */}
+      {(factCheckError || factReport) && (
+        <div className="no-print border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3 shrink-0 max-h-80 overflow-y-auto">
+          {factCheckError ? (
+            <div className="flex items-start gap-2 text-sm text-rose-700 dark:text-rose-400">
+              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{factCheckError}</span>
+              <button onClick={() => setFactCheckError(null)} className="ml-auto text-slate-400 hover:text-slate-600" aria-label="Dismiss">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          ) : factReport ? (
+            <>
+              <div className="flex items-start gap-2 mb-3">
+                {factReport.findings?.length ? (
+                  <AlertTriangle className="w-5 h-5 mt-0.5 shrink-0 text-amber-500" />
+                ) : (
+                  <CheckCircle2 className="w-5 h-5 mt-0.5 shrink-0 text-emerald-500" />
+                )}
+                <div className="min-w-0">
+                  <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                    {factReport.findings?.length
+                      ? `${factReport.findings.length} item${factReport.findings.length === 1 ? "" : "s"} to review`
+                      : "No factual issues found"}
+                  </h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{factReport.summary}</p>
+                </div>
+                <button onClick={() => setFactReport(null)} className="ml-auto text-slate-400 hover:text-slate-600 shrink-0" aria-label="Dismiss">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <ul className="space-y-2">
+                {factReport.findings?.map((finding, i) => (
+                  <li
+                    key={i}
+                    className={`rounded-lg border p-3 text-xs ${
+                      finding.severity === "high"
+                        ? "border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/30"
+                        : finding.severity === "medium"
+                        ? "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
+                        : "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                      <span className="uppercase tracking-wide font-bold text-[10px] text-slate-500 dark:text-slate-400">
+                        {finding.verdict}
+                      </span>
+                      {finding.section && (
+                        <span className="text-[10px] text-slate-400">· {finding.section}</span>
+                      )}
+                    </div>
+                    <p className="text-slate-700 dark:text-slate-300 line-through decoration-rose-400/60">{finding.claim}</p>
+                    <p className="text-slate-900 dark:text-slate-100 font-medium mt-1">{finding.correction}</p>
+                    <p className="text-slate-500 dark:text-slate-400 mt-1">{finding.explanation}</p>
+                  </li>
+                ))}
+              </ul>
+
+              {factReport.rawAnalysis && (
+                <p className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-wrap mt-2">{factReport.rawAnalysis}</p>
+              )}
+
+              {factReport.sources && factReport.sources.length > 0 && (
+                <div className="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <p className="text-[10px] uppercase tracking-wide font-bold text-slate-400 mb-1">Sources consulted</p>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1">
+                    {factReport.sources.map((source) => (
+                      <a
+                        key={source.uri}
+                        href={source.uri}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] text-teal-700 dark:text-teal-400 hover:underline inline-flex items-center gap-1 max-w-xs truncate"
+                      >
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{source.title}</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : null}
+        </div>
+      )}
 
       {/* ═══ Formatting Toolbar ═══ */}
       <div className="flex items-center gap-0.5 px-4 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 overflow-x-auto shrink-0" onMouseDown={(e) => e.preventDefault()}>

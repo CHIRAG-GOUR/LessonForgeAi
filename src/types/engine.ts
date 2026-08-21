@@ -20,6 +20,7 @@ export interface ToolConfig {
   outputSchema: any; // Used by Gemini structured output
   exemplarInputs?: Record<string, any>;
   exemplarOutput?: any;
+  hidden?: boolean;
 }
 
 export interface GenerationRecord {

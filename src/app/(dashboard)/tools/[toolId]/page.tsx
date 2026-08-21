@@ -3,7 +3,7 @@
 import { useEffect, useState, use } from 'react';
 import { useSearchParams, notFound } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronLeft, Send, PanelLeftOpen, PanelLeftClose } from 'lucide-react';
+import { ChevronLeft, Send, PanelLeftOpen, PanelLeftClose, X, AlertCircle, AlertTriangle } from 'lucide-react';
 import { getToolConfig } from '@/config/tools';
 import DynamicForm from '@/components/engine/DynamicForm';
 import { getUserProfile } from '@/data/users';
@@ -15,11 +15,11 @@ import PresentationProRenderer from '@/components/presentation-pro/PresentationP
 import { ThemeId } from '@/lib/presentation-pro/themes';
 import { PresentationOutline } from '@/types/presentation-v2';
 import { useAuth } from '@/lib/firebase/AuthContext';
-import { saveGeneration, getGeneration } from '@/lib/firebase/firestore';
+import { getGeneration } from '@/lib/firebase/firestore';
 
 function ToolView({ toolId }: { toolId: string }) {
   const searchParams = useSearchParams();
-  const { user, loading: authLoading } = useAuth();
+  const { user, userData, loading: authLoading } = useAuth();
   const tool = getToolConfig(toolId);
   const [userProfile, setUserProfile] = useState<Record<string, unknown> | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -32,9 +32,14 @@ function ToolView({ toolId }: { toolId: string }) {
   const [generationId, setGenerationId] = useState<string | null>(null);
   const [showTutorial, setShowTutorial] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(1);
+  const [isExplainerOpen, setIsExplainerOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>('apple-keynote');
   const [mobileTab, setMobileTab] = useState<'form' | 'output'>('form');
+  // Set when the model's JSON had to be repaired, which means generation stopped mid-document
+  // and one or more sections are incomplete. Teachers must be told rather than handed a
+  // silently truncated lesson plan.
+  const [wasTruncated, setWasTruncated] = useState(false);
 
   // Load user profile for default values
   useEffect(() => {
@@ -101,7 +106,7 @@ function ToolView({ toolId }: { toolId: string }) {
           <div className="max-w-md">
             <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-200 mb-2">Access Restricted</h2>
             <p className="text-slate-500 mb-6">Presentation Pro is currently in exclusive closed beta. You do not have permission to access this tool.</p>
-            <Link href="/dashboard" className="bg-[#1877F2] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-blue-600 transition-colors">
+            <Link href="/dashboard" className="bg-[var(--lf-primary)] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-teal-700 transition-colors">
               Return to Dashboard
             </Link>
           </div>
@@ -113,7 +118,17 @@ function ToolView({ toolId }: { toolId: string }) {
   const isPresentationTool = tool.id === 'presentation-generator';
   const isPresentationPro = tool.id === 'presentation-pro';
 
+  const dismissTutorial = () => {
+    localStorage.setItem('hasSeenVideoTutorial', 'true');
+    setShowTutorial(false);
+  };
+
   const handleSubmit = async (data: Record<string, unknown>) => {
+    if (userData && userData.isVerified === false) {
+      alert('Your teacher account is pending administrator verification. Please wait for an Admin or Sub-Admin to approve your account before generating materials.');
+      return;
+    }
+
     setIsLoading(true);
     setOutput(null);
     setLastInputs(data);
@@ -155,123 +170,74 @@ function ToolView({ toolId }: { toolId: string }) {
       }
 
       let parsedOutput: Record<string, unknown> | null = null;
-
-      // Automatically switch to output tab on mobile devices when generation starts streaming
       setMobileTab('output');
 
-      // Both APIs stream raw JSON text — read all chunks and attempt live repair during stream
-      const reader = response.body?.getReader();
-      if (!reader) throw new Error('No response body');
-      
-      const decoder = new TextDecoder();
-      let fullText = '';
-      
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        
-        fullText += decoder.decode(value, { stream: true });
-        
-        // Live JSON repair preview during stream
-        const cleanText = fullText.trim();
-        if (cleanText.length > 20) {
-           try {
-              const liveParsed = JSON.parse(cleanText);
-              if (liveParsed && typeof liveParsed === 'object' && !liveParsed.error) {
-                 if (isPresentationPro) setOutline(liveParsed as unknown as PresentationOutline);
-                 else setOutput(liveParsed);
-              }
-           } catch {
-              const liveRepaired = attemptJsonRepair(cleanText);
-              if (liveRepaired && typeof liveRepaired === 'object' && !liveRepaired.error) {
-                 if (isPresentationPro) setOutline(liveRepaired as unknown as PresentationOutline);
-                 else setOutput(liveRepaired);
-              }
-           }
+      if (response.body) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let accumulatedJsonString = '';
+
+        // Re-parsing the whole accumulated string on every chunk is O(n^2) and janks the UI on
+        // long documents, so the live preview only refreshes once enough new text has arrived
+        // to be worth re-rendering.
+        let lastPreviewLength = 0;
+        const PREVIEW_GROWTH_CHARS = 2000;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const chunk = decoder.decode(value, { stream: true });
+          accumulatedJsonString += chunk;
+
+          if (accumulatedJsonString.length - lastPreviewLength < PREVIEW_GROWTH_CHARS) continue;
+          lastPreviewLength = accumulatedJsonString.length;
+
+          const repaired = attemptJsonRepair(accumulatedJsonString);
+          if (repaired && Object.keys(repaired).length > 0) {
+            if (isPresentationPro) {
+              setOutline(repaired as unknown as PresentationOutline);
+            } else {
+              setOutput(repaired);
+            }
+          }
         }
-      }
-      
-      // Final flush
-      fullText += decoder.decode();
-      
-      if (!fullText.trim()) {
-        throw new Error('The AI returned an empty response. Please try again.');
-      }
-      
-      const cleanText = fullText.trim();
-      try {
-        parsedOutput = JSON.parse(cleanText);
-      } catch {
-        console.error('JSON parse failed on', cleanText.length, 'chars. Attempting repair...');
-        parsedOutput = attemptJsonRepair(cleanText);
-        if (!parsedOutput) {
-          throw new Error('The AI generated content was incomplete. Please try again.');
-        }
-      }
 
-      if (parsedOutput && parsedOutput.error) {
-        throw new Error(String(parsedOutput.error));
-      }
-
-      if (isPresentationPro) {
-        setOutline(parsedOutput as unknown as PresentationOutline);
-      } else {
-        setOutput(parsedOutput);
-      }
-
-      // Auto-collapse sidebar when presentation or outline is generated
-      if (isPresentationTool || isPresentationPro) {
-        setSidebarCollapsed(true);
-      }
-
-      // Save to Firestore if user is authenticated and not mock admin
-      if (user && user.uid !== 'hardcoded-admin') {
         try {
-          const genId = await saveGeneration({
-            userId: user.uid,
-            toolId: tool.id,
-            toolName: tool.name,
-            inputs: data,
-            output: parsedOutput,
-            status: 'completed',
-          });
-          setGenerationId(genId);
-          localStorage.setItem(`latest_gen_${tool.id}`, JSON.stringify({ id: genId, output: parsedOutput }));
-        } catch (e) {
-          console.error("Failed to save generation to history:", e);
+          parsedOutput = JSON.parse(accumulatedJsonString);
+          setWasTruncated(false);
+        } catch {
+          // Valid JSON never needs repair, so reaching here means the stream ended mid-document.
+          parsedOutput = attemptJsonRepair(accumulatedJsonString);
+          setWasTruncated(true);
         }
       } else {
-        localStorage.setItem(`latest_gen_${tool.id}`, JSON.stringify({ output: parsedOutput }));
+        parsedOutput = await response.json();
       }
-    } catch (error) {
-      console.error(error);
-      // Save failed generation too
-      if (user && user.uid !== 'hardcoded-admin') {
-        try {
-          await saveGeneration({
-            userId: user.uid,
-            toolId: tool.id,
-            toolName: tool.name,
-            inputs: data,
-            output: null,
-            status: 'failed'
-          });
-        } catch (e) {
-          console.error("Failed to save failed generation to history:", e);
+
+      if (parsedOutput) {
+        const sanitized = sanitizeLoopingText(parsedOutput) as Record<string, unknown>;
+        if (isPresentationPro) {
+          setOutline(sanitized as unknown as PresentationOutline);
+        } else {
+          setOutput(sanitized);
         }
       }
-      alert(error instanceof Error ? error.message : 'Generation failed. Please try again.');
+    } catch (err: unknown) {
+      console.error(err);
+      const errorMessage = err instanceof Error ? err.message : 'Failed to generate content. Please try again.';
+      alert(errorMessage);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleRefine = async (overridePrompt?: string) => {
-    const promptToUse = overridePrompt || refinementPrompt;
-    if (!promptToUse.trim() || !output) return;
+  const handleRefine = async (customPrompt?: string) => {
+    const promptToSend = customPrompt || refinementPrompt;
+    if (!promptToSend.trim() || isRefining || !output) return;
 
     setIsRefining(true);
-    if (overridePrompt) setRefinementPrompt(overridePrompt);
+    setRefinementPrompt("");
     try {
       let preContext = "";
       let teacherName = "";
@@ -294,7 +260,7 @@ function ToolView({ toolId }: { toolId: string }) {
           toolId: tool.id,
           inputs: lastInputs,
           previousOutput: output,
-          refinementPrompt: promptToUse,
+          refinementPrompt: promptToSend,
           preContext,
           teacherName,
           classesTaught
@@ -307,82 +273,68 @@ function ToolView({ toolId }: { toolId: string }) {
           const errorResult = await response.json();
           throw new Error(errorResult.error || 'Refinement failed');
         } else {
-          throw new Error(`Server timeout or error: ${response.statusText}`);
+          throw new Error(`Server error: ${response.statusText}`);
         }
       }
 
-      const reader = response.body?.getReader();
-      if (!reader) throw new Error('No response body');
+      let parsedOutput: Record<string, unknown> | null = null;
+      if (response.body) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let accumulatedJsonString = '';
 
-      const decoder = new TextDecoder();
-      let fullText = '';
+        // Same growth-budgeted preview as the generation path; see the note there.
+        let lastPreviewLength = 0;
+        const PREVIEW_GROWTH_CHARS = 2000;
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
 
-        fullText += decoder.decode(value, { stream: true });
-        const cleanText = fullText.trim();
-        if (cleanText.length > 20) {
-          try {
-            const liveParsed = JSON.parse(cleanText);
-            if (liveParsed && typeof liveParsed === 'object' && !liveParsed.error) {
-              setOutput(liveParsed);
-            }
-          } catch {
-            const liveRepaired = attemptJsonRepair(cleanText);
-            if (liveRepaired && typeof liveRepaired === 'object' && !liveRepaired.error) {
-              setOutput(liveRepaired);
-            }
+          const chunk = decoder.decode(value, { stream: true });
+          accumulatedJsonString += chunk;
+
+          if (accumulatedJsonString.length - lastPreviewLength < PREVIEW_GROWTH_CHARS) continue;
+          lastPreviewLength = accumulatedJsonString.length;
+
+          const repaired = attemptJsonRepair(accumulatedJsonString);
+          if (repaired && Object.keys(repaired).length > 0) {
+            setOutput(repaired);
           }
         }
+
+        try {
+          parsedOutput = JSON.parse(accumulatedJsonString);
+          setWasTruncated(false);
+        } catch {
+          parsedOutput = attemptJsonRepair(accumulatedJsonString);
+          setWasTruncated(true);
+        }
+      } else {
+        parsedOutput = await response.json();
       }
 
-      fullText += decoder.decode();
-      const cleanText = fullText.trim();
-      const parsedOutput = attemptJsonRepair(cleanText) || JSON.parse(cleanText);
-
-      if (!parsedOutput) {
-        throw new Error('Refinement output was cut off. Please try a simpler refinement request.');
+      if (parsedOutput) {
+        const sanitized = sanitizeLoopingText(parsedOutput) as Record<string, unknown>;
+        setOutput(sanitized);
       }
-
-      if (parsedOutput && parsedOutput.error) {
-        throw new Error(String(parsedOutput.error));
-      }
-
-      setOutput(parsedOutput);
-      setRefinementPrompt(""); // Clear the input after success
-
-      if (user && user.uid !== 'hardcoded-admin') {
-        await saveGeneration({
-          userId: user.uid,
-          toolId: tool.id,
-          toolName: tool.name,
-          inputs: lastInputs || {},
-          output: parsedOutput,
-          status: 'completed',
-        });
-      }
-    } catch (error) {
-      console.error(error);
-      alert(error instanceof Error ? error.message : 'Refinement failed. Please try again.');
+    } catch (err: unknown) {
+      console.error(err);
+      const errorMessage = err instanceof Error ? err.message : 'Failed to refine document.';
+      alert(errorMessage);
     } finally {
       setIsRefining(false);
     }
   };
 
-  // Utility: sanitize any runaway LLM looping text or hallucinated repetitive sentences
   function sanitizeLoopingText(val: unknown): unknown {
-    if (val === null || val === undefined) return val;
     if (typeof val === 'string') {
       let str = val;
-      // 1. Detect extreme runaway list loops (e.g. "Or a ... Or a ..." repeated 12+ times)
       const listMatch = str.match(/((?:Or a|And a|Or an|And an|Or the|And the)\s+[^.!?]{1,35}){12,}/i);
       if (listMatch && listMatch.index !== undefined) {
         str = str.substring(0, listMatch.index).trim();
       }
 
-      // 2. Detect EXACT consecutive sentence repetition (e.g. exact same sentence repeated 3+ times in a row)
       const sentences = str.split(/(?<=[.!?])\s+/);
       const cleanedSentences: string[] = [];
       let lastSentence = '';
@@ -392,10 +344,7 @@ function ToolView({ toolId }: { toolId: string }) {
         const trimmed = sentence.trim();
         if (trimmed === lastSentence && trimmed.length > 25) {
           repeatCount++;
-          if (repeatCount >= 2) {
-            // Stop at exact consecutive duplicate sentence!
-            break;
-          }
+          if (repeatCount >= 2) break;
         } else {
           lastSentence = trimmed;
           repeatCount = 0;
@@ -409,7 +358,7 @@ function ToolView({ toolId }: { toolId: string }) {
       return val.map(item => sanitizeLoopingText(item));
     }
 
-    if (typeof val === 'object') {
+    if (typeof val === 'object' && val !== null) {
       const cleanedObj: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
         cleanedObj[k] = sanitizeLoopingText(v);
@@ -420,7 +369,6 @@ function ToolView({ toolId }: { toolId: string }) {
     return val;
   }
 
-  // Utility: attempt to repair truncated JSON from streaming output
   function attemptJsonRepair(raw: string): Record<string, unknown> | null {
     try { 
       const parsed = JSON.parse(raw);
@@ -428,7 +376,6 @@ function ToolView({ toolId }: { toolId: string }) {
     } catch { /* continue */ }
     try {
       let text = raw.trim();
-      // Close open string
       let inString = false;
       for (let i = 0; i < text.length; i++) {
         const ch = text[i];
@@ -436,12 +383,10 @@ function ToolView({ toolId }: { toolId: string }) {
         if (ch === '"') inString = !inString;
       }
       if (inString) text += '"';
-      // Remove trailing incomplete key-value pairs and commas
       text = text.replace(/,\s*"[^"]*"\s*:\s*"[^"]*$/, '');
       text = text.replace(/,\s*"[^"]*"\s*:\s*$/, '');
       text = text.replace(/,\s*"[^"]*$/, '');
       text = text.replace(/,\s*$/, '');
-      // Close open brackets/braces
       let braces = 0, brackets = 0, inStr = false;
       for (let i = 0; i < text.length; i++) {
         const ch = text[i];
@@ -478,13 +423,13 @@ function ToolView({ toolId }: { toolId: string }) {
 
   return (
     <div className="flex flex-col md:flex-row h-full relative">
-      {/* Mobile Top Navigation Tabs — visible on mobile phones */}
+      {/* Mobile Top Navigation Tabs */}
       <div className="md:hidden flex border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 p-1 shrink-0 z-30">
         <button
           onClick={() => setMobileTab('form')}
           className={`flex-1 py-2.5 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
             mobileTab === 'form' 
-              ? 'bg-white dark:bg-slate-800 text-[#1877F2] shadow-sm' 
+              ? 'bg-white dark:bg-slate-800 text-[var(--lf-primary)] shadow-sm' 
               : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
           }`}
         >
@@ -494,7 +439,7 @@ function ToolView({ toolId }: { toolId: string }) {
           onClick={() => setMobileTab('output')}
           className={`flex-1 py-2.5 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 relative ${
             mobileTab === 'output' 
-              ? 'bg-white dark:bg-slate-800 text-[#1877F2] shadow-sm' 
+              ? 'bg-white dark:bg-slate-800 text-[var(--lf-primary)] shadow-sm' 
               : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
           }`}
         >
@@ -503,18 +448,18 @@ function ToolView({ toolId }: { toolId: string }) {
         </button>
       </div>
 
-      {/* Sidebar Toggle Button — always visible on desktop when collapsed */}
+      {/* Sidebar Toggle Button on Desktop */}
       {sidebarCollapsed && (
         <button
           onClick={() => setSidebarCollapsed(false)}
           className="hidden md:flex absolute top-3 left-3 z-50 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg hover:shadow-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-all group"
           title="Show sidebar"
         >
-          <PanelLeftOpen className="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:text-[#1877F2] transition-colors" />
+          <PanelLeftOpen className="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:text-[var(--lf-primary)] transition-colors" />
         </button>
       )}
 
-      {/* Left Pane - Prompt Editor (collapsible on desktop, tabbed on mobile) */}
+      {/* Left Pane - Prompt Editor */}
       <div className={`border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col shrink-0 transition-all duration-300 ease-in-out overflow-hidden ${
         mobileTab === 'form' ? 'flex flex-1 md:flex-initial' : 'hidden md:flex'
       } ${
@@ -522,7 +467,7 @@ function ToolView({ toolId }: { toolId: string }) {
       }`}>
         <div className="p-5 overflow-y-auto flex-1 min-w-85">
           <div className="flex items-center justify-between mb-4">
-            <Link href="/dashboard" className="inline-flex items-center text-xs font-semibold text-slate-400 hover:text-[#1877F2] transition-colors">
+            <Link href="/dashboard" className="inline-flex items-center text-xs font-semibold text-slate-400 hover:text-[var(--lf-primary)] transition-colors">
               <ChevronLeft className="w-3.5 h-3.5 mr-0.5" /> Back
             </Link>
             {output && (
@@ -536,12 +481,13 @@ function ToolView({ toolId }: { toolId: string }) {
             )}
           </div>
 
-          {/* Explainer Video */}
+          {/* Explainer Video Accordion */}
           {videoSrc && (
-            <div className={`mb-6 rounded-xl overflow-visible border border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-800/50 transition-all duration-300 ${showTutorial ? 'relative z-50 ring-4 ring-[#1877F2]' : ''}`}>
+            <div className={`mb-6 rounded-xl overflow-visible border border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-800/50 transition-all duration-300 ${showTutorial ? 'relative z-50 ring-4 ring-teal-500/80' : ''}`}>
               <details 
                 className="group overflow-visible" 
-                open={showTutorial && tutorialStep === 2 ? true : undefined}
+                open={isExplainerOpen || (showTutorial && tutorialStep === 2)}
+                onToggle={(e) => setIsExplainerOpen((e.target as HTMLDetailsElement).open)}
                 onClick={() => {
                   if (showTutorial && tutorialStep === 1) {
                     setTutorialStep(2);
@@ -550,16 +496,46 @@ function ToolView({ toolId }: { toolId: string }) {
               >
                 <summary className="px-4 py-3 flex justify-between items-center cursor-pointer list-none select-none relative">
                   <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest flex items-center">
-                    <span className="w-2 h-2 rounded-full bg-[#1877F2] mr-2 animate-pulse"></span>
+                    <span className="w-2 h-2 rounded-full bg-[var(--lf-primary)] mr-2 animate-pulse"></span>
                     Short Explainer Video
                   </span>
-                  <span className="text-slate-400 group-open:rotate-180 transition-transform duration-200">▼</span>
+                  <div className="flex items-center gap-2">
+                    {showTutorial && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          dismissTutorial();
+                        }}
+                        className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-white transition-colors"
+                        title="Skip Tutorial"
+                      >
+                        Skip
+                      </button>
+                    )}
+                    <span className="text-slate-400 group-open:rotate-180 transition-transform duration-200">▼</span>
+                  </div>
                   
-                  {/* Step 1 Tooltip */}
+                  {/* Step 1 Tooltip with Cross Button */}
                   {showTutorial && tutorialStep === 1 && (
-                    <div className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-64 bg-[#1877F2] text-white text-sm font-medium p-3 rounded-lg shadow-xl text-center z-60 animate-bounce">
-                      <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-[#1877F2] rotate-45" />
-                      Click here to see the explainer video!
+                    <div className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-72 bg-teal-600 text-white text-sm font-medium p-3.5 rounded-xl shadow-2xl text-center z-60 animate-bounce">
+                      <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-teal-600 rotate-45" />
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="font-bold text-xs uppercase tracking-wider text-teal-100">Tutorial Step 1 of 2</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            dismissTutorial();
+                          }}
+                          className="text-white hover:text-teal-200 p-0.5 rounded-full"
+                          aria-label="Close tutorial"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                      Click here to open the video explainer!
                     </div>
                   )}
                 </summary>
@@ -569,6 +545,7 @@ function ToolView({ toolId }: { toolId: string }) {
                     src={videoSrc} 
                     title={tool.name} 
                     onPlay={() => {
+                      // Only dismiss the tutorial prompt overlay, do NOT close the video player
                       if (showTutorial) {
                         localStorage.setItem('hasSeenVideoTutorial', 'true');
                         setShowTutorial(false);
@@ -576,12 +553,21 @@ function ToolView({ toolId }: { toolId: string }) {
                     }} 
                   />
                   
-                  {/* Step 2 Tooltip */}
+                  {/* Step 2 Tooltip with Cross Button */}
                   {showTutorial && tutorialStep === 2 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-60">
-                      <div className="bg-[#1877F2] text-white text-sm font-medium p-4 rounded-lg shadow-2xl text-center mb-16 animate-bounce border-2 border-white/20">
-                        Now click Play to learn how to use this tool!
-                        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-[#1877F2] rotate-45 border-r-2 border-b-2 border-white/20" />
+                      <div className="bg-teal-600 text-white text-sm font-medium p-4 rounded-xl shadow-2xl text-center mb-16 animate-bounce border-2 border-white/20 pointer-events-auto relative max-w-xs">
+                        <button
+                          type="button"
+                          onClick={dismissTutorial}
+                          className="absolute top-2 right-2 text-white hover:text-teal-200 p-0.5 rounded-full"
+                          aria-label="Close tutorial"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                        <p className="font-bold text-xs uppercase tracking-wider text-teal-100 mb-1">Tutorial Step 2</p>
+                        Click Play to watch how to use this tool!
+                        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-teal-600 rotate-45 border-r-2 border-b-2 border-white/20" />
                       </div>
                     </div>
                   )}
@@ -590,23 +576,39 @@ function ToolView({ toolId }: { toolId: string }) {
             </div>
           )}
 
-          {/* Tutorial Backdrop */}
+          {/* Tutorial Backdrop — click to dismiss */}
           {showTutorial && (
-            <div className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 pointer-events-auto" />
+            <div 
+              onClick={dismissTutorial}
+              className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 pointer-events-auto cursor-pointer"
+              title="Click anywhere to dismiss tutorial"
+            />
+          )}
+
+          {userData && userData.isVerified === false && (
+            <div className="mb-5 p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl text-amber-800 dark:text-amber-300 text-xs flex items-start gap-3 shadow-sm">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+              <div>
+                <p className="font-bold">Verification Pending</p>
+                <p className="mt-0.5 text-amber-700/90 dark:text-amber-400 leading-relaxed">
+                  Your educator account has been registered and is currently awaiting verification by an administrator or sub-admin. Content generation is disabled until verified.
+                </p>
+              </div>
+            </div>
           )}
 
           <DynamicForm
             tool={tool}
             onSubmit={handleSubmit}
-            isLoading={isLoading}
+            isLoading={isLoading || (userData?.isVerified === false)}
             userProfile={userProfile}
           />
         </div>
 
-        {/* Refinement Area — pinned to bottom of sidebar */}
+        {/* Refinement Area */}
         {output && (
           <div className="border-t border-slate-200 dark:border-slate-800 p-4 bg-slate-50 dark:bg-slate-950 shrink-0">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Continue the conversation...</p>
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Continue the conversation...</p>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -614,12 +616,13 @@ function ToolView({ toolId }: { toolId: string }) {
                 onChange={(e) => setRefinementPrompt(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleRefine(); }}
                 placeholder="e.g. Add 3 more questions, make it simpler..."
-                className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1877F2]/50"
+                className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
               />
               <button
                 onClick={() => handleRefine()}
                 disabled={isRefining || !refinementPrompt.trim()}
-                className="bg-[#1877F2] text-white rounded-lg px-3 py-2 flex items-center justify-center hover:bg-[#166FE5] disabled:opacity-50 transition-colors"
+                className="bg-[var(--lf-primary)] text-white rounded-lg px-3.5 py-2 flex items-center justify-center hover:bg-teal-700 disabled:opacity-50 transition-colors shadow-sm"
+                aria-label="Send refinement"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -628,16 +631,16 @@ function ToolView({ toolId }: { toolId: string }) {
         )}
       </div>
 
-      {/* Right Pane - Fullscreen Document Editor (tabbed on mobile) */}
+      {/* Right Pane - Fullscreen Document Editor */}
       <div className={`flex-1 flex-col min-w-0 bg-white dark:bg-slate-950 ${
         mobileTab === 'output' ? 'flex' : 'hidden md:flex'
       }`}>
         {(!output && !outline && (isLoading || isRefining)) ? (
           <div className="h-full flex items-center justify-center">
             <div className="animate-pulse flex flex-col items-center">
-              <div className="w-12 h-12 border-4 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
-              <p className="mt-4 text-purple-600 font-bold tracking-wide uppercase text-sm">
-                {isRefining ? 'Refining your content...' : isPresentationTool ? 'Designing your presentation...' : 'Forging your content...'}
+              <div className="w-12 h-12 border-4 border-teal-600 border-t-transparent rounded-full animate-spin"></div>
+              <p className="mt-4 text-teal-700 dark:text-teal-400 font-bold tracking-wide uppercase text-sm">
+                {isRefining ? 'Refining your content...' : isPresentationTool ? 'Designing your presentation...' : 'Forging your educational material...'}
               </p>
               {isPresentationTool && isLoading && (
                 <p className="mt-2 text-slate-400 text-xs max-w-xs text-center">Researching topic, generating visuals, and designing slides...</p>
@@ -662,29 +665,50 @@ function ToolView({ toolId }: { toolId: string }) {
               ) : (
                 <OutputRenderer data={output} onRefineSection={(prompt) => handleRefine(prompt)} />
               )}
+
+              {wasTruncated && !isLoading && !isRefining && (
+                <div className="no-print mx-4 mb-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40 px-4 py-3">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <div className="min-w-0 text-xs">
+                    <p className="font-semibold text-amber-900 dark:text-amber-200">
+                      This document stopped early and may be incomplete.
+                    </p>
+                    <p className="mt-0.5 text-amber-800 dark:text-amber-300">
+                      Generation hit its length limit, so later sections may be missing or cut off.
+                      Review the end of the document, or narrow the topic and generate again.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setWasTruncated(false)}
+                    className="ml-auto shrink-0 text-amber-500 hover:text-amber-700"
+                    aria-label="Dismiss"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
             
-            {/* Progress Bar Chunk Loader - Shown at bottom when partial output exists but still loading */}
+            {/* Progress Bar Chunk Loader */}
             {(isLoading || isRefining) && (output || outline) && (
-              <div className="sticky bottom-0 left-0 right-0 bg-linear-to-t from-white via-white/90 to-transparent dark:from-slate-950 dark:via-slate-950/90 p-4 pt-8 flex justify-center pointer-events-none z-30">
-                <div className="bg-white dark:bg-slate-900 shadow-2xl border border-purple-200 dark:border-purple-900/60 rounded-2xl p-3 px-5 flex flex-col gap-2 min-w-70 max-w-sm pointer-events-auto backdrop-blur-md">
-                  <div className="flex items-center justify-between text-xs font-bold text-purple-700 dark:text-purple-300">
+              <div className="sticky bottom-0 left-0 right-0 bg-gradient-to-t from-white via-white/90 to-transparent dark:from-slate-950 dark:via-slate-950/90 p-4 pt-8 flex justify-center pointer-events-none z-30">
+                <div className="bg-white dark:bg-slate-900 shadow-2xl border border-teal-200 dark:border-teal-900/60 rounded-2xl p-3 px-5 flex flex-col gap-2 min-w-70 max-w-sm pointer-events-auto backdrop-blur-md">
+                  <div className="flex items-center justify-between text-xs font-bold text-teal-800 dark:text-teal-300">
                     <span className="flex items-center gap-2">
                       <span className="relative flex h-2.5 w-2.5">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-purple-600"></span>
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-600"></span>
                       </span>
                       Generating next section...
                     </span>
-                    <span className="text-[10px] bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-full font-mono font-semibold">
+                    <span className="text-[10px] bg-teal-50 dark:bg-teal-950/80 text-teal-700 dark:text-teal-300 px-2 py-0.5 rounded-full font-mono font-semibold">
                       AI Streaming
                     </span>
                   </div>
-                  {/* Glowing Animated Filling Progress Bar */}
                   <div className="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden relative border border-slate-200/80 dark:border-slate-700/80">
-                    <div className="h-full bg-linear-to-r from-purple-600 via-indigo-500 to-purple-400 rounded-full animate-[shimmer_1.5s_infinite] transition-all duration-300 w-full"
+                    <div className="h-full bg-gradient-to-r from-teal-600 via-teal-400 to-amber-400 rounded-full animate-[shimmer_1.5s_infinite] transition-all duration-300 w-full"
                          style={{
-                           backgroundImage: 'linear-gradient(90deg, #9333ea 0%, #6366f1 50%, #c084fc 100%)',
+                           backgroundImage: 'linear-gradient(90deg, #0D9488 0%, #14B8A6 50%, #F59E0B 100%)',
                            backgroundSize: '200% 100%'
                          }}>
                     </div>

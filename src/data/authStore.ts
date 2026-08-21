@@ -2,14 +2,19 @@ import { db } from '@/lib/firebase/admin';
 
 export interface AdminUser {
   email: string;
-  role: 'superadmin' | 'admin' | 'coordinator' | 'teacher';
+  role: 'superadmin' | 'admin' | 'subadmin' | 'coordinator' | 'teacher';
   allowedTools?: string[];
   approvedUntil?: number | null;
   inviteSent?: boolean;
   teacherId?: string;
   name?: string;
+  teacherName?: string;
   preContext?: string;
   defaultGrade?: string;
+  isVerified?: boolean;
+  createdAt?: number;
+  verifiedBy?: string;
+  verifiedAt?: number;
 }
 
 export interface UserUsage {
@@ -33,7 +38,10 @@ export async function getAdmins(): Promise<AdminUser[]> {
     if (doc.exists) {
       const data = doc.data();
       if (data?.admins && Array.isArray(data.admins)) {
-        return data.admins;
+        return data.admins.map((a: AdminUser) => ({
+          ...a,
+          role: (a.role as any) === 'superadmin' ? 'admin' : a.role
+        }));
       }
     }
     return [];
@@ -48,6 +56,24 @@ export async function saveAdmins(admins: AdminUser[]) {
     await db.collection(COLLECTION).doc('admins').set({ admins });
   } catch (e) {
     console.error('Firestore set admins error:', e);
+  }
+}
+
+export async function verifyTeacher(email: string, verifiedBy: string): Promise<boolean> {
+  try {
+    const admins = await getAdmins();
+    const index = admins.findIndex(a => a.email.toLowerCase() === email.toLowerCase());
+    if (index >= 0) {
+      admins[index].isVerified = true;
+      admins[index].verifiedBy = verifiedBy;
+      admins[index].verifiedAt = Date.now();
+      await saveAdmins(admins);
+      return true;
+    }
+    return false;
+  } catch (e) {
+    console.error('Error verifying teacher:', e);
+    return false;
   }
 }
 
