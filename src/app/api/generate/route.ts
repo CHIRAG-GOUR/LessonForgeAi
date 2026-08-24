@@ -6,6 +6,14 @@ import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { encodeEvent } from '@/lib/streaming/protocol';
 
 /**
+ * LessonForge AI Generation Pipeline:
+ * - Authenticates request token
+ * - Resolves per-tool system prompts, temperature, topP & image style directives
+ * - Injects few-shot exemplar turns for structure calibration
+ * - Streams structured JSON schema output via Gemini 2.5 Pro
+ */
+
+/**
  * Rejects URLs that point at anything other than a public web host.
  * User-supplied links are fetched server-side, so without this check the route can be used to
  * probe loopback, link-local (cloud metadata) and private-range addresses from inside the
