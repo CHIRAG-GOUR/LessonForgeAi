@@ -1,15 +1,16 @@
 "use client";
 
 import type { LucideIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { getUserGenerations, getAllGenerations, GenerationDoc } from '@/lib/firebase/firestore';
+import { toolsConfig } from '@/config/tools';
 import Link from 'next/link';
 import { 
   Clock, FileText, BookOpen, CalendarDays, Rocket, CheckSquare, 
   FileSpreadsheet, LayoutGrid, GraduationCap, Flame, SpellCheck, 
   Award, Presentation, Wand2, ArrowRight, Sparkles, Search,
-  Calendar, Users, User, ShieldCheck
+  Calendar, Users, User, Filter, Layers
 } from 'lucide-react';
 
 const ADMIN_EMAILS = [
@@ -60,6 +61,7 @@ export default function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [scope, setScope] = useState<'my' | 'all'>('my');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
 
   const isSuperAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
   const isAdminOrSuper = isSuperAdmin || userData?.role === 'superadmin' || userData?.role === 'admin' || userData?.role === 'subadmin';
@@ -120,7 +122,20 @@ export default function HistoryPage() {
 
   const currentList = scope === 'all' && isAdminOrSuper ? allSchoolGenerations : generations;
 
+  // Compute available tool types and counts
+  const availableTypes = useMemo(() => {
+    const counts: Record<string, number> = {};
+    currentList.forEach(gen => {
+      const toolKey = gen.toolId;
+      counts[toolKey] = (counts[toolKey] || 0) + 1;
+    });
+    return counts;
+  }, [currentList]);
+
   const filteredGenerations = currentList.filter(gen => {
+    const matchesType = typeFilter === 'all' || gen.toolId === typeFilter;
+    if (!matchesType) return false;
+
     if (!searchQuery.trim()) return true;
     const query = searchQuery.toLowerCase();
     return (
@@ -182,7 +197,10 @@ export default function HistoryPage() {
       {isAdminOrSuper && (
         <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-2">
           <button
-            onClick={() => setScope('my')}
+            onClick={() => {
+              setScope('my');
+              setTypeFilter('all');
+            }}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               scope === 'my'
                 ? 'bg-teal-50 dark:bg-teal-950/50 text-[var(--lf-primary)] shadow-2xs border border-teal-200/80 dark:border-teal-800/80'
@@ -194,7 +212,10 @@ export default function HistoryPage() {
           </button>
 
           <button
-            onClick={() => setScope('all')}
+            onClick={() => {
+              setScope('all');
+              setTypeFilter('all');
+            }}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               scope === 'all'
                 ? 'bg-teal-50 dark:bg-teal-950/50 text-[var(--lf-primary)] shadow-2xs border border-teal-200/80 dark:border-teal-800/80'
@@ -207,17 +228,57 @@ export default function HistoryPage() {
         </div>
       )}
 
+      {/* Content Type Filter Bar */}
+      <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 pt-0.5">
+        <button
+          onClick={() => setTypeFilter('all')}
+          className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
+            typeFilter === 'all'
+              ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xs'
+              : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+          }`}
+        >
+          All Content ({currentList.length})
+        </button>
+
+        {Object.entries(availableTypes).map(([tId, count]) => {
+          const meta = TOOL_ICONS[tId] || { icon: FileText, color: 'text-teal-600', bg: 'bg-teal-50' };
+          const toolConfig = toolsConfig.find(t => t.id === tId);
+          const toolName = toolConfig?.name || tId.replace(/-/g, ' ');
+
+          return (
+            <button
+              key={tId}
+              onClick={() => setTypeFilter(tId)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ${
+                typeFilter === tId
+                  ? 'bg-teal-600 text-white shadow-2xs font-bold'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <meta.icon className="w-3.5 h-3.5" />
+              <span className="capitalize">{toolName}</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${typeFilter === tId ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}>
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Generations List */}
       {filteredGenerations.length === 0 ? (
         <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-3xl bg-white/40 dark:bg-slate-900/40 p-8 space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/40 text-teal-600 mx-auto flex items-center justify-center">
             <Sparkles className="w-6 h-6" />
           </div>
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">No Generations Recorded</h3>
+          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">No Generations Found</h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            {scope === 'all' 
-              ? 'No teacher generations recorded yet in the school repository.' 
-              : 'When you create lesson plans, assessments, rubrics, or presentations, they will be preserved here for easy access.'}
+            {typeFilter !== 'all'
+              ? 'No generations match the selected content filter.'
+              : scope === 'all' 
+                ? 'No teacher generations recorded yet in the school repository.' 
+                : 'When you create lesson plans, assessments, rubrics, or presentations, they will be preserved here for easy access.'}
           </p>
           <Link
             href="/dashboard"
@@ -231,7 +292,7 @@ export default function HistoryPage() {
           {filteredGenerations.map((gen) => {
             const meta = TOOL_ICONS[gen.toolId] || { icon: FileText, color: 'text-teal-600', bg: 'bg-teal-50 dark:bg-teal-950/40' };
             const ToolIcon = meta.icon;
-            const topic = (gen.inputs as any)?.topic || (gen.inputs as any)?.prompt || (gen.inputs as any)?.topicOrStandard || '';
+            const topic = (gen.inputs as any)?.topic || (gen.inputs as any)?.prompt || (gen.inputs as any)?.topicOrStandard || (gen.inputs as any)?.unitTopic || '';
 
             return (
               <Link

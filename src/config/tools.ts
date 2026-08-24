@@ -84,6 +84,14 @@ export const toolsConfig: ToolConfig[] = [
       2. keyPointsToWrite: The exact bullet points, formulas, or notes the teacher writes down during instruction.
       3. diagrams: Clear instructions or ASCII/visual descriptions of what drawings, graphs, or charts to draw on the board.
 
+    CRITICAL TIME PACING DIRECTIVE (MANDATORY):
+    - You MUST provide a realistic "estimatedMinutes" for each instructional phase (hookAndEngage, directInstruction, guidedPractice, independentPractice, closureAndExitTicket).
+    - All time estimates MUST sum to a coherent lesson duration (typically 40-60 minutes depending on grade).
+    - Also provide an overall "estimatedDurationMinutes" for the full lesson.
+
+    CRITICAL TEACHER TIPS DIRECTIVE (MANDATORY):
+    - You MUST generate 2-4 practical "teacherTips" — real insider advice for executing this lesson effectively. These should be specific and actionable, not generic platitudes.
+
     Ensure the lesson is rigorously aligned with the requested standards, highly differentiated for diverse learners, and deeply engaging. 
     Crucially: You must proactively build ALL associated worksheets, handouts, extension activities, and resources in extreme detail upfront. Provide specific instructions, example questions, and full answer keys.
     Do not use generic fluff. Every activity must be highly specific to the topic, actionable, and include time estimates.
@@ -139,10 +147,15 @@ export const toolsConfig: ToolConfig[] = [
           type: Type.OBJECT,
           properties: {
             hookAndEngage: { type: Type.STRING, description: 'How to capture student interest in the first 5-10 minutes' },
+            hookEstimatedMinutes: { type: Type.INTEGER, description: 'Time in minutes for the hook phase (e.g. 5, 8, 10)' },
             directInstruction: { type: Type.STRING, description: 'I Do: Explicit teaching and modeling phase' },
+            directInstructionEstimatedMinutes: { type: Type.INTEGER, description: 'Time in minutes for the direct instruction phase (e.g. 10, 15)' },
             guidedPractice: { type: Type.STRING, description: 'We Do: Collaborative practice phase with teacher support' },
+            guidedPracticeEstimatedMinutes: { type: Type.INTEGER, description: 'Time in minutes for guided practice (e.g. 10, 15)' },
             independentPractice: { type: Type.STRING, description: 'You Do: Independent application and mastery phase' },
-            closureAndExitTicket: { type: Type.STRING, description: 'Final check for understanding and lesson wrap-up' }
+            independentPracticeEstimatedMinutes: { type: Type.INTEGER, description: 'Time in minutes for independent practice (e.g. 10, 15)' },
+            closureAndExitTicket: { type: Type.STRING, description: 'Final check for understanding and lesson wrap-up' },
+            closureEstimatedMinutes: { type: Type.INTEGER, description: 'Time in minutes for closure (e.g. 5, 8)' }
           }
         },
         differentiationStrategies: {
@@ -198,9 +211,11 @@ export const toolsConfig: ToolConfig[] = [
               needsImprovement: { type: Type.STRING, description: '1 Point / Initial criteria' }
             }
           }
-        }
+        },
+        estimatedDurationMinutes: { type: Type.INTEGER, description: 'Total estimated lesson duration in minutes (e.g. 45, 50, 60)' },
+        teacherTips: { type: Type.ARRAY, items: { type: Type.STRING }, description: '2-4 practical insider tips for executing this lesson effectively. Specific, actionable advice from a master teacher perspective.' }
       },
-      required: ['title', 'lessonOverview', 'essentialQuestions', 'learningObjectives', 'boardWork', 'visualAidsAndDiagrams', 'instructionalSequence', 'differentiationStrategies', 'assessmentMethods', 'studentHandoutsAndWorksheets']
+      required: ['title', 'lessonOverview', 'essentialQuestions', 'learningObjectives', 'boardWork', 'visualAidsAndDiagrams', 'instructionalSequence', 'differentiationStrategies', 'assessmentMethods', 'studentHandoutsAndWorksheets', 'estimatedDurationMinutes', 'teacherTips']
     } as Schema
   },
   {
@@ -276,6 +291,16 @@ export const toolsConfig: ToolConfig[] = [
     - A detailed Day-by-Day sequence where each day contains a Lesson Title, Objective, Key Activities, Assessment, Materials, and Standards.
     - Culminating Project / Summative Assessment
     - Full Standards Alignment list.
+
+    CRITICAL PACING & STRUCTURE DIRECTIVE (MANDATORY):
+    - For each daily lesson, you MUST provide a \"weekNumber\" (which week this day falls in) and a \"dayOfWeek\" (e.g. Monday, Tuesday, etc.).
+    - You MUST provide a realistic \"estimatedMinutes\" for each daily lesson (typically 40-60 minutes).
+    - Include a \"homeworkOrExtension\" field for optional take-home tasks or extensions.
+    - Generate EXACTLY the number of daily lessons matching the requested unit length. If the user requests \"5 school days\", generate exactly 5 dailyLessons entries.
+
+    CRITICAL MATERIALS AGGREGATE DIRECTIVE (MANDATORY):
+    - You MUST provide a \"materialsAggregate\" array that lists ALL unique materials, handouts, and resources needed across the entire unit in one consolidated list. Teachers use this to prepare everything before the unit begins.
+
     Provide profound academic depth, precise pacing, and actionable details for every day. Output strictly in the requested JSON schema.`,
     outputSchema: {
       type: Type.OBJECT,
@@ -290,20 +315,25 @@ export const toolsConfig: ToolConfig[] = [
             type: Type.OBJECT,
             properties: {
               dayNumber: { type: Type.INTEGER, description: 'Day number (1, 2, 3...)' },
+              weekNumber: { type: Type.INTEGER, description: 'Which week this day falls in (1, 2, 3...)' },
+              dayOfWeek: { type: Type.STRING, description: 'Day of the week (e.g. Monday, Tuesday, Wednesday, Thursday, Friday)' },
               lessonTitle: { type: Type.STRING, description: 'Title of the day\'s lesson' },
               learningObjective: { type: Type.STRING, description: 'Measurable daily objective (SWBAT...)' },
+              estimatedMinutes: { type: Type.INTEGER, description: 'Estimated lesson duration in minutes (e.g. 45, 50, 60)' },
               keyActivities: { type: Type.STRING, description: 'Step-by-step instructional flow (Hook, Direct Instruction, Practice)' },
               assessment: { type: Type.STRING, description: 'Daily formative check or exit ticket' },
               materialsNeeded: { type: Type.STRING, description: 'Resources and handouts for this day' },
+              homeworkOrExtension: { type: Type.STRING, description: 'Optional homework assignment or extension activity for this day' },
               standardsAddressed: { type: Type.STRING, description: 'Standards aligned to this specific day' }
             },
-            required: ['dayNumber', 'lessonTitle', 'learningObjective', 'keyActivities', 'assessment']
+            required: ['dayNumber', 'weekNumber', 'dayOfWeek', 'lessonTitle', 'learningObjective', 'estimatedMinutes', 'keyActivities', 'assessment']
           }
         },
+        materialsAggregate: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Consolidated list of ALL unique materials, handouts, and resources needed across the entire unit for advance preparation' },
         culminatingActivities: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Summative projects, performance tasks, or final assessments for the unit' },
         standardsAddressed: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Complete list of standards mastered throughout the unit' }
       },
-      required: ['title', 'unitOverview', 'essentialQuestions', 'dailyLessons', 'culminatingActivities', 'standardsAddressed']
+      required: ['title', 'unitOverview', 'essentialQuestions', 'dailyLessons', 'materialsAggregate', 'culminatingActivities', 'standardsAddressed']
     } as Schema,
     exemplarInputs: {
       gradeLevel: '8th grade',
@@ -344,14 +374,36 @@ export const toolsConfig: ToolConfig[] = [
     systemPrompt: `You are an expert educational content writer. Your task is to generate an engaging, highly detailed, and academically rigorous passage based on the given topic, grade level, and content type.
     Ensure the reading level is perfectly calibrated for the requested grade.
     Provide significant depth, rich supporting details, historical or scientific context, and clear examples to make the content highly comprehensive and professional. Naturally embed the requested vocabulary if provided.
-    Ensure the length directly matches the user's requested text length. Output strictly in the requested JSON schema.`,
+    Ensure the length directly matches the user's requested text length.
+
+    CRITICAL READING METADATA DIRECTIVE (MANDATORY):
+    - You MUST estimate the \"readingLevel\" as a Flesch-Kincaid or Lexile-style label (e.g. \"Grade 7\", \"Lexile 980L\").
+    - You MUST provide a \"wordCount\" estimate matching the actual word count of the content.
+    - You MUST extract 5-8 \"keyVocabulary\" terms with definitions that are essential to understanding the passage.
+    - You MUST generate 3-5 \"comprehensionQuestions\" that teachers can use to check student understanding after reading.
+    
+    Output strictly in the requested JSON schema.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
         title: { type: Type.STRING, description: 'Catchy and descriptive title for the passage' },
-        content: { type: Type.STRING, description: 'The main academic content/passage, formatted in well-structured paragraphs with spacing.' }
+        content: { type: Type.STRING, description: 'The main academic content/passage, formatted in well-structured paragraphs with spacing.' },
+        readingLevel: { type: Type.STRING, description: 'Estimated reading level (e.g. "Grade 7", "Lexile 980L", "Flesch-Kincaid Grade 8.2")' },
+        wordCount: { type: Type.INTEGER, description: 'Approximate word count of the content field' },
+        keyVocabulary: {
+          type: Type.ARRAY,
+          description: '5-8 essential vocabulary terms from the passage with definitions',
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              term: { type: Type.STRING, description: 'The vocabulary word or phrase' },
+              definition: { type: Type.STRING, description: 'Grade-appropriate definition of the term' }
+            }
+          }
+        },
+        comprehensionQuestions: { type: Type.ARRAY, items: { type: Type.STRING }, description: '3-5 comprehension questions to check student understanding after reading the passage' }
       },
-      required: ['title', 'content']
+      required: ['title', 'content', 'readingLevel', 'wordCount', 'keyVocabulary', 'comprehensionQuestions']
     } as Schema,
     exemplarInputs: {
       grade: "10th Grade",
@@ -387,17 +439,32 @@ export const toolsConfig: ToolConfig[] = [
       { id: 'topic', label: 'What You\'re Teaching - Topic, Objective, Standard, or Text: *', type: 'textarea', placeholder: 'e.g. HS-PS1-1 Use the periodic table as a model to predict the relative properties of elements based on the patterns of electrons in the outermost energy level of atoms.', required: true }
     ],
     systemPrompt: `You are an expert master teacher and instructional designer. Your task is to generate 3-5 highly engaging, creative, deeply detailed, and age-appropriate "hooks" (introductory activities) to capture student interest at the very beginning of a lesson based on the provided topic.
-    The hooks should vary in style (e.g., a mystery, a simulation, a movement activity, a shocking question).
-    Each hook must include step-by-step instructions on how to execute it, specific examples of materials to use, and exact questions the teacher should ask. Provide immense depth and professional polish.
-    Output strictly in the requested JSON schema. Start each hook description with a bolded title.`,
+    The hooks should vary in style (e.g., a mystery, a simulation, a movement activity, a shocking question, a demo).
+
+    CRITICAL STRUCTURED OUTPUT DIRECTIVE (MANDATORY):
+    - Each hook MUST be a structured object with: hookTitle, hookType (e.g. "Mystery", "Simulation", "Movement", "Question", "Demo", "Story"), description, stepByStepInstructions, questionsToAsk (2-3 specific questions the teacher asks), materialsNeeded, and prepTimeMinutes.
+    - Provide immense depth and professional polish. Do NOT use generic descriptions.
+    Output strictly in the requested JSON schema.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
         title: { type: Type.STRING, description: 'Catchy title for the hooks document' },
         hooks: {
           type: Type.ARRAY,
-          items: { type: Type.STRING },
-          description: 'A list of 3-5 engaging lesson hook suggestions. Start each suggestion with a bolded title, e.g. "**Element Mystery Bags:** Prepare several bags..."'
+          description: '3-5 structured, engaging lesson hook activities',
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              hookTitle: { type: Type.STRING, description: 'Creative name for this hook activity (e.g. "Element Mystery Bags", "The Disappearing Water Challenge")' },
+              hookType: { type: Type.STRING, description: 'Category of hook: Mystery, Simulation, Movement, Question, Demo, Story, Challenge, Game, or Visual' },
+              description: { type: Type.STRING, description: 'Detailed description of the hook activity and why it works pedagogically' },
+              stepByStepInstructions: { type: Type.ARRAY, items: { type: Type.STRING }, description: '3-6 step-by-step instructions for executing this hook in the classroom' },
+              questionsToAsk: { type: Type.ARRAY, items: { type: Type.STRING }, description: '2-3 specific questions the teacher should ask students during or after the hook' },
+              materialsNeeded: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'List of materials or props needed for this hook' },
+              prepTimeMinutes: { type: Type.INTEGER, description: 'Estimated preparation time in minutes (e.g. 2, 5, 10)' }
+            },
+            required: ['hookTitle', 'hookType', 'description', 'stepByStepInstructions', 'questionsToAsk']
+          }
         }
       },
       required: ['title', 'hooks']
@@ -638,13 +705,40 @@ export const toolsConfig: ToolConfig[] = [
     CRITICAL INSTRUCTION: You MUST generate the EXACT TOTAL number of questions requested by the user. If they ask for 15 questions, generate exactly 15 questions across your sections. Do NOT cut it short.
     CRITICAL INSTRUCTION: The Answer Key MUST also be grouped by these exact same sections.
     CRITICAL INSTRUCTION: For multiple choice questions, the "questionText" must ALWAYS be generated before the "options" array in your JSON output. 
-    In the "answerKey", you MUST include the "correctOptionNumber" (e.g. 1, 2, 3, or 4) along with the text answer. Provide an accurate answer key.`,
+    In the "answerKey", you MUST include the "correctOptionNumber" (e.g. 1, 2, 3, or 4) along with the text answer. Provide an accurate answer key.
+
+    CRITICAL BLOOM'S & DIFFICULTY TAGGING DIRECTIVE (MANDATORY):
+    - For EVERY question, you MUST assign a "bloomsLevel" (one of: Remembering, Understanding, Applying, Analyzing, Evaluating, Creating) and a "difficulty" (one of: Easy, Medium, Hard).
+    - You MUST provide a top-level "difficultyDistribution" object summarizing the count of Easy, Medium, and Hard questions.
+    - You MUST provide a top-level "bloomsDistribution" object summarizing how many questions target each Bloom's level.
+    - Ensure a balanced cognitive load appropriate for the grade and difficulty requested.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
         title: { type: Type.STRING },
         instructions: { type: Type.STRING },
         totalAssessmentMarks: { type: Type.INTEGER, description: 'The grand total marks for the entire assessment' },
+        difficultyDistribution: {
+          type: Type.OBJECT,
+          description: 'Summary count of questions by difficulty level',
+          properties: {
+            easy: { type: Type.INTEGER, description: 'Number of Easy questions' },
+            medium: { type: Type.INTEGER, description: 'Number of Medium questions' },
+            hard: { type: Type.INTEGER, description: 'Number of Hard questions' }
+          }
+        },
+        bloomsDistribution: {
+          type: Type.OBJECT,
+          description: 'Summary count of questions by Bloom\'s taxonomy level',
+          properties: {
+            remembering: { type: Type.INTEGER },
+            understanding: { type: Type.INTEGER },
+            applying: { type: Type.INTEGER },
+            analyzing: { type: Type.INTEGER },
+            evaluating: { type: Type.INTEGER },
+            creating: { type: Type.INTEGER }
+          }
+        },
         sections: {
           type: Type.ARRAY,
           items: {
@@ -659,6 +753,8 @@ export const toolsConfig: ToolConfig[] = [
                   properties: {
                     number: { type: Type.INTEGER },
                     marks: { type: Type.INTEGER, description: 'Marks allocated to this specific question' },
+                    bloomsLevel: { type: Type.STRING, description: 'Bloom\'s taxonomy level: Remembering, Understanding, Applying, Analyzing, Evaluating, or Creating' },
+                    difficulty: { type: Type.STRING, description: 'Difficulty level: Easy, Medium, or Hard' },
                     questionText: { type: Type.STRING, description: 'The question text. MUST appear before options.' },
                     options: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'For multiple choice or matching. MUST appear after questionText.' }
                   }
@@ -736,7 +832,13 @@ export const toolsConfig: ToolConfig[] = [
     systemPrompt: `You are an elite, world-class educational assessment specialist. Your objective is to create a masterpiece grading rubric that is extremely precise, strictly aligned with the provided standards and objectives, and eliminates grading ambiguity. 
     Use the requested Point Scale (e.g., 3, 4, or 5 points) to create clear, distinct performance level headers (e.g., Mastery, Proficient, Developing, Beginning).
     Break down the assignment description into critical skill categories. For each category, write highly specific descriptors for every single point level. 
-    Do not use vague terms like "good" or "bad"; use observable, measurable metrics. Output strictly in the required JSON schema.`,
+    Do not use vague terms like "good" or "bad"; use observable, measurable metrics.
+
+    CRITICAL WEIGHT & EXEMPLAR DIRECTIVE (MANDATORY):
+    - For each rubric criteria/category, you MUST assign a \"weightPercent\" (integer, all weights must sum to 100).
+    - You MUST provide 1-2 \"exemplarResponses\" — concrete examples of what a top-level (highest score) student response looks like for the most important criteria. These give teachers a calibration benchmark.
+    
+    Output strictly in the required JSON schema.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
@@ -753,11 +855,23 @@ export const toolsConfig: ToolConfig[] = [
             type: Type.OBJECT,
             properties: {
               categoryName: { type: Type.STRING, description: 'The skill or domain being assessed (e.g., Use of Evidence, Grammar, Argumentation)' },
+              weightPercent: { type: Type.INTEGER, description: 'Weight of this criteria as a percentage of the total grade (all weights must sum to 100)' },
               descriptors: {
                 type: Type.ARRAY,
                 items: { type: Type.STRING },
                 description: 'The specific, measurable descriptors for this category. The array length MUST exactly match the length of pointScaleHeaders, ordered highest score to lowest.'
               }
+            }
+          }
+        },
+        exemplarResponses: {
+          type: Type.ARRAY,
+          description: '1-2 concrete examples of what a top-scoring student response looks like for the most important criteria',
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              criteriaName: { type: Type.STRING, description: 'Which rubric criteria this exemplar demonstrates' },
+              exemplarText: { type: Type.STRING, description: 'A specific example of a top-level student response or work product' }
             }
           }
         },
@@ -769,7 +883,7 @@ export const toolsConfig: ToolConfig[] = [
           }
         }
       },
-      required: ['title', 'overallObjective', 'pointScaleHeaders', 'rubricCriteria', 'feedbackBank']
+      required: ['title', 'overallObjective', 'pointScaleHeaders', 'rubricCriteria', 'exemplarResponses', 'feedbackBank']
     } as Schema
   },
   {
@@ -1001,18 +1115,40 @@ export const toolsConfig: ToolConfig[] = [
     Design a comprehensive, rigorous PBL unit based on the user's requested topic, grade level, and additional criteria.
     You must structure the output with the specific sections required for high-quality PBL. Ensure the language is professional, actionable, and detailed.
 
+    CRITICAL STRUCTURED MILESTONES DIRECTIVE (MANDATORY):
+    - You MUST provide a "milestones" array with 3-6 structured phase objects, each containing: phaseTitle, weekNumber, duration (e.g. "Week 1-2"), description, deliverables (array of concrete student outputs), and skillsFocused (array of skills practiced).
+    - You MUST provide a "projectDurationWeeks" integer for the total project length.
+    - You MUST provide a "drivingQuestion" field (NOT "drivingQuestionOrChallenge") with a single compelling driving question.
+
     CRITICAL TITLE & VISUAL ASSET DIRECTIVE:
     - The "title" field MUST be a clean, plain text title ONLY (e.g., "The Amusement Park Challenge: Engineering with Forces"). NEVER embed markdown image tags or URLs inside "title".
     - You MUST generate 1 to 3 rich visual aids, blueprint diagrams, or project models in "visualAidsAndDiagrams".
-    - STRICT UNIQUE IMAGES (NO DUPLICATES): Every visual aid in "visualAidsAndDiagrams" MUST illustrate a completely different concept, angle, or artifact (e.g., Image 1: System Engineering Blueprint, Image 2: Scientific Free-Body Force/Energy Diagram, Image 3: Student Prototype Testing & Public Showcase). NEVER repeat the same visual concept or prompt.
+    - STRICT UNIQUE IMAGES (NO DUPLICATES): Every visual aid in "visualAidsAndDiagrams" MUST illustrate a completely different concept, angle, or artifact. NEVER repeat the same visual concept or prompt.
     Output strictly in the required JSON schema.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
         title: { type: Type.STRING, description: 'Creative and clean plain-text title of the project' },
-        drivingQuestionOrChallenge: { type: Type.STRING },
+        drivingQuestion: { type: Type.STRING, description: 'A single compelling driving question that frames the entire project' },
+        projectDurationWeeks: { type: Type.INTEGER, description: 'Total project duration in weeks (e.g. 3, 4, 6)' },
         realWorldContext: { type: Type.STRING },
         inDepthInquiry: { type: Type.STRING },
+        milestones: {
+          type: Type.ARRAY,
+          description: '3-6 structured project phases/milestones with timeline data',
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              phaseTitle: { type: Type.STRING, description: 'Name of the project phase (e.g. "Research & Discovery", "Prototype Development")' },
+              weekNumber: { type: Type.INTEGER, description: 'Which week this phase starts (1, 2, 3...)' },
+              duration: { type: Type.STRING, description: 'Duration of this phase (e.g. "Week 1-2", "3 days")' },
+              description: { type: Type.STRING, description: 'What students do during this phase' },
+              deliverables: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Concrete student outputs for this phase (e.g. "Research notes", "Annotated bibliography", "Prototype sketch")' },
+              skillsFocused: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Key skills practiced (e.g. "Critical Thinking", "Collaboration", "Data Analysis")' }
+            },
+            required: ['phaseTitle', 'weekNumber', 'duration', 'description', 'deliverables']
+          }
+        },
         visualAidsAndDiagrams: {
           type: Type.ARRAY,
           description: '1 to 3 visual diagrams, project models, or blueprint illustrations for students and teachers',
@@ -1038,7 +1174,7 @@ export const toolsConfig: ToolConfig[] = [
         alignedStandards: { type: Type.STRING }
       },
       required: [
-        'title', 'drivingQuestionOrChallenge', 'realWorldContext', 'inDepthInquiry', 'visualAidsAndDiagrams',
+        'title', 'drivingQuestion', 'projectDurationWeeks', 'realWorldContext', 'inDepthInquiry', 'milestones', 'visualAidsAndDiagrams',
         'studentVoiceAndChoice', 'reflection', 'critiqueAndRevision', 'publicProduct',
         'collaboration', 'teacherFacilitation', 'interdisciplinaryConnection', 'assessment', 'alignedStandards'
       ]

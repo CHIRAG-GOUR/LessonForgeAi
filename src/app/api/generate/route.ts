@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
 import { getToolConfig } from '@/config/tools';
+import { getToolGenerationConfig } from '@/config/toolGenerationConfig';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { encodeEvent } from '@/lib/streaming/protocol';
 
@@ -245,17 +246,42 @@ export async function POST(req: NextRequest) {
             }
           }
 
+          // ---- Per-tool generation config ----
+          const genConfig = getToolGenerationConfig(toolId);
+
+          // Build system instruction with optional image style directive
+          let fullSystemPrompt = globalPersona + tool.systemPrompt;
+          if (genConfig.imageStyleDirective) {
+            fullSystemPrompt += `\n\nIMAGE GENERATION STYLE DIRECTIVE (apply to ALL imagePrompt fields):\n${genConfig.imageStyleDirective}`;
+          }
+
+          // Build content turns — optionally inject few-shot exemplar
+          const contentTurns: { role: string; parts: { text?: string; inlineData?: { data: string; mimeType: string } }[] }[] = [];
+
+          // If we have a curated few-shot example, inject it as a user→model exchange before the real request
+          const exemplar = tool.exemplarOutput || tool.fewShotExample;
+          if (exemplar && !previousOutput) {
+            // Exemplar user turn (brief)
+            const exemplarInputSummary = tool.exemplarInputs
+              ? Object.entries(tool.exemplarInputs).map(([k, v]) => `- ${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join('\n')
+              : 'Generate a high-quality example.';
+            contentTurns.push({ role: 'user', parts: [{ text: `User Inputs:\n${exemplarInputSummary}` }] });
+            // Exemplar model turn
+            contentTurns.push({ role: 'model', parts: [{ text: JSON.stringify(exemplar) }] });
+          }
+
+          // Real user turn
+          contentTurns.push({ role: 'user', parts });
+
           const stream = await gemini.models.generateContentStream({
             model: modelName,
-            contents: [
-              { role: 'user', parts }
-            ],
+            contents: contentTurns,
             config: {
-              systemInstruction: globalPersona + tool.systemPrompt,
+              systemInstruction: fullSystemPrompt,
               responseMimeType: 'application/json',
               responseSchema: tool.outputSchema,
-              temperature: 0.6,
-              topP: 0.95,
+              temperature: genConfig.temperature,
+              topP: genConfig.topP,
               maxOutputTokens: 65536,
             }
           });

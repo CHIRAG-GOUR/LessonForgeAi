@@ -14,6 +14,8 @@ import { consumeImageStream, type StreamEvent } from '@/lib/streaming/protocol';
 import { findImageTargets } from '@/lib/images/document-targets';
 import FeedbackButtons from '@/components/engine/FeedbackButtons';
 import { updateGeneration } from '@/lib/firebase/firestore';
+import { getToolRenderer } from './renderers';
+import { getToolExportStyles, getWordCompatStyles } from './renderers/exportStyles';
 
 // Helper: convert camelCase key to Title Case
 const formatKey = (key: string): string => {
@@ -809,8 +811,22 @@ const SECTION_ORDER = [
 ];
 
 // ---- Build full document HTML from data with uniform section ordering ----
-const buildDocumentHTML = (docData: Record<string, unknown> | null | undefined): string => {
+const buildDocumentHTML = (docData: Record<string, unknown> | null | undefined, toolId?: string): string => {
   if (!docData) return "";
+
+  // ── Strategy pattern: try dedicated renderer first ──
+  if (toolId) {
+    const renderer = getToolRenderer(toolId);
+    if (renderer) {
+      try {
+        return renderer({ data: docData, toolId });
+      } catch (err) {
+        console.warn(`Dedicated renderer for ${toolId} failed, falling back to generic:`, err);
+      }
+    }
+  }
+
+  // ── Generic fallback: original buildValueHTML path ──
   let html = "";
   // Title
   if (docData.title) {
@@ -861,7 +877,7 @@ const buildDocumentHTML = (docData: Record<string, unknown> | null | undefined):
 };
 
 // ---- Shared clean stylesheet for Word/PDF exports (no Tailwind) ----
-const EXPORT_STYLES = `
+const BASE_EXPORT_STYLES = `
   @page { size: A4; margin: 20mm 18mm; }
   body {
     font-family: 'Segoe UI', Calibri, Arial, sans-serif;
@@ -915,13 +931,23 @@ const EXPORT_STYLES = `
   th, td { border: 1px solid #999; padding: 6px 10px; text-align: left; font-size: 10pt; }
   th { background: #f0f0f0; font-weight: 600; }
   img { max-width: 100%; display: block; margin: 10px auto; }
-  /* Unit plan flow chart: printed/exported output should show every day fully, regardless of
-     which cards were left expanded/collapsed on screen. */
   details > *:not(summary) { display: block !important; }
   details summary { list-style: none; }
   .img-insert-btn, .add-block-bar, [data-no-export] { display: none !important; }
   .proofread-correction { color: #1a1a1a !important; font-weight: inherit !important; }
 `;
+
+/** Build complete export stylesheet: base + per-tool overrides */
+const buildExportStyles = (currentToolId?: string, mode: 'print' | 'word' = 'print'): string => {
+  let css = BASE_EXPORT_STYLES;
+  // Add tool-specific print/export styles
+  css += getToolExportStyles(currentToolId);
+  // For Word export, add compatibility overrides
+  if (mode === 'word') {
+    css += getWordCompatStyles();
+  }
+  return css;
+};
 
 // ---- Toolbar button component (defined outside of render) ----
 const ToolbarBtn = ({ onClick, active, title, children }: {
@@ -1068,7 +1094,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
       );
     if (hasSlides) return;
 
-    const html = buildDocumentHTML(localData);
+    const html = buildDocumentHTML(localData, toolId);
     // Only inject if the data actually changed (prevents wiping user edits)
     if (html && html !== lastInjectedRef.current) {
       contentRef.current.innerHTML = html;
@@ -1191,7 +1217,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
       <html>
         <head>
           <title>${escapeHTML(cleanTitle)}</title>
-          <style>${EXPORT_STYLES}</style>
+          <style>${buildExportStyles(toolId, 'print')}</style>
         </head>
         <body>
           ${bodyHTML}
@@ -1232,7 +1258,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         <head>
           <meta charset="utf-8">
           <title>${escapeHTML(cleanTitle)}</title>
-          <style>${EXPORT_STYLES}</style>
+          <style>${buildExportStyles(toolId, 'word')}</style>
         </head>
         <body>
           ${bodyHTML}

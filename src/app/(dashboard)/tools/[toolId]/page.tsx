@@ -120,14 +120,45 @@ function ToolView({ toolId }: { toolId: string }) {
   useEffect(() => {
     const historyId = searchParams.get('historyId');
     if (historyId) {
-      getGeneration(historyId).then((doc) => {
-        if (doc) {
-          setOutput(doc.output as Record<string, unknown>);
-          setGenerationId(doc.id || historyId);
-        }
-      });
+      setIsLoading(true);
+      setShowPromptEditor(false);
+      
+      getGeneration(historyId)
+        .then((doc) => {
+          if (doc && doc.output) {
+            setOutput(doc.output as Record<string, unknown>);
+            if (doc.inputs) setLastInputs(doc.inputs as Record<string, unknown>);
+            setGenerationId(doc.id || historyId);
+            setIsLoading(false);
+            return;
+          }
+
+          // Fallback to local storage
+          try {
+            const localList = JSON.parse(localStorage.getItem('lessonforge_local_generations') || '[]');
+            const found = localList.find((item: any) => item.id === historyId || (item.toolId === toolId && item.output));
+            if (found && found.output) {
+              setOutput(found.output);
+              if (found.inputs) setLastInputs(found.inputs);
+              setGenerationId(found.id || historyId);
+            }
+          } catch {}
+          setIsLoading(false);
+        })
+        .catch(() => {
+          try {
+            const localList = JSON.parse(localStorage.getItem('lessonforge_local_generations') || '[]');
+            const found = localList.find((item: any) => item.id === historyId || (item.toolId === toolId && item.output));
+            if (found && found.output) {
+              setOutput(found.output);
+              if (found.inputs) setLastInputs(found.inputs);
+              setGenerationId(found.id || historyId);
+            }
+          } catch {}
+          setIsLoading(false);
+        });
     }
-  }, [searchParams]);
+  }, [searchParams, toolId]);
 
   if (!tool) {
     notFound();
