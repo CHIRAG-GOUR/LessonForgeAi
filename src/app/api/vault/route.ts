@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/firebase/admin';
+import { db, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { buildSearchTokens, type SharedAssetRecord } from '@/lib/firebase/image-vault';
 
@@ -18,6 +18,15 @@ const PAGE_SIZE = 48;
 export async function GET(req: NextRequest) {
   const authedUser = await getRequestUser(req);
   if (!authedUser) return unauthorized();
+
+  // Answer in JSON even when the Admin SDK is unavailable, so the page can say what is wrong
+  // instead of parsing an HTML error document.
+  if (!isFirebaseAdminConfigured()) {
+    return NextResponse.json(
+      { error: 'The shared vault is not configured in this environment.', assets: [] },
+      { status: 503 }
+    );
+  }
 
   const query = (req.nextUrl.searchParams.get('q') || '').trim();
 

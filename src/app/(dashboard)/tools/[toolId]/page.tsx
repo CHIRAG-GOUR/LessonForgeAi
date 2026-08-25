@@ -57,6 +57,12 @@ function sanitizeLoopingText(obj: unknown): unknown {
   if (typeof obj === 'string') {
     return obj.replace(/(.{15,})\1{3,}/g, '$1');
   }
+  // A number the model ran away with parses to `Infinity`, and every renderer that prints a
+  // count then puts "Infinity marks" — or a NaN SVG coordinate — on the page. Normalise it here,
+  // once, rather than defending against it in each of the eleven renderers.
+  if (typeof obj === 'number') {
+    return Number.isFinite(obj) ? obj : 0;
+  }
   if (Array.isArray(obj)) {
     return obj.map(sanitizeLoopingText);
   }

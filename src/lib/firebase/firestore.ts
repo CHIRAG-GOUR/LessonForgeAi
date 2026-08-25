@@ -1,6 +1,6 @@
 'use server';
 
-import { db as adminDb } from '@/lib/firebase/admin';
+import { db as adminDb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
 
 export interface GenerationDoc {
   id?: string;
@@ -18,8 +18,20 @@ export interface GenerationDoc {
 
 const COLLECTION = 'lessonforge_generations';
 
-/** Save a generation to Firestore */
+/**
+ * Save a generation to Firestore.
+ *
+ * Returns an empty id rather than throwing when Firebase is simply not configured for this
+ * environment. A Server Action that throws answers the browser with an HTTP 500, so an
+ * unconfigured deployment filled the console with failed POSTs to the tool page even though the
+ * caller already treats history as optional and the document itself was never at risk.
+ * A genuine write failure still throws, because that is worth surfacing.
+ */
 export async function saveGeneration(data: Omit<GenerationDoc, 'id' | 'createdAt'>): Promise<string> {
+  if (!isFirebaseAdminConfigured()) {
+    console.warn('saveGeneration skipped: Firebase Admin is not configured in this environment.');
+    return '';
+  }
   try {
     const docRef = await adminDb.collection(COLLECTION).add({
       ...data,

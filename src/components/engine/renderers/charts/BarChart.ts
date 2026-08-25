@@ -3,6 +3,8 @@
  * Zero dependencies, export-safe.
  */
 
+import { toFiniteNumber } from './numeric';
+
 interface BarItem {
   label: string;
   value: number;
@@ -11,11 +13,14 @@ interface BarItem {
 }
 
 export const buildBarChartHTML = (bars: BarItem[], title?: string, maxValue?: number): string => {
-  if (bars.length === 0) return '';
-  const max = maxValue ?? Math.max(...bars.map(b => b.value), 1);
+  if (!bars || bars.length === 0) return '';
+  // A non-numeric value produced `width:NaN%`, which collapses the bar to nothing with no
+  // indication that a number was ever missing.
+  bars = bars.map(bar => ({ ...bar, value: toFiniteNumber(bar?.value, 0) }));
+  const max = Math.max(toFiniteNumber(maxValue, 0), ...bars.map(b => b.value), 1);
 
   const barRows = bars.map(bar => {
-    const pct = Math.min(100, Math.round((bar.value / max) * 100));
+    const pct = Math.min(100, Math.max(0, Math.round((bar.value / max) * 100)));
     return `
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
         <div style="width:110px;flex-shrink:0;font-size:11px;font-weight:600;color:#334155;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${bar.label}">${bar.label}</div>

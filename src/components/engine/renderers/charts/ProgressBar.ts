@@ -3,6 +3,8 @@
  * Zero dependencies, export-safe.
  */
 
+import { toFiniteNumber } from './numeric';
+
 interface ProgressItem {
   label: string;
   current: number;
@@ -12,10 +14,17 @@ interface ProgressItem {
 }
 
 export const buildProgressBarsHTML = (items: ProgressItem[], title?: string): string => {
-  if (items.length === 0) return '';
+  if (!items || items.length === 0) return '';
+  // `width:NaN%` silently renders an empty track, so the coverage figure looked like zero rather
+  // than like missing data.
+  items = items.map(item => ({
+    ...item,
+    current: toFiniteNumber(item?.current, 0),
+    total: toFiniteNumber(item?.total, 0)
+  }));
 
   const bars = items.map(item => {
-    const pct = Math.min(100, Math.round((item.current / Math.max(1, item.total)) * 100));
+    const pct = Math.min(100, Math.max(0, Math.round((item.current / Math.max(1, item.total)) * 100)));
     const color = item.color || '#0d9488';
     return `
       <div style="margin-bottom:8px;">

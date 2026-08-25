@@ -1226,31 +1226,38 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   // diagram back, so prompt selection, deduplication and rate limiting all live in one place
   // instead of being driven from the browser. One pass runs per finished document.
   useEffect(() => {
-    if (!localData) return;
     // Nothing is illustrated until the model has finished writing. While the document streams
     // in, its object identity changes on every repaint — starting a pass per repaint fired
     // dozens of overlapping illustration streams for one generation and billed every one of
     // them, because the shared vault has not stored a result yet when the next pass starts.
     if (isStreaming) return;
 
-    const targets = findImageTargets(localData);
+    // Deliberately the incoming `data`, never `localData`. Every delivered diagram patches
+    // `localData`, so keying this effect on it made each arriving image tear down the very
+    // stream that was still delivering the rest of them. `data` is the freshly generated
+    // document, which is exactly what needs illustrating.
+    const document = data;
+    if (!document) return;
+
+    const targets = findImageTargets(document);
     if (targets.length === 0) return;
 
-    // Key the pass on the outstanding prompts, not on object identity: each finished image is a
-    // state update that produces a new object, and a refinement that adds a diagram must still
-    // trigger a pass. Once every prompt here has been requested, there is nothing left to do.
     const outstanding = targets
       .map(t => t.prompt)
       .filter(prompt => !requestedImagePromptsRef.current.has(prompt));
     if (outstanding.length === 0) return;
+    // Claimed up front so two passes can never request the same diagram concurrently — the
+    // vault cannot dedupe them, because neither has stored a result yet when the other starts.
     outstanding.forEach(prompt => requestedImagePromptsRef.current.add(prompt));
 
     const controller = new AbortController();
+    const delivered = new Set<string>();
     let cancelled = false;
 
     setImageProgress({ done: 0, total: targets.length });
 
     const applyPatch = (path: (string | number)[], url: string | null, prompt?: string) => {
+      if (prompt) delivered.add(prompt);
       setLocalData((prev) => {
         if (!prev) return prev;
         return patchImageAtPath(prev, path, url, prompt) as Record<string, unknown>;
@@ -1263,7 +1270,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         const response = await apiFetch('/api/generate-document-images', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ document: localData }),
+          body: JSON.stringify({ document }),
           signal: controller.signal
         });
         if (!response.ok || !response.body) return;
@@ -1286,8 +1293,15 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
     return () => {
       cancelled = true;
       controller.abort();
+      // Hand back anything this pass claimed but never delivered, so the next run can retry it.
+      // Without this, an aborted pass swallowed its diagrams permanently: React's development
+      // double-invoke runs the effect, aborts it, then runs it again — and the second run found
+      // every prompt already marked as requested and did nothing at all.
+      for (const prompt of outstanding) {
+        if (!delivered.has(prompt)) requestedImagePromptsRef.current.delete(prompt);
+      }
     };
-  }, [localData, isStreaming]);
+  }, [data, isStreaming]);
 
 
   // ---- Inject HTML into contentEditable div when data changes (non-slides only) ----

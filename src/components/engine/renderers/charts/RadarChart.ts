@@ -3,13 +3,18 @@
  * Zero dependencies, renders inline SVG for PDF/Word export compatibility.
  */
 
+import { toBoundedNumber } from './numeric';
+
 interface RadarAxis {
   label: string;
   value: number; // 0-100 normalized
 }
 
 export const buildRadarChartHTML = (axes: RadarAxis[], title?: string, size = 200, fillColor = 'rgba(13,148,136,0.25)', strokeColor = '#0d9488'): string => {
-  if (axes.length < 3) return '';
+  if (!axes || axes.length < 3) return '';
+  // The polygon points are computed straight from these values, so one non-numeric axis emitted
+  // `NaN,NaN` into the `points` attribute and the whole shape failed to render.
+  axes = axes.map(axis => ({ ...axis, value: toBoundedNumber(axis?.value, 0, 100, 0) }));
 
   const cx = size / 2;
   const cy = size / 2;

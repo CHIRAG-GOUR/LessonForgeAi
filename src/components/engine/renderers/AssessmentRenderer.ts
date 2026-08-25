@@ -16,6 +16,7 @@ import {
 } from './utils';
 import { buildPieChartHTML } from './charts/PieChart';
 import { buildBarChartHTML } from './charts/BarChart';
+import { toFiniteNumber } from './charts/numeric';
 import type { ToolRendererProps } from './types';
 
 // ── Exam paper header ──
@@ -51,6 +52,19 @@ const buildExamHeaderHTML = (data: Record<string, unknown>): string => {
       </div>
     </div>
   `;
+};
+
+/**
+ * Renders the marks pill, or nothing when there is no sensible number to show.
+ *
+ * The raw value used to be interpolated straight into the page, which printed "Infinity marks"
+ * on an exam paper when a partially-streamed number parsed to a non-finite value. A missing
+ * mark total is better left blank than shown as nonsense on something a class will sit.
+ */
+const formatMarks = (value: unknown): string => {
+  const marks = toFiniteNumber(value, 0);
+  if (marks <= 0) return '';
+  return `<span style="font-size:12px;font-weight:700;background:rgba(255,255,255,0.15);padding:3px 10px;border-radius:9999px;">${marks} marks</span>`;
 };
 
 // ── Exam sections with marks ──
@@ -102,7 +116,7 @@ const buildExamSectionsHTML = (sections: Record<string, unknown>[]): string => {
           <h5 style="margin:0;font-size:13px;font-weight:800;letter-spacing:0.03em;">
             Section ${sectionLetter} — ${escapeHTML(String(section.sectionTitle || ''))}
           </h5>
-          ${section.sectionTotalMarks ? `<span style="font-size:12px;font-weight:700;background:rgba(255,255,255,0.15);padding:3px 10px;border-radius:9999px;">${section.sectionTotalMarks} marks</span>` : ''}
+          ${formatMarks(section.sectionTotalMarks)}
         </div>
         <div style="border:1.5px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;padding:4px 16px;">${items}</div>
       </div>

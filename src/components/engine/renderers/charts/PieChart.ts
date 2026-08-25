@@ -3,6 +3,8 @@
  * Accepts data as {label, value, color}[] and renders an inline SVG.
  */
 
+import { toFiniteNumber } from './numeric';
+
 interface PieSlice {
   label: string;
   value: number;
@@ -10,8 +12,16 @@ interface PieSlice {
 }
 
 export const buildPieChartHTML = (slices: PieSlice[], title?: string, size = 180): string => {
-  const total = slices.reduce((s, d) => s + d.value, 0);
-  if (total === 0) return '';
+  // A single non-numeric value used to poison every angle in the chart: `total` became NaN, the
+  // `total === 0` guard did not catch it, and each slice emitted `A86,86 0 0,1 NaN,NaN` — which
+  // the browser rejects outright, so nothing rendered.
+  const clean = (slices || [])
+    .map(slice => ({ ...slice, value: toFiniteNumber(slice?.value, 0) }))
+    .filter(slice => slice.value > 0);
+
+  const total = clean.reduce((sum, slice) => sum + slice.value, 0);
+  if (!Number.isFinite(total) || total <= 0) return '';
+  slices = clean;
 
   const cx = size / 2;
   const cy = size / 2;

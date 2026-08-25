@@ -104,7 +104,24 @@ const LOOP_MIN_REPEATS = 4;
 /** Distinct characters a probe must contain before repetition counts as a loop. */
 const LOOP_MIN_DISTINCT_CHARS = 12;
 
+/**
+ * A run of one repeated character this long is degenerate whatever the character is.
+ *
+ * The variety check below deliberately ignores low-variety text so a worksheet's
+ * fill-in-the-blank rule does not trip the detector — but that also let a runaway run of one
+ * character through, which is how a section total arrived as a number long enough to parse as
+ * `Infinity` and print "Infinity marks" on an exam paper. No legitimate rule is this long.
+ */
+const LOOP_MAX_IDENTICAL_RUN = 400;
+
+function hasDegenerateRun(recent: string): boolean {
+  const tail = recent.slice(-LOOP_MAX_IDENTICAL_RUN);
+  if (tail.length < LOOP_MAX_IDENTICAL_RUN) return false;
+  return new Set(tail).size === 1;
+}
+
 function isLooping(recent: string): boolean {
+  if (hasDegenerateRun(recent)) return true;
   if (recent.length < LOOP_PROBE_CHARS * LOOP_MIN_REPEATS) return false;
   const probe = recent.slice(-LOOP_PROBE_CHARS);
 

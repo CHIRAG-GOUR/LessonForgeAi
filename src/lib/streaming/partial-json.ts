@@ -174,11 +174,23 @@ export function repairPartialJson(raw: string, attempt = 0): string | null {
  * Parses a possibly-incomplete JSON document.
  * Returns null when the prefix is too short to yield anything renderable.
  */
+/**
+ * Normalises numbers that `JSON.parse` turns into `Infinity`.
+ *
+ * A number the model ran away with — a digit run long enough that the literal exceeds the
+ * double range — parses to a non-finite value, and the renderers then print "Infinity marks" on
+ * an exam paper or feed `NaN` into an SVG coordinate. The parser boundary is the one place this
+ * can be caught for every consumer at once.
+ */
+function finiteNumbers(_key: string, value: unknown): unknown {
+  return typeof value === 'number' && !Number.isFinite(value) ? 0 : value;
+}
+
 export function parsePartialJson(raw: string): Record<string, unknown> | null {
   if (!raw || !raw.trim()) return null;
 
   try {
-    const direct = JSON.parse(raw);
+    const direct = JSON.parse(raw, finiteNumbers);
     return direct && typeof direct === 'object' ? (direct as Record<string, unknown>) : null;
   } catch {
     // Fall through to the repair path.
@@ -187,7 +199,7 @@ export function parsePartialJson(raw: string): Record<string, unknown> | null {
   const repaired = repairPartialJson(raw);
   if (!repaired) return null;
   try {
-    const parsed = JSON.parse(repaired);
+    const parsed = JSON.parse(repaired, finiteNumbers);
     return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
   } catch {
     return null;
