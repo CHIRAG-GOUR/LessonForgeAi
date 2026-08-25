@@ -354,7 +354,7 @@ export async function POST(req: NextRequest) {
               topP: genConfig.topP,
               maxOutputTokens: 65536,
               thinkingConfig: {
-                thinkingBudget: 0,
+                thinkingBudget: genConfig.thinkingBudget ?? 0,
               },
             }
           });

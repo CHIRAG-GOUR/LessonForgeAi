@@ -12,11 +12,21 @@ export interface ToolGenerationConfig {
   topP: number;
   /** Image style directive injected into system prompt when the tool may generate image prompts. */
   imageStyleDirective?: string;
+  /**
+   * Reasoning tokens the model may spend before it starts writing.
+   *
+   * 0 everywhere by default, because it puts the first token on screen fastest and that is what
+   * the build-out UI depends on. Tools whose output has to be internally consistent — an exam
+   * whose section marks must sum to the paper total — need a little room to plan, or the model
+   * can fall into emitting a single digit forever where a computed number belongs.
+   */
+  thinkingBudget?: number;
 }
 
 const DEFAULTS: ToolGenerationConfig = {
   temperature: 0.6,
   topP: 0.95,
+  thinkingBudget: 0,
 };
 
 /**
@@ -76,6 +86,10 @@ const TOOL_OVERRIDES: Record<string, Partial<ToolGenerationConfig>> = {
   'assessment-studio': {
     temperature: 0.35,
     topP: 0.85,
+    // Every question carries marks that must add up to the section total, and those to the paper
+    // total. With no room to plan, the model was observed writing "1" for a section total and
+    // then emitting zeros until the runaway guard cut the stream.
+    thinkingBudget: 512,
     imageStyleDirective:
       'Generate exam-appropriate diagrams: clearly labeled scientific diagrams, geometric figures ' +
       'with measurements, data tables and charts for interpretation, map excerpts, or historical ' +

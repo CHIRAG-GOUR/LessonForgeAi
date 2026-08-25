@@ -720,7 +720,7 @@ export const toolsConfig: ToolConfig[] = [
       properties: {
         title: { type: Type.STRING },
         instructions: { type: Type.STRING },
-        totalAssessmentMarks: { type: Type.INTEGER, description: 'The grand total marks for the entire assessment' },
+        totalAssessmentMarks: { type: Type.INTEGER, description: 'Grand total marks for the whole assessment. A realistic exam total between 10 and 200 — never a larger number.' },
         difficultyDistribution: {
           type: Type.OBJECT,
           description: 'Summary count of questions by difficulty level',
@@ -744,18 +744,19 @@ export const toolsConfig: ToolConfig[] = [
         },
         sections: {
           type: Type.ARRAY,
+          description: 'One entry per question type requested — never two entries for the same type. Lettered consecutively (Section A, Section B, Section C ...) with no letter repeated.',
           items: {
             type: Type.OBJECT,
             properties: {
-              sectionTitle: { type: Type.STRING, description: 'e.g. Section A: Multiple Choice Questions' },
-              sectionTotalMarks: { type: Type.INTEGER, description: 'Total marks for this specific section' },
+              sectionTitle: { type: Type.STRING, description: 'Unique within the paper, e.g. "Section A: Multiple Choice Questions". Never repeat a section letter or title.' },
+              sectionTotalMarks: { type: Type.INTEGER, description: 'Total marks for this section, equal to the sum of its question marks. A small whole number between 1 and 100 — never a larger number.' },
               questions: {
                 type: Type.ARRAY,
                 items: {
                   type: Type.OBJECT,
                   properties: {
                     number: { type: Type.INTEGER },
-                    marks: { type: Type.INTEGER, description: 'Marks allocated to this specific question' },
+                    marks: { type: Type.INTEGER, description: 'Marks for this one question. A small whole number between 1 and 20 — never a larger number.' },
                     bloomsLevel: { type: Type.STRING, description: 'Bloom\'s taxonomy level: Remembering, Understanding, Applying, Analyzing, Evaluating, or Creating' },
                     difficulty: { type: Type.STRING, description: 'Difficulty level: Easy, Medium, or Hard' },
                     questionText: { type: Type.STRING, description: 'The question text. MUST appear before options.' },
