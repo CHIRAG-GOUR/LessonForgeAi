@@ -67,6 +67,16 @@ const formatMarks = (value: unknown): string => {
   return `<span style="font-size:12px;font-weight:700;background:rgba(255,255,255,0.15);padding:3px 10px;border-radius:9999px;">${marks} marks</span>`;
 };
 
+/**
+ * Removes the section label the model puts at the front of its own title.
+ *
+ * The renderer numbers the sections itself, so a title of "Section A: Multiple Choice Questions"
+ * came out on the paper as "Section A — Section A: Multiple Choice Questions". Worse, the two
+ * labels disagreed whenever the model's lettering did not match the running order.
+ */
+const stripSectionPrefix = (title: string): string =>
+  title.replace(/^\s*(?:section|part)\s*[-–—]?\s*[A-Za-z0-9]{1,3}\s*[:.\-–—]\s*/i, '').trim();
+
 // ── Exam sections with marks ──
 const buildExamSectionsHTML = (sections: Record<string, unknown>[]): string => {
   let sectionLetterIdx = 0;
@@ -114,7 +124,7 @@ const buildExamSectionsHTML = (sections: Record<string, unknown>[]): string => {
       <div style="margin-bottom:22px;page-break-inside:avoid;">
         <div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px 8px 0 0;">
           <h5 style="margin:0;font-size:13px;font-weight:800;letter-spacing:0.03em;">
-            Section ${sectionLetter} — ${escapeHTML(String(section.sectionTitle || ''))}
+            Section ${sectionLetter} — ${escapeHTML(stripSectionPrefix(String(section.sectionTitle || '')))}
           </h5>
           ${formatMarks(section.sectionTotalMarks)}
         </div>

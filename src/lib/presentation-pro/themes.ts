@@ -37,6 +37,16 @@ export interface ThemeConfig {
     spacingScale: 'tight' | 'normal' | 'relaxed' | 'spacious';
     animationPreset: 'fade' | 'slide' | 'scale' | 'none';
     decorations?: 'none' | 'blobs' | 'grid' | 'dots' | 'notebook' | 'modern-shapes' | 'geometric-waves' | 'chrome-drift' | 'mesh-gradient';
+    /**
+     * Art direction for every image generated inside a deck on this theme.
+     *
+     * Each slide's picture used to be requested with the same hardcoded
+     * "modern professional presentation" style regardless of the theme, so a Notebook Doodle
+     * deck and a Luxury Premium deck came back with identical stock-looking art and the deck
+     * read as a pile of unrelated images. Decks that look designed share one art direction
+     * across every visual — that is most of what separates a generated deck from a made one.
+     */
+    imageArtDirection?: string;
     backgroundPattern?: string; // CSS inline style value for background
   };
 }
@@ -62,7 +72,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       borderRadius: '24px',
       cardStyle: 'flat',
       spacingScale: 'spacious',
-      animationPreset: 'fade'
+      animationPreset: 'fade',
+      imageArtDirection: 'ultra-minimal product photography on a seamless white sweep, one hero subject, soft top-left key light, long gentle shadow, generous negative space, muted neutral palette with a single cool blue accent, shallow depth of field'
     }
   },
   'google-material': {
@@ -85,7 +96,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       borderRadius: '16px',
       cardStyle: 'shadow',
       spacingScale: 'normal',
-      animationPreset: 'slide'
+      animationPreset: 'slide',
+      imageArtDirection: 'friendly flat vector illustration, bold geometric shapes with rounded corners, confident primary colour blocking in blue red yellow and green, thick uniform line weight, no gradients, cheerful and legible'
     }
   },
   'microsoft-office': {
@@ -108,7 +120,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       borderRadius: '2px',
       cardStyle: 'border',
       spacingScale: 'tight',
-      animationPreset: 'none'
+      animationPreset: 'none',
+      imageArtDirection: 'clean corporate stock photography, bright even lighting, real people in modern workplaces, cool blue and grey palette, uncluttered composition, professional and unfussy'
     }
   },
   'startup-pitch': {
@@ -131,7 +144,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       borderRadius: '12px',
       cardStyle: 'border',
       spacingScale: 'relaxed',
-      animationPreset: 'scale'
+      animationPreset: 'scale',
+      imageArtDirection: 'bold high-contrast tech illustration, dark background with vivid neon gradient accents, isometric or 3D rendered forms, glowing edges, energetic and forward-looking'
     }
   },
   'finance-investment': {
@@ -154,7 +168,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       borderRadius: '4px',
       cardStyle: 'shadow',
       spacingScale: 'normal',
-      animationPreset: 'fade'
+      animationPreset: 'fade',
+      imageArtDirection: 'restrained editorial photography and clean data-driven graphics, deep navy and gold palette, sharp focus, architectural lines, sober and authoritative, no whimsy'
     }
   },
   'education-modern': {
@@ -177,7 +192,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       borderRadius: '32px',
       cardStyle: 'flat',
       spacingScale: 'spacious',
-      animationPreset: 'slide'
+      animationPreset: 'slide',
+      imageArtDirection: 'warm friendly classroom illustration, soft rounded shapes, approachable hand-drawn quality with clean digital finish, bright teal and amber palette, diverse learners, optimistic'
     }
   },
   'medical-healthcare': {
@@ -200,7 +216,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       borderRadius: '12px',
       cardStyle: 'shadow',
       spacingScale: 'relaxed',
-      animationPreset: 'fade'
+      animationPreset: 'fade',
+      imageArtDirection: 'clinical clarity: precise anatomical or scientific illustration, calm blue and white palette, clean labelled forms, sterile and trustworthy, accurate proportions'
     }
   },
   'creative-agency': {
@@ -223,7 +240,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       borderRadius: '0px',
       cardStyle: 'border',
       spacingScale: 'relaxed',
-      animationPreset: 'slide'
+      animationPreset: 'slide',
+      imageArtDirection: 'expressive editorial collage, bold saturated colour, playful asymmetric composition, mixed texture and cut-out shapes, confident and unexpected'
     }
   },
   'glassmorphism': {
@@ -246,7 +264,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       borderRadius: '24px',
       cardStyle: 'glass',
       spacingScale: 'relaxed',
-      animationPreset: 'scale'
+      animationPreset: 'scale',
+      imageArtDirection: 'translucent frosted-glass forms floating over soft vivid gradients, subtle blur and light refraction, airy, modern, luminous'
     }
   },
   'luxury-premium': {
@@ -269,7 +288,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       borderRadius: '0px',
       cardStyle: 'flat',
       spacingScale: 'spacious',
-      animationPreset: 'fade'
+      animationPreset: 'fade',
+      imageArtDirection: 'refined still-life photography, deep charcoal and champagne gold palette, dramatic single-source lighting, rich material texture in marble leather and brushed metal, restrained and expensive'
     }
   },
   'notebook-doodle': {
@@ -294,7 +314,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       spacingScale: 'relaxed',
       animationPreset: 'fade',
       decorations: 'notebook',
-      backgroundPattern: 'repeating-linear-gradient(transparent, transparent 31px, #e5e5e5 31px, #e5e5e5 32px), repeating-linear-gradient(90deg, transparent, transparent 31px, #e5e5e5 31px, #e5e5e5 32px)'
+      backgroundPattern: 'repeating-linear-gradient(transparent, transparent 31px, #e5e5e5 31px, #e5e5e5 32px), repeating-linear-gradient(90deg, transparent, transparent 31px, #e5e5e5 31px, #e5e5e5 32px)',
+      imageArtDirection: 'hand-drawn ink doodle on lightly ruled paper, loose confident pen strokes, simple spot-colour highlighter accents, charming and informal, sketchbook feel'
     }
   },
   'abstract-mesh': {
@@ -319,7 +340,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       spacingScale: 'spacious',
       animationPreset: 'scale',
       decorations: 'mesh-gradient',
-      backgroundPattern: 'radial-gradient(at 40% 20%, hsla(28,100%,74%,1) 0px, transparent 50%), radial-gradient(at 80% 0%, hsla(189,100%,56%,1) 0px, transparent 50%), radial-gradient(at 0% 50%, hsla(355,100%,93%,1) 0px, transparent 50%), radial-gradient(at 80% 50%, hsla(340,100%,76%,1) 0px, transparent 50%), radial-gradient(at 0% 100%, hsla(22,100%,77%,1) 0px, transparent 50%), radial-gradient(at 80% 100%, hsla(242,100%,70%,1) 0px, transparent 50%), radial-gradient(at 0% 0%, hsla(343,100%,76%,1) 0px, transparent 50%)'
+      backgroundPattern: 'radial-gradient(at 40% 20%, hsla(28,100%,74%,1) 0px, transparent 50%), radial-gradient(at 80% 0%, hsla(189,100%,56%,1) 0px, transparent 50%), radial-gradient(at 0% 50%, hsla(355,100%,93%,1) 0px, transparent 50%), radial-gradient(at 80% 50%, hsla(340,100%,76%,1) 0px, transparent 50%), radial-gradient(at 0% 100%, hsla(22,100%,77%,1) 0px, transparent 50%), radial-gradient(at 80% 100%, hsla(242,100%,70%,1) 0px, transparent 50%), radial-gradient(at 0% 0%, hsla(343,100%,76%,1) 0px, transparent 50%)',
+      imageArtDirection: 'flowing abstract gradient mesh, organic liquid colour fields blending softly, no hard edges, dreamlike and atmospheric'
     }
   },
   'geometric-waves': {
@@ -344,7 +366,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       spacingScale: 'normal',
       animationPreset: 'fade',
       decorations: 'geometric-waves',
-      backgroundPattern: 'linear-gradient(to right, #203A43, #0F2027)'
+      backgroundPattern: 'linear-gradient(to right, #203A43, #0F2027)',
+      imageArtDirection: 'layered geometric wave forms, crisp vector bands in a graduated palette, rhythmic repetition, bold and architectural'
     }
   },
   'chrome-drift': {
@@ -369,7 +392,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       spacingScale: 'spacious',
       animationPreset: 'slide',
       decorations: 'chrome-drift',
-      backgroundPattern: 'linear-gradient(135deg, #e0e0e0 0%, #ffffff 50%, #e0e0e0 100%)'
+      backgroundPattern: 'linear-gradient(135deg, #e0e0e0 0%, #ffffff 50%, #e0e0e0 100%)',
+      imageArtDirection: 'liquid chrome and iridescent metal forms, mirror-polished reflective surfaces, holographic colour shift, futuristic and sleek'
     }
   },
   'modern-business': {
@@ -394,7 +418,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeConfig> = {
       spacingScale: 'relaxed',
       animationPreset: 'slide',
       decorations: 'modern-shapes',
-      backgroundPattern: '#F8F9FA'
+      backgroundPattern: '#F8F9FA',
+      imageArtDirection: 'contemporary business illustration with a clean flat-vector look, confident teal and slate palette, clear metaphors, uncluttered, credible'
     }
   }
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import { PresentationOutline, PresentationV2 } from '@/types/presentation-v2';
 import { THEME_REGISTRY, ThemeId } from '@/lib/presentation-pro/themes';
@@ -6,7 +6,7 @@ import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wan
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
-import { HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout } from './layouts';
+import { HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout, CardsLayout } from './layouts';
 import { ImageGenerationProgress } from '@/components/engine/ImageGenerationProgress';
 import { apiFetch } from '@/lib/api-client';
 import FeedbackButtons from '@/components/engine/FeedbackButtons';
@@ -22,6 +22,9 @@ interface Props {
 export default function PresentationProRenderer({ outline, selectedThemeId = 'apple-keynote', toolId, inputs, generationId }: Props) {
   const [localThemeId, setLocalThemeId] = useState<ThemeId>(selectedThemeId);
   const selectedTheme = THEME_REGISTRY[localThemeId];
+  // Read by the image generator, which is a stable callback and must not close over the theme.
+  const themeIdRef = useRef<ThemeId>(localThemeId);
+  useEffect(() => { themeIdRef.current = localThemeId; }, [localThemeId]);
   
   // Use a derived activeTheme directly from the prop instead of locking it in state
   const activeTheme = selectedTheme.styles;
@@ -75,10 +78,17 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
     }, 400);
 
     try {
+      // Art direction comes from the theme, so every visual in one deck shares a look. This was
+      // hardcoded to 'modern professional presentation' for all fifteen themes, which is why a
+      // Notebook Doodle deck and a Luxury Premium deck came back with the same stock imagery.
+      const artStyle =
+        THEME_REGISTRY[themeIdRef.current]?.styles.imageArtDirection
+        || 'modern professional presentation';
+
       const response = await apiFetch('/api/generate-slide-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, artStyle: 'modern professional presentation' })
+        body: JSON.stringify({ prompt, artStyle })
       });
 
       clearInterval(interval);
@@ -96,12 +106,15 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
         }));
 
         setPresentation(prev => {
-          const newSlides = [...prev.slides];
-          newSlides[index].content = {
-            ...newSlides[index].content,
-            mediaUrl: result.imageUrl,
-            isGeneratingImage: false
-          };
+          // `[...prev.slides]` copies the array but not the slides in it, so assigning to
+          // `newSlides[index].content` mutated the object React already holds. The slide's
+          // identity never changed, so the finished picture was stored and never rendered —
+          // which looked exactly like image generation failing.
+          const newSlides = prev.slides.map((slide, i) =>
+            i === index
+              ? { ...slide, content: { ...slide.content, mediaUrl: result.imageUrl, isGeneratingImage: false } }
+              : slide
+          );
           return { ...prev, slides: newSlides };
         });
       } else {
@@ -115,11 +128,9 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
         [index]: { progress: 0, stage: 'Image generation failed' }
       }));
       setPresentation(prev => {
-        const newSlides = [...prev.slides];
-        newSlides[index].content = {
-          ...newSlides[index].content,
-          isGeneratingImage: false
-        };
+        const newSlides = prev.slides.map((slide, i) =>
+          i === index ? { ...slide, content: { ...slide.content, isGeneratingImage: false } } : slide
+        );
         return { ...prev, slides: newSlides };
       });
     }
@@ -152,7 +163,13 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
               presentationContext: {
                 presentationTitle: outline.presentationTitle,
                 targetAudience: outline.targetAudience,
-                tone: outline.tone
+                tone: outline.tone,
+                // Each slide was written knowing only its own title, so consecutive slides
+                // restated the same points. Handing over the running order lets a slide build on
+                // what came before and leave alone what is covered later.
+                deckOutline: outline.slides.map(sl => `${sl.slideNumber}. ${sl.title}`),
+                slidePosition: i + 1,
+                slideCount: outline.slides.length
               }
             })
           });
@@ -500,10 +517,12 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                   textContent: (align: 'left' | 'center' | 'right' = 'left') => <TextContentNode align={align} />
                 };
 
+                // `Cards` and `Comparison` used to fall through to Hero, and Hero does not render
+                // `content.items` at all — so the three to five blocks that were the substance of
+                // those slides were generated, paid for, and then silently dropped from the deck.
+                const hasItems = (activeSlide.content.items?.length ?? 0) > 0;
+
                 switch (activeSlide.layoutComponent) {
-                  case 'Hero':
-                  case 'Section':
-                    return <HeroLayout {...layoutProps} />;
                   case 'Quote':
                     return <QuoteLayout {...layoutProps} />;
                   case 'Metrics':
@@ -512,10 +531,19 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                   case 'Timeline':
                   case 'Process':
                     return <TimelineLayout {...layoutProps} />;
-                  case 'Comparison':
                   case 'Cards':
+                  case 'Comparison':
+                    return <CardsLayout {...layoutProps} />;
+                  case 'Hero':
+                  case 'Section':
+                    // A title slide is a Hero; one carrying content blocks is not.
+                    return hasItems
+                      ? <CardsLayout {...layoutProps} />
+                      : <HeroLayout {...layoutProps} />;
                   default:
-                    return <HeroLayout {...layoutProps} />;
+                    return hasItems
+                      ? <CardsLayout {...layoutProps} />
+                      : <HeroLayout {...layoutProps} />;
                 }
               })()}
             </div>

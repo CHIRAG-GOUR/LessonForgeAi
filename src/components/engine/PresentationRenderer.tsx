@@ -801,7 +801,23 @@ export default function PresentationRenderer({ data, generationId, toolId, input
     }
   }, [data, generationId]);
 
-  if (!localData?.slides) return null;
+  // The deck can get shorter than the current selection: a document still streaming in has only
+  // the slides written so far, and a refinement can return fewer than the teacher was looking at.
+  const slideCount = Array.isArray(localData?.slides) ? localData.slides.length : 0;
+  useEffect(() => {
+    if (slideCount > 0 && selectedSlide > slideCount - 1) setSelectedSlide(slideCount - 1);
+  }, [slideCount, selectedSlide]);
+
+  // `slides` is an empty array until the model writes the first one, and an empty array is
+  // truthy — so the old `!localData?.slides` guard let it through and `slides[0]` was undefined.
+  if (!Array.isArray(localData?.slides) || localData.slides.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center text-slate-400">
+        <p className="text-sm font-bold text-slate-500 dark:text-slate-400">No slides yet</p>
+        <p className="mt-1 text-xs">Slides appear here as they are written.</p>
+      </div>
+    );
+  }
 
   const theme: PresentationTheme = localData.theme || {
     primaryColor: '#1A365D', secondaryColor: '#2D3748', accentColor: '#3182CE',
@@ -810,7 +826,10 @@ export default function PresentationRenderer({ data, generationId, toolId, input
   };
 
   const slides = localData.slides;
-  const currentSlide = slides[selectedSlide];
+  // The clamping effect above corrects the selection, but it only runs after this render — so
+  // the index is bounded here too, or the first render after a deck shrinks still crashes.
+  const slideIndex = Math.min(Math.max(0, selectedSlide), slides.length - 1);
+  const currentSlide = slides[slideIndex];
 
   const updateSlide = (idx: number, field: string, val: unknown) => {
     const newSlides = [...slides];
@@ -1243,7 +1262,7 @@ export default function PresentationRenderer({ data, generationId, toolId, input
               variant="outline"
               size="sm"
               className="text-xs h-7 px-2 border-purple-500 text-purple-600 hover:bg-purple-50 dark:border-purple-600 dark:text-purple-500"
-              onClick={() => { setFullscreenSlide(selectedSlide); setIsFullscreen(true); }}
+              onClick={() => { setFullscreenSlide(slideIndex); setIsFullscreen(true); }}
               title="Fullscreen"
             >
               <Maximize2 className="w-3.5 h-3.5" />
@@ -1324,7 +1343,7 @@ export default function PresentationRenderer({ data, generationId, toolId, input
         <div className="w-48 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 overflow-y-auto p-3 space-y-2 shrink-0">
           {slides.map((slide: SlideItem, idx: number) => (
             <button key={idx} onClick={() => setSelectedSlide(idx)}
-              className={`w-full aspect-video rounded-lg overflow-hidden border-2 transition-all relative group ${selectedSlide === idx ? 'border-blue-500 shadow-lg' : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'}`}>
+              className={`w-full aspect-video rounded-lg overflow-hidden border-2 transition-all relative group ${slideIndex === idx ? 'border-blue-500 shadow-lg' : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'}`}>
               <div className="absolute inset-0 flex items-center justify-center p-2" style={{ background: ['hero', 'section', 'closing'].includes(slide.layoutType) ? theme.primaryColor : theme.backgroundColor, fontSize: '6px' }}>
                 <span className="text-center font-bold truncate" style={{ color: ['hero', 'section', 'closing'].includes(slide.layoutType) ? '#fff' : theme.textColor, fontSize: '8px' }}>{slide.title}</span>
               </div>
@@ -1342,17 +1361,17 @@ export default function PresentationRenderer({ data, generationId, toolId, input
           {/* Slide Preview */}
           <div className="flex-1 flex items-center justify-center p-6 overflow-auto">
             <div className="w-full max-w-4xl aspect-video relative rounded-xl overflow-hidden shadow-2xl ring-1 ring-black/10">
-              <SlideContent slide={currentSlide} theme={theme} template={activeTemplate} onEdit={(field, val) => updateSlide(selectedSlide, field, val)} />
+              <SlideContent slide={currentSlide} theme={theme} template={activeTemplate} onEdit={(field, val) => updateSlide(slideIndex, field, val)} />
             </div>
           </div>
 
           {/* Editor Panel */}
           <div className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 shrink-0 max-h-75 overflow-y-auto flex flex-col">
             <div className="flex items-center gap-3 mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Slide {selectedSlide + 1}</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Slide {slideIndex + 1}</span>
               <select
                 value={currentSlide.layoutType || 'content-image'}
-                onChange={(e) => updateSlide(selectedSlide, 'layoutType', e.target.value)}
+                onChange={(e) => updateSlide(slideIndex, 'layoutType', e.target.value)}
                 className="text-xs px-2 py-0.5 rounded capitalize outline-none cursor-pointer border border-transparent hover:border-slate-300"
                 style={{ background: theme.accentColor + '15', color: theme.accentColor }}
               >
@@ -1403,13 +1422,13 @@ export default function PresentationRenderer({ data, generationId, toolId, input
                 <input
                   type="text"
                   value={currentSlide.imagePrompt || ''}
-                  onChange={e => updateSlide(selectedSlide, 'imagePrompt', e.target.value)}
+                  onChange={e => updateSlide(slideIndex, 'imagePrompt', e.target.value)}
                   placeholder="Image prompt..."
                   className="text-[10px] w-48 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500"
                 />
-                <button onClick={() => regenerateImage(selectedSlide)} className="text-xs flex items-center gap-1 text-blue-600 hover:text-blue-800"><RefreshCw className={`w-3 h-3 ${currentSlide.isGeneratingImage ? 'animate-spin' : ''}`} /> Regen Image</button>
-                <button onClick={() => regenerateSlideContent(selectedSlide)} className="text-xs flex items-center gap-1 text-green-600 hover:text-green-800"><RefreshCw className={`w-3 h-3 ${currentSlide.isGeneratingImage ? 'animate-spin' : ''}`} /> Regen Slide Content</button>
-                <button onClick={() => deleteSlide(selectedSlide)} className="text-xs flex items-center gap-1 text-red-500 hover:text-red-700"><Trash2 className="w-3 h-3" /> Delete</button>
+                <button onClick={() => regenerateImage(slideIndex)} className="text-xs flex items-center gap-1 text-blue-600 hover:text-blue-800"><RefreshCw className={`w-3 h-3 ${currentSlide.isGeneratingImage ? 'animate-spin' : ''}`} /> Regen Image</button>
+                <button onClick={() => regenerateSlideContent(slideIndex)} className="text-xs flex items-center gap-1 text-green-600 hover:text-green-800"><RefreshCw className={`w-3 h-3 ${currentSlide.isGeneratingImage ? 'animate-spin' : ''}`} /> Regen Slide Content</button>
+                <button onClick={() => deleteSlide(slideIndex)} className="text-xs flex items-center gap-1 text-red-500 hover:text-red-700"><Trash2 className="w-3 h-3" /> Delete</button>
               </div>
             </div>
 
@@ -1419,7 +1438,7 @@ export default function PresentationRenderer({ data, generationId, toolId, input
                 <div
                   contentEditable
                   suppressContentEditableWarning
-                  onBlur={e => updateSlide(selectedSlide, 'title', e.currentTarget.innerHTML)}
+                  onBlur={e => updateSlide(slideIndex, 'title', e.currentTarget.innerHTML)}
                   dangerouslySetInnerHTML={{ __html: currentSlide.title || '' }}
                   className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded px-2 py-1.5 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500 overflow-y-auto"
                   style={{ minHeight: '60px' }}
@@ -1430,7 +1449,7 @@ export default function PresentationRenderer({ data, generationId, toolId, input
                 <div
                   contentEditable
                   suppressContentEditableWarning
-                  onBlur={e => updateSlide(selectedSlide, 'subtitle', e.currentTarget.innerHTML)}
+                  onBlur={e => updateSlide(slideIndex, 'subtitle', e.currentTarget.innerHTML)}
                   dangerouslySetInnerHTML={{ __html: currentSlide.subtitle || currentSlide.body || '' }}
                   className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded px-2 py-1.5 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500 overflow-y-auto"
                   style={{ minHeight: '60px' }}
@@ -1441,7 +1460,7 @@ export default function PresentationRenderer({ data, generationId, toolId, input
                 <div
                   contentEditable
                   suppressContentEditableWarning
-                  onBlur={e => updateSlide(selectedSlide, 'speakerNotes', e.currentTarget.innerHTML)}
+                  onBlur={e => updateSlide(slideIndex, 'speakerNotes', e.currentTarget.innerHTML)}
                   dangerouslySetInnerHTML={{ __html: currentSlide.speakerNotes || '' }}
                   className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded px-2 py-1.5 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-1 ring-blue-500 overflow-y-auto"
                   style={{ minHeight: '60px' }}

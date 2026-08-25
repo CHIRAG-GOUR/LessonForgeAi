@@ -1,9 +1,26 @@
 import pptxgen from 'pptxgenjs';
 import { PresentationV2, SlideItem } from '@/types/presentation-v2';
 import { THEME_REGISTRY, ThemeId } from './themes';
+import { fetchInlineAssets } from '@/lib/export/document';
 
 export async function exportToPptx(presentation: PresentationV2, themeId: ThemeId = 'apple-keynote') {
   const pptx = new pptxgen();
+
+  // pptxgenjs does not fetch anything when `addImage` is called — it queues the URL and pulls it
+  // with XMLHttpRequest inside `writeFile()`, which is CORS-gated. Every slide picture therefore
+  // either vanished from the exported deck or failed the whole export late. Resolving the bytes
+  // up front through the server-side proxy takes the browser out of it.
+  const remoteMedia = presentation.slides
+    .map(slide => slide.content.mediaUrl || '')
+    .filter(url => /^https?:\/\//i.test(url));
+  const inlinedMedia = remoteMedia.length ? await fetchInlineAssets(remoteMedia) : {};
+
+  /** The embeddable form of a slide's picture, or null when it could not be inlined. */
+  const mediaData = (url?: string): string | null => {
+    if (!url) return null;
+    if (url.startsWith('data:')) return url;
+    return inlinedMedia[url] || null;
+  };
   const theme = THEME_REGISTRY[themeId];
   const themeStyles = theme.styles;
 
@@ -50,8 +67,9 @@ export async function exportToPptx(presentation: PresentationV2, themeId: ThemeI
 
     type Coord = number | `${number}%`;
     const addMedia = (x: Coord, y: Coord, w: Coord, h: Coord) => {
-      if (slide.content.mediaUrl) {
-        pptxSlide.addImage({ path: slide.content.mediaUrl, x, y, w, h, sizing: { type: 'cover', w, h } });
+      const data = mediaData(slide.content.mediaUrl);
+      if (data) {
+        pptxSlide.addImage({ data, x, y, w, h, sizing: { type: 'cover', w, h } });
       }
     };
 

@@ -644,11 +644,13 @@ export const toolsConfig: ToolConfig[] = [
     description: 'Rigorous tests, quizzes, exit tickets, and practice papers with auto-distributed marks and full answer keys.',
     iconName: 'file-text',
     exemplarInputs: {
+      type: 'Quiz',
       grade: '10th Grade',
       subject: 'History',
-      topic: 'The Causes and Effects of World War I',
-      questionTypes: '10 Multiple Choice, 5 Fill in the Blanks, 2 Short Answer, 1 Essay',
-      standards: 'NCERT / CBSE Board'
+      topic: 'The Causes and Effects of World War I (NCERT / CBSE Board)',
+      difficulty: 'medium',
+      numQuestions: '10',
+      questionTypes: ['Multiple Choice', 'Fill in the blanks', 'Short Answer', 'Long Answer']
     },
     inputs: [
       {
@@ -800,9 +802,11 @@ export const toolsConfig: ToolConfig[] = [
     iconName: 'table',
     exemplarInputs: {
       grade: '12th Grade',
-      assignment: 'Final Capstone Project: Creating a Sustainable Business Model Presentation',
-      criteria: 'Structure & Flow, Evidence & Research, Presentation Skills, Financial Viability, Q&A Handling',
-      scale: '4-Point Scale (Exceeds, Meets, Approaching, Below)'
+      pointScale: '4',
+      standardObjective: 'Students will design and pitch a sustainable business model, justifying their financial and environmental decisions with researched evidence.',
+      assignmentDescription: 'Final Capstone Project: a 10-minute presentation of an original sustainable business model, followed by a 5-minute question and answer session with a panel.',
+      additionalCustomization: 'Criteria: Structure & Flow, Evidence & Research, Presentation Skills, Financial Viability, Q&A Handling.',
+      standardsToAlign: 'CBSE Business Studies'
     },
     inputs: [
       {

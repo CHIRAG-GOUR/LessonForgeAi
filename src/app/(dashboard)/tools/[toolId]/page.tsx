@@ -25,6 +25,7 @@ import { getGeneration, saveGeneration } from '@/lib/firebase/firestore';
 import { apiFetch } from '@/lib/api-client';
 import { consumeEventStream } from '@/lib/streaming/protocol';
 import { parsePartialJson } from '@/lib/streaming/partial-json';
+import { normalizeOutput } from '@/lib/output/normalize';
 import GenerationProgress, { humanizeKey } from '@/components/engine/GenerationProgress';
 
 const TOOL_ICONS: Record<string, { icon: any; color: string; bg: string }> = {
@@ -242,7 +243,7 @@ function ToolView({ toolId }: { toolId: string }) {
       if (Date.now() - lastPaintedAt < MIN_REPAINT_GAP_MS) return;
       lastPreviewLength = accumulated.length;
 
-      const partial = parsePartialJson(accumulated);
+      const partial = normalizeOutput(tool.id, parsePartialJson(accumulated));
       if (!partial || Object.keys(partial).length === 0) return;
       paint(partial);
     });
@@ -333,7 +334,10 @@ function ToolView({ toolId }: { toolId: string }) {
       }
 
       if (parsedOutput) {
-        const sanitized = sanitizeLoopingText(parsedOutput) as Record<string, unknown>;
+        const sanitized = normalizeOutput(
+          tool.id,
+          sanitizeLoopingText(parsedOutput) as Record<string, unknown>
+        );
         if (isPresentationPro) {
           setOutline(sanitized as unknown as PresentationOutline);
         } else {
@@ -444,7 +448,10 @@ function ToolView({ toolId }: { toolId: string }) {
       }
       if (!refined) throw new Error('Refinement returned an unreadable document');
 
-      const sanitized = sanitizeLoopingText(refined) as Record<string, unknown>;
+      const sanitized = normalizeOutput(
+        tool.id,
+        sanitizeLoopingText(refined) as Record<string, unknown>
+      );
       if (isPresentationPro) {
         setOutline(sanitized as unknown as PresentationOutline);
       } else {
