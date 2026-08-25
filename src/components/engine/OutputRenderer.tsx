@@ -4,7 +4,7 @@ import {
   Copy, Download, Printer, FileText, ImagePlus, Plus, Trash2, Loader2,
   Bold, Italic, Underline, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
-  List, ListOrdered, Minus, Table, ChevronDown, ChevronUp, EyeOff, Wand2, PlusCircle, RefreshCw, Sparkles, X,
+  List, ListOrdered, Minus, Scissors, Table, ChevronDown, ChevronUp, EyeOff, Wand2, PlusCircle, RefreshCw, Sparkles, X,
   ShieldCheck, AlertTriangle, CheckCircle2, ExternalLink, Save, Check,
   BarChart, Palette, Type, Quote
 } from "lucide-react";
@@ -19,6 +19,9 @@ import { getToolRenderer } from './renderers';
 import { getToolExportStyles, getWordCompatStyles } from './renderers/exportStyles';
 import { exportToPdf, exportToWord } from '@/lib/export/writers';
 import { fetchInlineAssets } from '@/lib/export/document';
+import { readBranding } from '@/lib/export/branding';
+import DocumentOutline from './DocumentOutline';
+import SectionRefiner from './SectionRefiner';
 import { getToolConfig } from '@/config/tools';
 import { buildVisualAidHTML, isVisualAidItem } from './renderers/utils';
 
@@ -990,6 +993,18 @@ const BASE_EXPORT_STYLES = `
   .lf-stream-active::after { display: none !important; }
   .proofread-correction { color: #1a1a1a !important; font-weight: inherit !important; }
 
+  /* A manual page break: the on-screen label is editor chrome, the break is the payload.
+     The mso-special-character rule is what makes Word honour it rather than draw an empty box. */
+  .lf-page-break {
+    page-break-before: always;
+    break-before: page;
+    mso-special-character: line-break;
+    border: none !important;
+    height: 0;
+    margin: 0;
+  }
+  .lf-page-break > span { display: none !important; }
+
   /* ── Pagination ──
      A heading marooned at the foot of a page, a rubric row split down the middle, or a
      one-line orphan carried onto the next page are the three things that make an otherwise
@@ -1050,7 +1065,7 @@ interface SlideItem {
 }
 
 // ---- The OutputRenderer Component ----
-export default function OutputRenderer({ data, onRefineSection: _onRefineSection, autoFactCheck = false, toolId, inputs, generationId, isStreaming = false }: {
+export default function OutputRenderer({ data, onRefineSection: _onRefineSection, autoFactCheck = false, toolId, inputs, generationId, isStreaming = false, userProfile }: {
   data: Record<string, unknown> | null | undefined;
   onRefineSection?: (prompt: string) => void;
   autoFactCheck?: boolean;
@@ -1059,6 +1074,8 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   generationId?: string | null;
   /** True while the document is still arriving from the model. */
   isStreaming?: boolean;
+  /** The signed-in teacher's profile, read for the exported letterhead. */
+  userProfile?: Record<string, unknown> | null;
 }) {
   const [localData, setLocalData] = useState<Record<string, unknown> | null>(data || null);
   const [isStudentMode, setIsStudentMode] = useState(false);
@@ -1383,6 +1400,56 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   const exportSubtitle = (toolId && getToolConfig(toolId)?.name) || undefined;
   const studentHidden = (toolId && getToolConfig(toolId)?.studentHidden) || [];
 
+  // School name and crest for the exported letterhead. The page owns the profile, so it is
+  // passed in rather than fetched again here.
+  const branding = readBranding(userProfile);
+
+  // ---- Retry a single failed diagram ----
+  // A diagram that fails leaves a card with its prompt attached. The document body is injected
+  // as raw HTML, so there is no React tree to hang a handler on; the click is caught here on the
+  // container and matched by attribute.
+  const handleRetryImage = async (button: HTMLButtonElement) => {
+    const prompt = button.getAttribute('data-lf-retry-image');
+    if (!prompt || button.disabled) return;
+
+    const card = button.closest('[data-lf-pending]') as HTMLElement | null;
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Generating…';
+
+    try {
+      const res = await apiFetch('/api/generate-slide-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt,
+          artStyle: 'clear educational textbook illustration, labeled scientific infographic, clean white background',
+          // The first attempt failed, so the vault has nothing worth reusing for this prompt.
+          forceNew: true
+        })
+      });
+      const result = await res.json();
+      if (!res.ok || !result.imageUrl) throw new Error(result.error || 'Image generation failed');
+
+      if (card) {
+        card.removeAttribute('data-lf-pending');
+        card.outerHTML = buildVisualAidHTML({
+          diagramTitle: card.querySelector('h4')?.textContent?.trim() || '',
+          imagePrompt: prompt,
+          imageUrl: String(result.imageUrl)
+        });
+        // The document changed outside React; keep the injection cache in step so the next data
+        // update does not overwrite the recovered diagram.
+        lastInjectedRef.current = contentRef.current?.innerHTML || '';
+      }
+    } catch (err) {
+      console.error('Diagram retry failed:', err);
+      button.disabled = false;
+      button.textContent = originalLabel;
+      alert(err instanceof Error ? err.message : 'Could not generate that diagram.');
+    }
+  };
+
   // ---- Print / Export to PDF ----
   const handlePrint = async () => {
     if (!contentRef.current || isExportingPdf) return;
@@ -1394,7 +1461,8 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         subtitle: exportSubtitle,
         styles: buildExportStyles(toolId, 'print'),
         studentMode: isStudentMode,
-        studentHidden
+        studentHidden,
+        branding
       });
     } catch (err) {
       console.error('PDF export failed:', err);
@@ -1415,7 +1483,8 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         subtitle: exportSubtitle,
         styles: buildExportStyles(toolId, 'word'),
         studentMode: isStudentMode,
-        studentHidden
+        studentHidden,
+        branding
       });
       // Say so rather than letting the teacher discover empty boxes after emailing the file.
       if (total > 0 && inlined < total) {
@@ -1713,6 +1782,20 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
 
   const handleInsertDivider = () => {
     document.execCommand("insertHTML", false, '<hr style="border:none;border-top:1px solid #ccc;margin:16px 0;"/>');
+    contentRef.current?.focus();
+  };
+
+  // ---- Insert a manual page break ----
+  // Worksheets almost always want the answer key — or each new exercise — to start on a fresh
+  // sheet. On screen it renders as a labelled rule so the teacher can see where the page will
+  // end; in print and in Word the rule disappears and only the break survives.
+  const handleInsertPageBreak = () => {
+    document.execCommand(
+      "insertHTML",
+      false,
+      '<div class="lf-page-break" contenteditable="false" aria-label="Page break">' +
+      '<span>Page break</span></div><p><br/></p>'
+    );
     contentRef.current?.focus();
   };
 
@@ -2239,6 +2322,11 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
                 <Minus className="w-4 h-4 text-indigo-500" />
                 <div className="text-left"><div className="font-medium">Divider</div><div className="text-xs text-slate-400">Horizontal separator line</div></div>
               </button>
+              <button type="button" onClick={() => { handleInsertPageBreak(); setShowAddBlockMenu(null); }}
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+                <Scissors className="w-4 h-4 text-indigo-500" />
+                <div className="text-left"><div className="font-medium">Page Break</div><div className="text-xs text-slate-400">Start the next part on a new page</div></div>
+              </button>
             </div>
           )}
         </div>
@@ -2251,25 +2339,48 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
            black-on-black. A white sheet fixes that and makes the editor a true preview of the
            PDF, which is what this document eventually becomes. */}
       <div
-        className={`flex-1 overflow-y-auto ${
+        className={`relative flex-1 overflow-y-auto ${
           slidesArray
             ? 'bg-slate-50 dark:bg-slate-900 px-12 py-10'
             : 'bg-slate-100 dark:bg-slate-950 px-4 py-6 md:px-8 md:py-8'
         }`}
       >
+      {!slidesArray && <DocumentOutline documentRef={contentRef} revision={localData} />}
+      {!slidesArray && (
+        <SectionRefiner
+          documentRef={contentRef}
+          toolId={toolId}
+          documentTitle={cleanHeaderTitle}
+          data={localData}
+          disabled={isStreaming}
+          onSectionUpdated={(sectionKey, value) => {
+            setLocalData(prev => (prev ? { ...prev, [sectionKey]: value } : prev));
+          }}
+        />
+      )}
       <div
         id="document-content"
         ref={contentRef}
         className={`outline-none relative ${
           slidesArray
             ? ''
-            : 'lf-paper mx-auto w-full max-w-[210mm] bg-white text-slate-800 rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08),0_12px_32px_-8px_rgba(0,0,0,0.18)] ring-1 ring-slate-900/5 px-8 py-10 md:px-14 md:py-14'
+            : 'lf-paper relative mx-auto w-full max-w-[210mm] bg-white text-slate-800 rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08),0_12px_32px_-8px_rgba(0,0,0,0.18)] ring-1 ring-slate-900/5 px-8 py-10 md:px-14 md:py-14'
         }`}
         contentEditable={!slidesArray}
         suppressContentEditableWarning={true}
+        role={slidesArray ? undefined : 'article'}
+        aria-label={slidesArray ? undefined : `${cleanHeaderTitle} — editable document`}
         onKeyUp={updateActiveFormats}
         onMouseUp={updateActiveFormats}
-        onClick={() => setShowAddBlockMenu(null)}
+        onClick={(e) => {
+          const retry = (e.target as HTMLElement).closest?.('[data-lf-retry-image]');
+          if (retry) {
+            e.preventDefault();
+            void handleRetryImage(retry as HTMLButtonElement);
+            return;
+          }
+          setShowAddBlockMenu(null);
+        }}
         style={{ fontFamily: "'Segoe UI', Calibri, Arial, sans-serif", fontSize: "11pt", lineHeight: "1.7" }}
       >
         {slidesArray ? (

@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Check, Loader2, Sparkles, ImageIcon } from 'lucide-react';
+import { Check, Loader2, Sparkles, ImageIcon, Square } from 'lucide-react';
 
 export interface GenerationProgressProps {
   /** Every section this tool will produce, in schema order. */
@@ -15,6 +15,8 @@ export interface GenerationProgressProps {
   imagesDone?: number;
   imagesTotal?: number;
   label?: string;
+  /** Abandons the run. Whatever has streamed in so far stays on screen and stays editable. */
+  onCancel?: () => void;
 }
 
 /** `lessonPhases` → `Lesson Phases`, `analyticRubric` → `Analytic Rubric`. */
@@ -42,7 +44,8 @@ export default function GenerationProgress({
   illustrating = false,
   imagesDone = 0,
   imagesTotal = 0,
-  label = 'Forging your document'
+  label = 'Forging your document',
+  onCancel
 }: GenerationProgressProps) {
   const completedSet = new Set(completed);
   // The active section is the first one still outstanding — the model writes them in order.
@@ -85,6 +88,17 @@ export default function GenerationProgress({
         <span className="text-xs font-mono font-extrabold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 rounded-full border border-teal-200/70 dark:border-teal-800/70 tabular-nums shrink-0">
           {percent}%
         </span>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            title="Stop generating and keep what has been written so far"
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition-colors hover:border-rose-300 hover:text-rose-600 dark:hover:border-rose-800 dark:hover:text-rose-400"
+          >
+            <Square className="h-3 w-3 fill-current" />
+            Stop
+          </button>
+        )}
       </div>
 
       {/* Overall bar */}

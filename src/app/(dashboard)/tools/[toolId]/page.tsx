@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, use } from 'react';
+import { useEffect, useRef, useState, use } from 'react';
 import { useSearchParams, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { 
@@ -25,7 +25,7 @@ import { getGeneration, saveGeneration } from '@/lib/firebase/firestore';
 import { apiFetch } from '@/lib/api-client';
 import { consumeEventStream } from '@/lib/streaming/protocol';
 import { parsePartialJson } from '@/lib/streaming/partial-json';
-import GenerationProgress from '@/components/engine/GenerationProgress';
+import GenerationProgress, { humanizeKey } from '@/components/engine/GenerationProgress';
 
 const TOOL_ICONS: Record<string, { icon: any; color: string; bg: string }> = {
   'lesson-forge': { icon: BookOpen, color: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-50 dark:bg-teal-950/40' },
@@ -90,6 +90,14 @@ function ToolView({ toolId }: { toolId: string }) {
   // Live build-out state: which sections have landed and how much text has arrived.
   const [streamedSections, setStreamedSections] = useState<string[]>([]);
   const [streamedChars, setStreamedChars] = useState(0);
+  const [showVariantMenu, setShowVariantMenu] = useState(false);
+  // Lets the teacher abandon a generation that is going nowhere instead of navigating away.
+  const generationAbortRef = useRef<AbortController | null>(null);
+
+  const cancelGeneration = () => {
+    generationAbortRef.current?.abort();
+    generationAbortRef.current = null;
+  };
 
   // Load user profile for default values
   useEffect(() => {
@@ -185,6 +193,7 @@ function ToolView({ toolId }: { toolId: string }) {
   }
 
   const sectionOrder = schemaSectionOrder(tool.outputSchema);
+  const missingSections = output ? sectionOrder.filter(key => !(key in output)) : [];
   const isPresentationTool = tool.id === 'presentation-generator';
   const isPresentationPro = tool.id === 'presentation-pro';
   const meta = TOOL_ICONS[tool.id] || { icon: BookOpen, color: 'text-teal-600', bg: 'bg-teal-50' };
@@ -273,10 +282,14 @@ function ToolView({ toolId }: { toolId: string }) {
         ? { topic: data.topic, gradeLevel: data.gradeLevel, numberOfSlides: data.numberOfSlides, presentationStyle: data.presentationStyle, designMood: data.designMood, presentationDepth: data.presentationDepth, additionalCriteria: data.additionalCriteria }
         : { toolId: tool.id, inputs: data, preContext, teacherName, classesTaught };
 
+      const controller = new AbortController();
+      generationAbortRef.current = controller;
+
       const response = await apiFetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(apiBody)
+        body: JSON.stringify(apiBody),
+        signal: controller.signal
       });
 
       if (!response.ok) {
@@ -360,10 +373,17 @@ function ToolView({ toolId }: { toolId: string }) {
         } catch {}
       }
     } catch (err: unknown) {
-      const anyErr = err as { message?: string };
-      console.error(err);
-      alert(anyErr.message || 'Generation failed. Please try again.');
+      // Cancelling is a deliberate act, not a failure — whatever streamed in so far stays on
+      // screen and stays editable.
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setWasTruncated(true);
+      } else {
+        const anyErr = err as { message?: string };
+        console.error(err);
+        alert(anyErr.message || 'Generation failed. Please try again.');
+      }
     } finally {
+      generationAbortRef.current = null;
       setIsLoading(false);
     }
   };
@@ -376,6 +396,9 @@ function ToolView({ toolId }: { toolId: string }) {
     setStreamedSections([]);
     setStreamedChars(0);
     try {
+      const controller = new AbortController();
+      generationAbortRef.current = controller;
+
       const response = await apiFetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -384,7 +407,8 @@ function ToolView({ toolId }: { toolId: string }) {
           inputs: lastInputs,
           previousOutput: output,
           refinementPrompt: promptToSend
-        })
+        }),
+        signal: controller.signal
       });
 
       if (!response.ok) throw new Error('Refinement failed');
@@ -422,12 +446,94 @@ function ToolView({ toolId }: { toolId: string }) {
       }
       if (!customPrompt) setRefinementPrompt("");
     } catch (err) {
-      console.error(err);
-      const message = err instanceof Error ? err.message : 'Refinement failed. Please try again.';
-      alert(message);
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        console.error(err);
+        const message = err instanceof Error ? err.message : 'Refinement failed. Please try again.';
+        alert(message);
+      }
     } finally {
+      generationAbortRef.current = null;
       setIsRefining(false);
     }
+  };
+
+  /**
+   * Finishes a document that was cut short — by the token ceiling, by the loop guard, or by the
+   * teacher pressing Stop.
+   *
+   * The truncation banner used to just tell the teacher to write their own refinement prompt,
+   * which meant knowing which sections the schema expected and which never arrived. The gap is
+   * computable: compare the schema's field list against what actually came back.
+   */
+  const handleContinue = async () => {
+    if (!output) return;
+    const present = new Set(Object.keys(output));
+    const missing = sectionOrder.filter(key => !present.has(key));
+
+    const instruction = missing.length
+      ? `The document is incomplete. Complete it by writing these missing sections in full: ` +
+        `${missing.join(', ')}. Keep every existing section exactly as it is, word for word.`
+      : `The document was cut off mid-way. Finish any section that ends abruptly or is thinner ` +
+        `than it should be, and keep every complete section exactly as it is, word for word.`;
+
+    await handleRefine(instruction);
+  };
+
+  /**
+   * Derivative versions of a finished document.
+   *
+   * These are the two things teachers rebuild by hand today: a parallel paper so two sections of
+   * the same class cannot copy from each other, and the same material pitched up or down for the
+   * range of readers in one room. Both are the existing document plus a constraint, so they run
+   * through the same refinement path — the original stays in History, and the variant takes over
+   * the editor.
+   */
+  const VARIANTS: { id: string; label: string; hint: string; instruction: string }[] = [
+    {
+      id: 'parallel',
+      label: 'Parallel version (Set B)',
+      hint: 'Same skills, different questions',
+      instruction:
+        'Produce a PARALLEL VERSION of this document for a second group of students. Assess exactly ' +
+        'the same objectives, skills and difficulty, but change every specific: use different numbers, ' +
+        'names, contexts, examples and scenarios, and reorder the questions. A student who has seen ' +
+        'the original must not be able to reuse any answer. Keep the structure, section headings, ' +
+        'question count and mark allocation identical. Retitle the document as "Set B".'
+    },
+    {
+      id: 'support',
+      label: 'Support tier',
+      hint: 'Lower reading level, more scaffolding',
+      instruction:
+        'Rewrite this document as a SUPPORT TIER version for students working below grade level. ' +
+        'Lower the reading level by roughly two years: shorter sentences, everyday vocabulary, and a ' +
+        'glossed term the first time any technical word appears. Break multi-step tasks into numbered ' +
+        'steps, add a worked example before each new task type, and add sentence starters where ' +
+        'students must write. Assess the same objectives — do not remove content or lower the ' +
+        'expectations, only the barriers to reaching them. Retitle the document as "Support Tier".'
+    },
+    {
+      id: 'extension',
+      label: 'Extension tier',
+      hint: 'Greater challenge for advanced students',
+      instruction:
+        'Rewrite this document as an EXTENSION TIER version for students working above grade level. ' +
+        'Keep the same objectives but raise the cognitive demand: prefer analysis, evaluation and ' +
+        'creation over recall, remove scaffolds that give the method away, add at least one open-ended ' +
+        'task with more than one defensible answer, and add a question that connects this topic to ' +
+        'another discipline. Retitle the document as "Extension Tier".'
+    }
+  ];
+
+  const [variantNotice, setVariantNotice] = useState<string | null>(null);
+
+  const handleMakeVariant = async (variantId: string) => {
+    const variant = VARIANTS.find(item => item.id === variantId);
+    if (!variant || !output) return;
+    const originalTitle = typeof output.title === 'string' ? output.title : 'the original';
+    setShowVariantMenu(false);
+    await handleRefine(variant.instruction);
+    setVariantNotice(`${variant.label} created. "${originalTitle}" is saved in your History.`);
   };
 
   const videoSrc = (tool as any).videoSrc || (tool as any).explainerVideo;
@@ -511,6 +617,7 @@ function ToolView({ toolId }: { toolId: string }) {
               sections={sectionOrder}
               completed={streamedSections}
               charCount={streamedChars}
+              onCancel={cancelGeneration}
               label={
                 isRefining
                   ? 'Refining your document'
@@ -630,6 +737,7 @@ function ToolView({ toolId }: { toolId: string }) {
                   sections={sectionOrder}
                   completed={streamedSections}
                   charCount={streamedChars}
+                  onCancel={cancelGeneration}
                   label={isRefining ? 'Refining your document' : 'Forging your document'}
                 />
               </div>
@@ -650,26 +758,77 @@ function ToolView({ toolId }: { toolId: string }) {
               ) : isPresentationTool && output ? (
                 <PresentationRenderer data={output} generationId={generationId} toolId={tool.id} inputs={lastInputs} />
               ) : (
-                <OutputRenderer data={output} onRefineSection={(prompt) => handleRefine(prompt)} autoFactCheck={!!tool.autoFactCheck} toolId={tool.id} inputs={lastInputs} generationId={generationId} isStreaming={isLoading || isRefining} />
+                <OutputRenderer data={output} onRefineSection={(prompt) => handleRefine(prompt)} autoFactCheck={!!tool.autoFactCheck} toolId={tool.id} inputs={lastInputs} generationId={generationId} isStreaming={isLoading || isRefining} userProfile={userProfile} />
               )}
 
               {wasTruncated && !isLoading && !isRefining && (
-                <div className="no-print mt-6 flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40 px-4 py-3 text-xs">
+                <div className="no-print mt-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40 px-4 py-3 text-xs">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold text-amber-900 dark:text-amber-200">
-                      Document completed up to section limit.
+                      This document stopped early.
                     </p>
                     <p className="mt-0.5 text-amber-800 dark:text-amber-300">
-                      You can ask the AI to expand any section using the refinement prompt box below.
+                      {missingSections.length > 0
+                        ? `Still missing: ${missingSections.map(humanizeKey).join(', ')}.`
+                        : 'One or more sections may be cut off mid-sentence.'}
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleContinue}
+                    className="shrink-0 self-center inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-2 font-bold text-white shadow-2xs transition-colors hover:bg-amber-700"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Finish it
+                  </button>
                 </div>
               )}
             </div>
 
+            {/* Variant notice */}
+            {variantNotice && (
+              <div className="no-print flex items-start gap-2 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-xs dark:border-teal-800 dark:bg-teal-950/40">
+                <Layers className="mt-0.5 h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
+                <p className="flex-1 text-teal-900 dark:text-teal-200">{variantNotice}</p>
+                <button type="button" onClick={() => setVariantNotice(null)} aria-label="Dismiss">
+                  <X className="h-3.5 w-3.5 text-teal-500" />
+                </button>
+              </div>
+            )}
+
             {/* Bottom Floating Refinement Bar */}
             <div className="sticky bottom-4 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 shadow-xl flex items-center gap-3">
+              {/* Derivative versions of this document */}
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowVariantMenu(!showVariantMenu)}
+                  disabled={isRefining}
+                  title="Create a parallel paper or a tiered version of this document"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 transition-colors hover:border-teal-400 hover:text-teal-700 disabled:opacity-50"
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Variants</span>
+                </button>
+
+                {showVariantMenu && (
+                  <div className="absolute bottom-full left-0 mb-2 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                    {VARIANTS.map(variant => (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        onClick={() => handleMakeVariant(variant.id)}
+                        className="block w-full px-4 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800"
+                      >
+                        <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{variant.label}</span>
+                        <span className="block text-[10px] text-slate-400">{variant.hint}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <input
                 type="text"
                 value={refinementPrompt}

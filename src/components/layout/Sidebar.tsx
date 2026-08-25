@@ -11,7 +11,7 @@ import {
   FileText,
   LayoutDashboard,
   Settings,
-  History,
+  History, Images,
   Menu,
   X,
   LogOut,
@@ -361,6 +361,18 @@ export default function Sidebar() {
       {/* Bottom Section */}
       <div className="flex flex-col items-center space-y-2 w-full pt-3 border-t border-slate-200 dark:border-slate-800">
         <Link
+          href="/vault"
+          className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+            isActive('/vault')
+              ? 'bg-teal-500/15 text-[var(--lf-primary)]'
+              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+          }`}
+          title="Shared Diagram Vault"
+        >
+          <Images className="w-4 h-4" />
+        </Link>
+
+        <Link
           href="/history"
           className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
             isActive('/history')
@@ -534,6 +546,19 @@ export default function Sidebar() {
           <div className="pt-3 pb-1 px-3">
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Account & System</p>
           </div>
+
+          <Link
+            href="/vault"
+            onClick={() => setMobileOpen(false)}
+            className={`flex items-center px-3 py-2 text-xs font-medium rounded-xl transition-all ${
+              isActive('/vault')
+                ? 'bg-teal-50 dark:bg-teal-950/40 text-[var(--lf-primary)] font-bold'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Images className="w-4 h-4 mr-2.5 text-slate-400 shrink-0" />
+            <span>Diagram Vault</span>
+          </Link>
 
           <Link
             href="/history"

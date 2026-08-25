@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { MAX_LOGO_BYTES } from '@/lib/export/branding';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { Button } from '@/components/ui/button';
 import { 
@@ -15,6 +16,11 @@ export default function SettingsPage() {
   const [preContext, setPreContext] = useState('');
   const [teacherName, setTeacherName] = useState('');
   const [classesTaught, setClassesTaught] = useState('');
+  // Printed on every exported document. The crest is kept as a data URI so an export needs no
+  // network fetch — the same reason diagrams are inlined.
+  const [schoolName, setSchoolName] = useState('');
+  const [schoolLogo, setSchoolLogo] = useState('');
+  const [logoError, setLogoError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -26,6 +32,8 @@ export default function SettingsPage() {
           setPreContext(data.preContext || '');
           setTeacherName(data.teacherName || '');
           setClassesTaught(data.classesTaught || '');
+          setSchoolName(data.schoolName || '');
+          setSchoolLogo(data.schoolLogo || '');
           return;
         }
         try {
@@ -34,6 +42,8 @@ export default function SettingsPage() {
             setPreContext(data.preContext || '');
             setTeacherName(data.teacherName || data.name || '');
             setClassesTaught(data.classesTaught || '');
+            setSchoolName((data.schoolName as string) || '');
+            setSchoolLogo((data.schoolLogo as string) || '');
           }
         } catch (e) {
           console.error("Failed to load context", e);
@@ -48,7 +58,7 @@ export default function SettingsPage() {
     setIsSaving(true);
     
     if (user.uid === 'hardcoded-admin') {
-      localStorage.setItem('mock_admin_settings', JSON.stringify({ preContext, teacherName, classesTaught }));
+      localStorage.setItem('mock_admin_settings', JSON.stringify({ preContext, teacherName, classesTaught, schoolName, schoolLogo }));
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
       setIsSaving(false);
@@ -60,7 +70,9 @@ export default function SettingsPage() {
         preContext,
         teacherName,
         name: teacherName,
-        classesTaught 
+        classesTaught,
+        schoolName,
+        schoolLogo
       });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -156,6 +168,69 @@ export default function SettingsPage() {
                   placeholder="e.g. 8th Grade Science, 9th Grade Physics"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
                 />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
+                  School Name
+                </label>
+                <input
+                  type="text"
+                  value={schoolName}
+                  onChange={(e) => setSchoolName(e.target.value)}
+                  placeholder="e.g. Cambridge Court High School"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
+                />
+                <p className="mt-1 text-[10px] text-slate-400">Printed on every PDF and Word export.</p>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
+                  School Crest / Logo
+                </label>
+                <div className="flex items-center gap-3">
+                  {schoolLogo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={schoolLogo} alt="School crest preview" className="h-11 w-11 rounded-lg object-contain border border-slate-200 dark:border-slate-700 bg-white p-1" />
+                  )}
+                  <label className="flex-1 cursor-pointer rounded-xl border border-dashed border-slate-300 dark:border-slate-700 px-3 py-2.5 text-center text-[11px] font-bold text-slate-500 hover:border-teal-400 hover:text-teal-700 transition-colors">
+                    {schoolLogo ? 'Replace image' : 'Upload an image'}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setLogoError('');
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          const result = String(reader.result || '');
+                          // Every export embeds this, so an oversized crest would bloat every
+                          // file a teacher sends out.
+                          if (result.length > MAX_LOGO_BYTES) {
+                            setLogoError('That image is too large — please use one under 300 KB.');
+                            return;
+                          }
+                          setSchoolLogo(result);
+                        };
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                  </label>
+                  {schoolLogo && (
+                    <button
+                      type="button"
+                      onClick={() => setSchoolLogo('')}
+                      className="text-[11px] font-bold text-slate-400 hover:text-rose-500 transition-colors"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                {logoError && <p className="mt-1 text-[10px] font-bold text-rose-500">{logoError}</p>}
               </div>
             </div>
 

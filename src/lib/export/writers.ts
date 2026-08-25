@@ -11,6 +11,7 @@
  */
 
 import { prepareExportBody, waitForImages, toFileName, downloadBlob } from './document';
+import { buildLetterheadHTML, type Branding } from './branding';
 
 export interface ExportContext {
   /** The live, edited document node. */
@@ -23,6 +24,8 @@ export interface ExportContext {
   studentMode?: boolean;
   /** Top-level fields this tool declares as teacher-only. */
   studentHidden?: string[];
+  /** School name and crest, printed above the title. */
+  branding?: Branding;
 }
 
 /** Byte-order mark. Spelled by code point so no editor or shell can eat it. */
@@ -35,15 +38,17 @@ const escapeHTML = (value: string): string =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-/** The title block both formats open with. */
-function buildDocumentHead(title: string, subtitle?: string): string {
+/** The letterhead and title block both formats open with. */
+function buildDocumentHead(title: string, subtitle?: string, branding?: Branding): string {
   const printed = new Date().toLocaleDateString(undefined, {
     year: 'numeric', month: 'long', day: 'numeric'
   });
+  const byline = [subtitle, branding?.teacherName].filter(Boolean).join(' · ');
   return `
+    ${buildLetterheadHTML(branding || {})}
     <div class="lf-doc-head">
       <div class="lf-doc-title">${escapeHTML(title)}</div>
-      <div class="lf-doc-meta">${subtitle ? escapeHTML(subtitle) + ' &middot; ' : ''}${escapeHTML(printed)}</div>
+      <div class="lf-doc-meta">${byline ? escapeHTML(byline) + ' &middot; ' : ''}${escapeHTML(printed)}</div>
     </div>
   `;
 }
@@ -84,7 +89,7 @@ export async function exportToPdf(context: ExportContext): Promise<void> {
       `<title>${escapeHTML(context.title)}</title>` +
       `<style>${context.styles}</style>` +
       '</head><body>' +
-      buildDocumentHead(context.title, context.subtitle) +
+      buildDocumentHead(context.title, context.subtitle, context.branding) +
       body.innerHTML +
       '</body></html>'
     );
@@ -180,7 +185,7 @@ export async function exportToWord(context: ExportContext): Promise<WordExportRe
     `<style>${context.styles}${WORD_PAGE_SETUP}</style>` +
     '</head><body lang="EN">' +
     '<div class="WordSection1">' +
-    buildDocumentHead(context.title, context.subtitle) +
+    buildDocumentHead(context.title, context.subtitle, context.branding) +
     body.innerHTML +
     '</div>' +
     // The footer body that `mso-footer: f1` above binds to.

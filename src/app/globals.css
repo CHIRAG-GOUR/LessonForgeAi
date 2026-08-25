@@ -329,3 +329,30 @@ a, button, input, select, textarea {
   .lf-stream-in { animation: none !important; opacity: 1 !important; transform: none !important; }
   .lf-stream-active::after { display: none !important; }
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Manual page break
+   Visible as a labelled rule while editing so the teacher can see where the
+   sheet ends; in print and in Word only the break itself survives.
+   ────────────────────────────────────────────────────────────────────────── */
+.lf-page-break {
+  position: relative;
+  display: block;
+  margin: 22px 0;
+  border-top: 2px dashed #94a3b8;
+  text-align: center;
+  user-select: none;
+}
+
+.lf-page-break > span {
+  position: relative;
+  top: -9px;
+  display: inline-block;
+  padding: 0 10px;
+  background: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}

@@ -79,12 +79,49 @@ export const patchImageAtPath = (
 };
 
 // ---- Markdown-like text → styled HTML ----
+/**
+ * Groups runs of `- ` / `* ` lines into real list markup.
+ *
+ * They used to be rewritten to a literal bullet character, which looks right and reads wrong:
+ * a screen reader announces a line of text rather than "list, 5 items", and Word imports it as
+ * a paragraph starting with a symbol instead of a list it can renumber or re-indent.
+ */
+const groupBulletRuns = (escaped: string): string => {
+  const lines = escaped.split(String.fromCharCode(10));
+  const out: string[] = [];
+  let run: string[] = [];
+
+  const flush = () => {
+    if (run.length === 0) return;
+    out.push(
+      `<ul style="margin:6px 0 10px 0;padding-left:22px;list-style-type:disc;">` +
+      run.map(item => `<li style="margin-bottom:3px;">${item}</li>`).join('') +
+      `</ul>`
+    );
+    run = [];
+  };
+
+  for (const line of lines) {
+    const bullet = line.match(/^\s*[-*]\s+(.*)$/);
+    if (bullet) {
+      run.push(bullet[1]);
+      continue;
+    }
+    flush();
+    out.push(line);
+  }
+  flush();
+  return out.join(String.fromCharCode(10));
+};
+
 export const renderTextToHTML = (val: string): string => {
-  return escapeHTML(val)
-    .replace(/^###\s+(.*?)$/gm, "<strong style='font-weight:bold;font-size:1.1em;color:#0f172a'>$1</strong>")
-    .replace(/^##\s+(.*?)$/gm, "<strong style='font-weight:bold;font-size:1.2em;color:#0f172a'>$1</strong>")
-    .replace(/^#\s+(.*?)$/gm, "<strong style='font-weight:bold;font-size:1.4em;color:#0f172a'>$1</strong>")
-    .replace(/^[-*]\s+(.*?)$/gm, "&bull; $1")
+  // Markdown headings become real headings rather than bold text. Screen readers navigate a
+  // document by its heading structure, and `<strong style="font-size:1.2em">` is not part of it.
+  // `h1` is the document title and `h2` is the section, so inline headings start at `h3`.
+  return groupBulletRuns(escapeHTML(val))
+    .replace(/^###\s+(.*?)$/gm, "<h5 style='font-weight:bold;font-size:1.05em;color:#0f172a;margin:12px 0 4px 0;'>$1</h5>")
+    .replace(/^##\s+(.*?)$/gm, "<h4 style='font-weight:bold;font-size:1.15em;color:#0f172a;margin:14px 0 5px 0;'>$1</h4>")
+    .replace(/^#\s+(.*?)$/gm, "<h3 style='font-weight:bold;font-size:1.3em;color:#0f172a;margin:16px 0 6px 0;'>$1</h3>")
     .replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_match, alt, url) => {
       const cleanAlt = extractCleanTitle(alt);
       const showAlt = cleanAlt && cleanAlt !== 'Generated Document';
@@ -99,7 +136,7 @@ export const renderTextToHTML = (val: string): string => {
       return `
         <div style="margin:20px 0;text-align:center;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;box-shadow:0 4px 14px rgba(0,0,0,0.04);page-break-inside:avoid;">
           ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 10px 0;">${escapeHTML(cleanAlt)}</h5>` : ''}
-          <img src="${encodeURI(url)}" alt="${escapeHTML(cleanAlt || 'Visual')}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+          <img src="${encodeURI(url)}" alt="${escapeHTML(cleanAlt || 'Educational diagram')}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
           ${cleanAlt ? `<p style="font-size:12.5px;color:#64748b;font-style:italic;margin:0;">${escapeHTML(cleanAlt)}</p>` : ''}
         </div>
       `;
@@ -117,7 +154,11 @@ export const renderTextToHTML = (val: string): string => {
     })
     .replace(/\*\*(.*?)\*\*/g, "<strong style='font-weight:600;color:#0f172a'>$1</strong>")
     .replace(/\*(.*?)\*/g, "<em style='color:#334155'>$1</em>")
-    .replace(/\n/g, "<br />");
+    .replace(/\n/g, "<br />")
+    // A block element already breaks the line; the `<br>` inserted beside it by the step
+    // above would otherwise add a second, visible gap in the editor and on the printed page.
+    .replace(/<br \/>\s*(?=<(?:ul|ol|h3|h4|h5|div|figure|table)\b)/g, "")
+    .replace(/(<\/(?:ul|ol|h3|h4|h5|div|figure|table)>)\s*<br \/>/g, "$1");
 };
 
 /**
@@ -128,7 +169,12 @@ export const renderTextToHTML = (val: string): string => {
  * `data-lf-pending`, which keeps them out of PDF and Word exports - a printed worksheet should
  * never show a progress message.
  */
-export const buildImagePlaceholderHTML = (title: string, caption: string, failed = false): string => {
+export const buildImagePlaceholderHTML = (
+  title: string,
+  caption: string,
+  failed = false,
+  retryPrompt = ''
+): string => {
   const showTitle = title && title !== 'Generated Document' && title !== 'Educational Visual Diagram';
   const accent = failed ? '#c2410c' : '#0d9488';
   const tint = failed ? '#fff7ed' : '#f0fdfa';
@@ -137,13 +183,21 @@ export const buildImagePlaceholderHTML = (title: string, caption: string, failed
     ? 'Diagram unavailable - regenerate it from the toolbar'
     : 'Rendering diagram...';
   return `
-    <div data-lf-pending="true" style="margin:20px 0;background:#f8fafc;padding:20px 16px;border-radius:14px;border:2px dashed ${accent};page-break-inside:avoid;">
+    <div data-lf-pending="true" role="status" aria-label="Diagram not available" style="margin:20px 0;background:#f8fafc;padding:20px 16px;border-radius:14px;border:2px dashed ${accent};page-break-inside:avoid;">
       ${showTitle ? `<h4 style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 8px 0;text-align:center;">${escapeHTML(title)}</h4>` : ''}
       <div style="text-align:center;margin:12px 0;">
         <div style="display:inline-flex;align-items:center;gap:8px;background:${tint};border:1px solid ${border};padding:8px 18px;border-radius:9999px;">
           <span style="font-size:16px;">${failed ? '⚠️' : '🎨'}</span>
           <span style="font-size:13px;color:${accent};font-weight:700;">${status}</span>
         </div>
+        ${failed && retryPrompt ? `
+          <div style="margin-top:10px;">
+            <button type="button" data-lf-retry-image="${escapeHTML(retryPrompt)}" contenteditable="false"
+              style="cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;color:#ffffff;background:${accent};border:none;padding:7px 16px;border-radius:8px;">
+              Try this diagram again
+            </button>
+          </div>
+        ` : ''}
       </div>
       ${caption ? `
         <div style="font-size:13px;color:#334155;line-height:1.6;background:#ffffff;padding:12px 14px;border-radius:8px;border-left:3px solid ${accent};margin-top:10px;">
@@ -215,11 +269,14 @@ export const buildVisualAidHTML = (item: unknown): string => {
   const prompt = String(obj.imagePrompt || obj.prompt || '');
 
   if (imageUrl && imageUrl !== 'failed') {
+    // The caption sits next to the picture, so repeating it as `alt` tells a screen-reader user
+    // nothing new. The generation prompt is the only text that actually describes what is drawn.
+    const altText = [cleanTitle, explanation || prompt].filter(Boolean).join('. ') || 'Educational diagram';
     return `
-      <div style="margin:20px 0;background:#ffffff;padding:18px;border-radius:14px;border:1.5px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,0.05);page-break-inside:avoid;">
+      <figure role="group" style="margin:20px 0;background:#ffffff;padding:18px;border-radius:14px;border:1.5px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,0.05);page-break-inside:avoid;">
         ${showTitle ? `<h4 style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 12px 0;text-align:center;">📊 ${escapeHTML(cleanTitle)}</h4>` : ''}
         <div style="text-align:center;margin-bottom:12px;">
-          <img src="${encodeURI(imageUrl)}" alt="${escapeHTML(cleanTitle || 'Educational Diagram')}" style="max-width:100%;max-height:480px;border-radius:10px;margin:0 auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+          <img src="${encodeURI(imageUrl)}" alt="${escapeHTML(altText.slice(0, 420))}" style="max-width:100%;max-height:480px;border-radius:10px;margin:0 auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
         </div>
         ${explanation ? `
           <div style="font-size:13px;color:#334155;line-height:1.6;background:#f8fafc;padding:12px 14px;border-radius:8px;border-left:3px solid #0d9488;">
@@ -230,7 +287,7 @@ export const buildVisualAidHTML = (item: unknown): string => {
             <strong style="color:#0f766e;">Concept:</strong> ${renderTextToHTML(prompt)}
           </div>
         ` : '')}
-      </div>
+      </figure>
     `;
   }
 
@@ -239,7 +296,8 @@ export const buildVisualAidHTML = (item: unknown): string => {
   return buildImagePlaceholderHTML(
     showTitle ? cleanTitle : '',
     explanation || prompt,
-    imageUrl === 'failed'
+    imageUrl === 'failed',
+    prompt
   );
 };
 
