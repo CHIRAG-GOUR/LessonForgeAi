@@ -4,6 +4,7 @@ import { authAdmin, db as adminDb } from '@/lib/firebase/admin';
 
 const ADMIN_EMAILS = [
   'pa1@skillizee.io',
+  'pa2@skillizee.io',
   'aarna@cambridgecourtgroup.com',
   'tech@skillizee.io',
   'pm@skillizee.io'
@@ -89,19 +90,19 @@ export async function POST(req: Request) {
     }
 
     let uid = '';
-    // Automatically provision or update user in Firebase Auth
+    // Provision or update user in Firebase Auth — this MUST succeed for login to work
     try {
-      try {
-        const user = await authAdmin.getUserByEmail(email);
-        uid = user.uid;
-        await authAdmin.updateUser(user.uid, {
-          password: password,
-          displayName: resolvedName || (role === 'teacher' ? 'Educator' : role),
-          emailVerified: true
-        });
-      } catch (authErr: unknown) {
-        const anyErr = authErr as { code?: string; message?: string };
-        if (anyErr.code === 'auth/user-not-found') {
+      const user = await authAdmin.getUserByEmail(email);
+      uid = user.uid;
+      await authAdmin.updateUser(user.uid, {
+        password: password,
+        displayName: resolvedName || (role === 'teacher' ? 'Educator' : role),
+        emailVerified: true
+      });
+    } catch (authErr: unknown) {
+      const anyErr = authErr as { code?: string; message?: string };
+      if (anyErr.code === 'auth/user-not-found') {
+        try {
           const newUser = await authAdmin.createUser({
             email: email,
             password: password,
@@ -109,14 +110,19 @@ export async function POST(req: Request) {
             emailVerified: true
           });
           uid = newUser.uid;
-        } else {
-          throw authErr;
+        } catch (createErr: unknown) {
+          const createAnyErr = createErr as { message?: string };
+          console.error('Firebase Auth user creation failed:', createErr);
+          return NextResponse.json({ 
+            error: `Failed to create Firebase Auth account: ${createAnyErr.message || 'Unknown error'}. The user will not be able to login.` 
+          }, { status: 500 });
         }
+      } else {
+        console.error('Firebase Auth user lookup/update failed:', authErr);
+        return NextResponse.json({ 
+          error: `Firebase Auth error: ${anyErr.message || 'Unknown error'}. The user will not be able to login.` 
+        }, { status: 500 });
       }
-    } catch (firebaseErr: unknown) {
-      const anyErr = firebaseErr as { message?: string };
-      console.error('Firebase provisioning error:', firebaseErr);
-      return NextResponse.json({ error: 'Failed to create user in Firebase Auth: ' + (anyErr.message || 'Unknown error') }, { status: 500 });
     }
 
     const resolvedTools = (allowedTools && allowedTools.length > 0)
@@ -126,19 +132,23 @@ export async function POST(req: Request) {
     const verifiedStatus = isVerified !== undefined ? Boolean(isVerified) : true;
 
     if (uid) {
-      await adminDb.collection('users').doc(uid).set({
-        uid,
-        email,
-        displayName: resolvedName || (role === 'teacher' ? 'Educator' : role),
-        role: role || 'teacher',
-        allowedTools: resolvedTools,
-        preContext: preContext || '',
-        defaultGrade: defaultGrade || '',
-        name: resolvedName,
-        teacherName: resolvedName,
-        isVerified: verifiedStatus,
-        createdAt: Date.now()
-      }, { merge: true });
+      try {
+        await adminDb.collection('users').doc(uid).set({
+          uid,
+          email,
+          displayName: resolvedName || (role === 'teacher' ? 'Educator' : role),
+          role: role || 'teacher',
+          allowedTools: resolvedTools,
+          preContext: preContext || '',
+          defaultGrade: defaultGrade || '',
+          name: resolvedName,
+          teacherName: resolvedName,
+          isVerified: verifiedStatus,
+          createdAt: Date.now()
+        }, { merge: true });
+      } catch (e) {
+        console.warn('Firestore user save warning:', e);
+      }
     }
 
     const admins = await getAdmins();

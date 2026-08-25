@@ -15,6 +15,7 @@ import {
 
 const ADMIN_EMAILS = [
   'pa1@skillizee.io',
+  'pa2@skillizee.io',
   'aarna@cambridgecourtgroup.com',
   'tech@skillizee.io',
   'pm@skillizee.io'

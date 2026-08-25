@@ -3,7 +3,7 @@
  * Full-width grading matrix with color-graded headers and feedback bank.
  */
 
-import { escapeHTML, renderTextToHTML, extractCleanTitle, formatKey, SECTION_ORDER } from './utils';
+import { escapeHTML, renderTextToHTML, extractCleanTitle, formatKey, renderValueToHTML, SECTION_ORDER } from './utils';
 import type { ToolRendererProps } from './types';
 
 const GRADE_COLORS = ['#22c55e', '#84cc16', '#f59e0b', '#ef4444', '#dc2626'];
@@ -74,12 +74,7 @@ export const buildRubricHTML = ({ data }: ToolRendererProps): string => {
   const keys = Object.keys(data).filter(k => k !== 'title' && !rendered.has(k) && data[k]);
   for (const key of keys) {
     const val = data[key];
-    let content = '';
-    if (typeof val === 'string' || typeof val === 'number') {
-      content = `<div style="margin-bottom:10px;color:#334155;line-height:1.7;font-size:15px;">${renderTextToHTML(String(val))}</div>`;
-    } else if (Array.isArray(val)) {
-      content = `<ul style="list-style-type:disc;padding-left:20px;margin:6px 0;color:#334155;font-size:15px;">${val.map(v => `<li style="margin-bottom:6px;">${renderTextToHTML(String(v))}</li>`).join('')}</ul>`;
-    }
+    const content = renderValueToHTML(val, key);
     if (!content) continue;
     html += `<div id="section-${key}" style="margin-bottom:4px;"><h2 style="font-family:Georgia,'Times New Roman',serif;font-size:13pt;font-weight:bold;text-transform:capitalize;border-bottom:1px solid #bbb;padding-bottom:3px;margin-top:20px;margin-bottom:8px;">${formatKey(key)}</h2><div>${content}</div></div>`;
   }

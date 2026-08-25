@@ -165,6 +165,144 @@ export const buildMatrixTableHTML = (headers: string[], rows: { label: string; c
   `;
 };
 
+// ---- Check if an object is a Visual Aid / Diagram item ----
+export const isVisualAidItem = (item: unknown): boolean => {
+  if (!item || typeof item !== 'object') return false;
+  const obj = item as Record<string, unknown>;
+  return (
+    'diagramTitle' in obj ||
+    'imagePrompt' in obj ||
+    'imageUrl' in obj ||
+    ('explanation' in obj && ('title' in obj || 'diagram' in obj || 'caption' in obj))
+  );
+};
+
+// ---- Build Visual Aid / Diagram HTML card (Image in-place + detailed description) ----
+export const buildVisualAidHTML = (item: unknown): string => {
+  if (!item || typeof item !== 'object') {
+    return `<div style="margin:8px 0;color:#334155;">${renderTextToHTML(String(item || ''))}</div>`;
+  }
+  const obj = item as Record<string, unknown>;
+  const rawTitle = String(obj.diagramTitle || obj.title || obj.name || '');
+  const cleanTitle = extractCleanTitle(rawTitle);
+  const showTitle = cleanTitle && cleanTitle !== 'Generated Document' && cleanTitle !== 'Educational Visual Diagram';
+  const explanation = String(obj.explanation || obj.description || obj.caption || '');
+  const imageUrl = obj.imageUrl ? String(obj.imageUrl) : '';
+  const isGenerating = Boolean(obj.isGenerating);
+  const prompt = String(obj.imagePrompt || obj.prompt || '');
+
+  if (imageUrl && imageUrl !== 'failed') {
+    return `
+      <div style="margin:20px 0;background:#ffffff;padding:18px;border-radius:14px;border:1.5px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,0.05);page-break-inside:avoid;">
+        ${showTitle ? `<h4 style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 12px 0;text-align:center;">📊 ${escapeHTML(cleanTitle)}</h4>` : ''}
+        <div style="text-align:center;margin-bottom:12px;">
+          <img src="${encodeURI(imageUrl)}" alt="${escapeHTML(cleanTitle || 'Educational Diagram')}" style="max-width:100%;max-height:480px;border-radius:10px;margin:0 auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+        </div>
+        ${explanation ? `
+          <div style="font-size:13px;color:#334155;line-height:1.6;background:#f8fafc;padding:12px 14px;border-radius:8px;border-left:3px solid #0d9488;">
+            <strong style="color:#0f766e;">Description & Concept:</strong> ${renderTextToHTML(explanation)}
+          </div>
+        ` : (prompt ? `
+          <div style="font-size:12.5px;color:#64748b;line-height:1.5;background:#f8fafc;padding:10px 14px;border-radius:8px;border-left:3px solid #0d9488;">
+            <strong style="color:#0f766e;">Concept:</strong> ${renderTextToHTML(prompt)}
+          </div>
+        ` : '')}
+      </div>
+    `;
+  }
+
+  const statusText = isGenerating ? 'Generating Visual with Gemini AI...' : 'Generating Visual with Gemini AI...';
+
+  return `
+    <div style="margin:20px 0;background:#f8fafc;padding:20px 16px;border-radius:14px;border:2px dashed #0d9488;page-break-inside:avoid;">
+      ${showTitle ? `<h4 style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 8px 0;text-align:center;">📊 ${escapeHTML(cleanTitle)}</h4>` : ''}
+      <div style="text-align:center;margin:12px 0;">
+        <div style="display:inline-flex;align-items:center;gap:8px;background:#f0fdfa;border:1px solid #99f6e4;padding:8px 18px;border-radius:9999px;">
+          <span style="font-size:16px;">🎨</span>
+          <span style="font-size:13px;color:#0d9488;font-weight:700;">${statusText}</span>
+        </div>
+      </div>
+      ${explanation ? `
+        <div style="font-size:13px;color:#334155;line-height:1.6;background:#ffffff;padding:12px 14px;border-radius:8px;border-left:3px solid #0d9488;margin-top:10px;box-shadow:0 1px 3px rgba(0,0,0,0.03);">
+          <strong style="color:#0f766e;">Description & Concept:</strong> ${renderTextToHTML(explanation)}
+        </div>
+      ` : (prompt ? `
+        <div style="font-size:12.5px;color:#64748b;line-height:1.5;background:#ffffff;padding:10px 14px;border-radius:8px;border-left:3px solid #cbd5e1;margin-top:10px;">
+          <strong style="color:#475569;">Visual Plan:</strong> ${renderTextToHTML(prompt)}
+        </div>
+      ` : '')}
+    </div>
+  `;
+};
+
+// ---- Universal Value Renderer (Guarantees no [object Object]) ----
+export const renderValueToHTML = (val: unknown, key?: string): string => {
+  if (val === null || val === undefined || val === '') return '';
+
+  if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
+    return `<div style="margin-bottom:10px;color:#334155;line-height:1.7;font-size:15px;">${renderTextToHTML(String(val))}</div>`;
+  }
+
+  if (Array.isArray(val)) {
+    if (val.length === 0) return '';
+
+    // Check if array elements are visual aids
+    if (val.some(isVisualAidItem) || (key && /visual|diagram|image/i.test(key))) {
+      return val.map(item => buildVisualAidHTML(item)).join('');
+    }
+
+    // Check if plain strings/numbers
+    if (val.every(v => typeof v === 'string' || typeof v === 'number')) {
+      return `<ul style="list-style-type:disc;padding-left:20px;margin:6px 0 14px 0;color:#334155;font-size:15px;">${val.map(v => `<li style="margin-bottom:6px;">${renderTextToHTML(String(v))}</li>`).join('')}</ul>`;
+    }
+
+    // Array of objects
+    return `<div style="display:flex;flex-direction:column;gap:10px;margin:10px 0;">${val.map((item) => {
+      if (typeof item === 'string' || typeof item === 'number') {
+        return `<div style="color:#334155;font-size:14px;line-height:1.6;">${renderTextToHTML(String(item))}</div>`;
+      }
+      if (item && typeof item === 'object') {
+        if (isVisualAidItem(item)) {
+          return buildVisualAidHTML(item);
+        }
+        const entries = Object.entries(item as Record<string, unknown>);
+        return `
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 16px;">
+            ${entries.map(([k, v]) => {
+              if (v === null || v === undefined || v === '') return '';
+              return `
+                <div style="margin-bottom:6px;">
+                  <strong style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#0d9488;">${formatKey(k)}:</strong>
+                  <div style="font-size:13.5px;color:#334155;line-height:1.6;margin-top:2px;">${renderValueToHTML(v, k)}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+      return '';
+    }).join('')}</div>`;
+  }
+
+  if (typeof val === 'object' && val !== null) {
+    if (isVisualAidItem(val)) {
+      return buildVisualAidHTML(val);
+    }
+    const entries = Object.entries(val as Record<string, unknown>);
+    return entries.map(([k, v]) => {
+      if (v === null || v === undefined || v === '') return '';
+      return `
+        <div style="margin-bottom:10px;">
+          <strong style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#0d9488;">${formatKey(k)}</strong>
+          <div style="font-size:14px;color:#334155;line-height:1.7;margin-top:2px;">${renderValueToHTML(v, k)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  return '';
+};
+
 // ---- Section order for standardized layout ----
 export const SECTION_ORDER = [
   'lessonOverview', 'unitOverview', 'overview',

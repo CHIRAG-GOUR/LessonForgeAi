@@ -13,7 +13,7 @@
 
 import {
   escapeHTML, extractCleanTitle, renderTextToHTML, formatKey,
-  buildOptionsListHTML, SECTION_ORDER
+  buildOptionsListHTML, renderValueToHTML, SECTION_ORDER
 } from './utils';
 import type { ToolRendererProps } from './types';
 
@@ -265,11 +265,7 @@ export const buildWorksheetHTML = ({ data }: ToolRendererProps): string => {
       sectionLabel = '🔑 Answer Key (Teacher Only)';
     } else if (!content) {
       // Fallback
-      if (typeof val === 'string' || typeof val === 'number') {
-        content = `<div style="margin-bottom:10px;color:#334155;line-height:1.7;font-size:15px;">${renderTextToHTML(String(val))}</div>`;
-      } else if (Array.isArray(val)) {
-        content = `<ul style="list-style-type:disc;padding-left:20px;margin:6px 0 14px 0;color:#334155;font-size:15px;">${val.map(v => `<li style="margin-bottom:6px;">${renderTextToHTML(String(v))}</li>`).join('')}</ul>`;
-      }
+      content = renderValueToHTML(val, key);
     }
 
     if (!content) continue;

@@ -2,7 +2,7 @@
  * PBLRenderer — `project-based-learning` tool.
  * Project board layout with milestone timeline, rubric, and driving question card.
  */
-import { escapeHTML, renderTextToHTML, extractCleanTitle, formatKey, buildMatrixTableHTML, SECTION_ORDER } from './utils';
+import { escapeHTML, renderTextToHTML, extractCleanTitle, formatKey, buildMatrixTableHTML, renderValueToHTML, SECTION_ORDER } from './utils';
 import type { ToolRendererProps } from './types';
 
 const MILESTONE_COLORS = ['#0d9488', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444', '#ec4899', '#06b6d4'];
@@ -119,17 +119,7 @@ export const buildPBLHTML = ({ data }: ToolRendererProps): string => {
 
     // Fallback
     if (!content) {
-      const val = data[key];
-      if (typeof val === 'string' || typeof val === 'number') {
-        content = `<div style="margin-bottom:10px;color:#334155;line-height:1.7;font-size:15px;">${renderTextToHTML(String(val))}</div>`;
-      } else if (Array.isArray(val)) {
-        content = `<ul style="list-style-type:disc;padding-left:20px;margin:6px 0;color:#334155;font-size:15px;">${val.map(v => `<li style="margin-bottom:6px;">${renderTextToHTML(String(v))}</li>`).join('')}</ul>`;
-      } else if (typeof val === 'object' && val !== null) {
-        content = Object.entries(val as Record<string, unknown>).map(([k, v]) => {
-          if (!v) return '';
-          return `<div style="margin-bottom:8px;"><strong style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#0d9488;">${formatKey(k)}</strong><div style="font-size:14px;color:#334155;line-height:1.7;">${renderTextToHTML(String(v))}</div></div>`;
-        }).join('');
-      }
+      content = renderValueToHTML(data[key], key);
     }
 
     if (!content) continue;

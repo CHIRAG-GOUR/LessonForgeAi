@@ -2,7 +2,7 @@
  * AcademicContentRenderer — `academic-content` tool.
  * Magazine/textbook layout with serif font, sidebar stats, pull-quotes.
  */
-import { escapeHTML, extractCleanTitle, renderTextToHTML, formatKey } from './utils';
+import { escapeHTML, extractCleanTitle, renderTextToHTML, renderValueToHTML, formatKey } from './utils';
 import type { ToolRendererProps } from './types';
 
 export const buildAcademicContentHTML = ({ data }: ToolRendererProps): string => {
@@ -46,12 +46,7 @@ export const buildAcademicContentHTML = ({ data }: ToolRendererProps): string =>
   const skip = new Set(['title', 'content', 'subject', 'gradeLevel']);
   for (const [key, val] of Object.entries(data)) {
     if (skip.has(key) || !val) continue;
-    let c = '';
-    if (typeof val === 'string' || typeof val === 'number') {
-      c = `<div style="color:#334155;line-height:1.7;font-size:15px;">${renderTextToHTML(String(val))}</div>`;
-    } else if (Array.isArray(val)) {
-      c = `<ul style="list-style-type:disc;padding-left:20px;color:#334155;font-size:15px;">${val.map(v => `<li style="margin-bottom:6px;">${renderTextToHTML(String(v))}</li>`).join('')}</ul>`;
-    }
+    const c = renderValueToHTML(val, key);
     if (!c) continue;
     html += `<div id="section-${key}" style="margin-bottom:4px;"><h2 style="font-family:Georgia,'Times New Roman',serif;font-size:13pt;font-weight:bold;text-transform:capitalize;border-bottom:1px solid #bbb;padding-bottom:3px;margin-top:20px;margin-bottom:8px;">${formatKey(key)}</h2>${c}</div>`;
   }

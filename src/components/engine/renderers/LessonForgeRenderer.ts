@@ -13,7 +13,7 @@
 import {
   escapeHTML, extractCleanTitle, renderTextToHTML, formatKey,
   buildMatrixTableHTML, buildOptionsListHTML, ensureOptionLetter,
-  SECTION_ORDER
+  renderValueToHTML, SECTION_ORDER
 } from './utils';
 import { buildRadarChartHTML } from './charts/RadarChart';
 import type { ToolRendererProps } from './types';
@@ -346,30 +346,7 @@ export const buildLessonForgeHTML = ({ data }: ToolRendererProps): string => {
 
     // Fallback: generic rendering for unhandled keys
     if (!content) {
-      const val = data[key];
-      if (typeof val === 'string' || typeof val === 'number') {
-        content = `<div style="margin-bottom:10px;color:#334155;line-height:1.7;font-size:15px;">${renderTextToHTML(String(val))}</div>`;
-      } else if (Array.isArray(val)) {
-        if (val.every(v => typeof v === 'string')) {
-          content = `<ul style="list-style-type:disc;padding-left:20px;margin:6px 0 14px 0;color:#334155;font-size:15px;">${val.map(v => `<li style="margin-bottom:6px;">${renderTextToHTML(String(v))}</li>`).join('')}</ul>`;
-        } else {
-          content = val.map(v => {
-            if (typeof v === 'string') return `<div style="margin-bottom:6px;color:#334155;font-size:15px;">${renderTextToHTML(v)}</div>`;
-            if (v && typeof v === 'object') {
-              return Object.entries(v as Record<string, unknown>).map(([k, vv]) => {
-                if (!vv) return '';
-                return `<div style="margin-bottom:4px;"><strong style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#0d9488;">${formatKey(k)}</strong><div style="font-size:13.5px;color:#334155;line-height:1.6;">${renderTextToHTML(String(vv))}</div></div>`;
-              }).join('');
-            }
-            return '';
-          }).join('');
-        }
-      } else if (typeof val === 'object' && val !== null) {
-        content = Object.entries(val as Record<string, unknown>).map(([k, v]) => {
-          if (!v) return '';
-          return `<div style="margin-bottom:8px;"><strong style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#0d9488;">${formatKey(k)}</strong><div style="font-size:14px;color:#334155;line-height:1.7;">${renderTextToHTML(String(v))}</div></div>`;
-        }).join('');
-      }
+      content = renderValueToHTML(data[key], key);
     }
 
     if (!content) continue;

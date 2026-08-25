@@ -33,6 +33,12 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# Firebase secrets - NEVER commit these
+firebase-service-account.json
+
+# Local admin backup data
+src/data/admins-backup.json
+
 # vercel
 .vercel
 

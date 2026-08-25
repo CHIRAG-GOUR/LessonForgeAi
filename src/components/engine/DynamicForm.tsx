@@ -12,7 +12,6 @@ import {
   Sparkles,
   CornerUpLeft,
   ChevronDown,
-  SlidersHorizontal,
   FileText,
   X,
   UploadCloud,
@@ -36,7 +35,7 @@ export default function DynamicForm({
 }) {
   const { register, handleSubmit, setValue, getValues, watch, formState: { errors }, reset } = useForm();
   const [showingExemplar, setShowingExemplar] = useState(false);
-  const [showAdvanced, setShowAdvanced] = useState(false);
+
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeInputForFile, setActiveInputForFile] = useState<string | null>(null);
@@ -87,10 +86,9 @@ export default function DynamicForm({
       if (input === grade || input === topic) return;
       if (input.type === 'select' && (input.required || input.id === 'lengthOfUnit' || input.id === 'subject' || input.id === 'bloomsLevel')) {
         primarySel.push(input);
-      } else if (input.required) {
-        otherPrimary.push(input);
       } else {
-        advanced.push(input);
+        // All remaining inputs are treated as primary (always visible & required)
+        otherPrimary.push(input);
       }
     });
 
@@ -137,7 +135,7 @@ export default function DynamicForm({
         setValue(key, value);
       });
       setShowingExemplar(true);
-      setShowAdvanced(true);
+
       setTimeout(() => {
         handleSubmit(handleFormSubmit)();
       }, 150);
@@ -384,24 +382,6 @@ export default function DynamicForm({
             </div>
 
             <div className="flex items-center gap-2">
-              {advancedInputs.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAdvanced(!showAdvanced)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border transition-all ${
-                    showAdvanced 
-                      ? 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border-teal-300 dark:border-teal-800'
-                      : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:text-slate-900'
-                  }`}
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-teal-600" />
-                  <span>Pedagogical Options</span>
-                  <span className="text-[10px] px-1.5 py-0.2 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-full font-mono">
-                    {advancedInputs.length}
-                  </span>
-                </button>
-              )}
-
               {tool.exemplarInputs && (
                 <button 
                   type="button"
@@ -519,20 +499,7 @@ export default function DynamicForm({
             </div>
           )}
 
-          {/* Expandable Advanced Pedagogical Customizations Drawer */}
-          {showAdvanced && advancedInputs.length > 0 && (
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-3.5 animate-in fade-in zoom-in-95 duration-150">
-              <div className="flex items-center gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-teal-600" />
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Pedagogical & Output Fine-Tuning
-                </span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {advancedInputs.map(renderSingleInput)}
-              </div>
-            </div>
-          )}
+
         </div>
       </form>
     </div>

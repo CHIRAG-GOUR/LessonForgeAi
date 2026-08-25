@@ -153,7 +153,7 @@ export default function AdminSettings() {
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [resetPasswordSuccessLink, setResetPasswordSuccessLink] = useState('');
 
-  const isAdmin = user?.email && ['pa1@skillizee.io', 'tech@skillizee.io', 'aarna@cambridgecourtgroup.com', 'pm@skillizee.io'].includes(user.email.toLowerCase()) || callerRole === 'admin' || callerRole === 'superadmin';
+  const isAdmin = user?.email && ['pa1@skillizee.io', 'pa2@skillizee.io', 'tech@skillizee.io', 'aarna@cambridgecourtgroup.com', 'pm@skillizee.io'].includes(user.email.toLowerCase()) || callerRole === 'admin' || callerRole === 'superadmin';
 
   const fetchAdmins = async () => {
     if (!user) return;
@@ -173,7 +173,7 @@ export default function AdminSettings() {
         setUsageStats(data.usageStats || {});
         setCallerRole(data.callerRole === 'superadmin' ? 'admin' : (data.callerRole || 'admin'));
       } else {
-        if (user.email && ['pa1@skillizee.io', 'tech@skillizee.io', 'aarna@cambridgecourtgroup.com', 'pm@skillizee.io'].includes(user.email.toLowerCase())) {
+        if (user.email && ['pa1@skillizee.io', 'pa2@skillizee.io', 'tech@skillizee.io', 'aarna@cambridgecourtgroup.com', 'pm@skillizee.io'].includes(user.email.toLowerCase())) {
           setCallerRole('admin');
           setAdmins([
             { email: user.email, role: 'admin', name: 'Master Administrator', isVerified: true },
@@ -185,7 +185,7 @@ export default function AdminSettings() {
       }
     } catch (e) {
       console.error(e);
-      if (user.email && ['pa1@skillizee.io', 'tech@skillizee.io'].includes(user.email.toLowerCase())) {
+      if (user.email && ['pa1@skillizee.io', 'pa2@skillizee.io', 'tech@skillizee.io'].includes(user.email.toLowerCase())) {
         setCallerRole('admin');
         setAdmins([{ email: user.email, role: 'admin', name: 'Master Administrator', isVerified: true }]);
       } else {

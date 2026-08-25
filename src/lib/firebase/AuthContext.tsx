@@ -36,6 +36,7 @@ export const useAuth = () => useContext(AuthContext);
 
 const ADMIN_EMAILS = [
   'pa1@skillizee.io',
+  'pa2@skillizee.io',
   'aarna@cambridgecourtgroup.com',
   'tech@skillizee.io',
   'pm@skillizee.io'
@@ -109,8 +110,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               method: 'POST',
               headers: { 'Authorization': `Bearer ${token}` }
             });
-            const data = await res.json();
-            if (res.ok && data.allowed) {
+            let data: any = null;
+            try {
+              data = await res.json();
+            } catch {
+              throw new Error(`Server responded with status ${res.status}`);
+            }
+
+            if (res.ok && data?.allowed) {
               setUser(firebaseUser);
               setUserData({
                 role: data.role === 'superadmin' ? 'admin' : data.role,
@@ -121,7 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               });
             } else {
               // Not authorized
-              alert(data.error || 'You do not have access to this platform. Please contact the administrator.');
+              alert(data?.error || 'You do not have access to this platform. Please contact the administrator.');
               await firebaseSignOut(auth);
               setUser(null);
               setUserData(null);
@@ -160,40 +167,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithEmail = async (email: string, pass: string) => {
     const cleanEmail = email.toLowerCase().trim();
-    const isAdminEmail = ADMIN_EMAILS.includes(cleanEmail);
 
     try {
       const { auth } = await import('@/lib/firebase/config');
-      if (auth) {
+      if (auth && typeof auth.onAuthStateChanged === 'function') {
         await signInWithEmailAndPassword(auth, cleanEmail, pass);
         return;
       }
     } catch (e: unknown) {
-      console.warn('Firebase email sign-in error:', e);
-      if (isAdminEmail) {
-        // Fallback for local admin development
-        const mockUser = createMockAdminUser(cleanEmail);
-        setUser(mockUser);
-        setUserData({ role: 'admin', allowedTools: [] });
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('mock_active_user', JSON.stringify({ email: cleanEmail, role: 'admin' }));
-        }
-        return;
+      const firebaseErr = e as { code?: string; message?: string };
+      console.warn('Firebase email sign-in error:', firebaseErr.code, firebaseErr.message);
+      
+      // Map Firebase error codes to user-friendly messages
+      switch (firebaseErr.code) {
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+          throw new Error('Invalid email or password. Please check your credentials and try again.');
+        case 'auth/user-not-found':
+          throw new Error('No account found with this email. Please register first or contact your administrator.');
+        case 'auth/user-disabled':
+          throw new Error('This account has been disabled. Please contact your administrator.');
+        case 'auth/too-many-requests':
+          throw new Error('Too many failed login attempts. Please try again later.');
+        case 'auth/invalid-email':
+          throw new Error('Invalid email address format.');
+        default:
+          throw new Error(firebaseErr.message || 'Authentication failed. Please try again.');
       }
-      throw e;
     }
 
-    // If client Firebase API key isn't provided but it's an authorized admin
-    if (isAdminEmail) {
-      const mockUser = createMockAdminUser(cleanEmail);
-      setUser(mockUser);
-      setUserData({ role: 'admin', allowedTools: [] });
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('mock_active_user', JSON.stringify({ email: cleanEmail, role: 'admin' }));
-      }
-    } else {
-      throw new Error('Invalid credentials or Firebase configuration missing.');
-    }
+    throw new Error('Authentication service is not available. Please try again later.');
   };
 
   const registerWithEmail = async (email: string, pass: string, name: string) => {

@@ -12,7 +12,7 @@
 
 import {
   escapeHTML, extractCleanTitle, renderTextToHTML, formatKey,
-  buildOptionsListHTML, SECTION_ORDER
+  buildOptionsListHTML, renderValueToHTML, SECTION_ORDER
 } from './utils';
 import { buildPieChartHTML } from './charts/PieChart';
 import { buildBarChartHTML } from './charts/BarChart';
@@ -206,12 +206,7 @@ export const buildAssessmentHTML = ({ data }: ToolRendererProps): string => {
   const otherKeys = Object.keys(data).filter(k => !skip.has(k) && data[k] !== null && data[k] !== undefined && data[k] !== '');
   for (const key of otherKeys) {
     const val = data[key];
-    let content = '';
-    if (typeof val === 'string' || typeof val === 'number') {
-      content = `<div style="margin-bottom:10px;color:#334155;line-height:1.7;font-size:15px;">${renderTextToHTML(String(val))}</div>`;
-    } else if (Array.isArray(val)) {
-      content = `<ul style="list-style-type:disc;padding-left:20px;margin:6px 0 14px 0;color:#334155;font-size:15px;">${val.map(v => `<li style="margin-bottom:6px;">${renderTextToHTML(String(v))}</li>`).join('')}</ul>`;
-    }
+    const content = renderValueToHTML(val, key);
     if (!content) continue;
     html += `<div id="section-${key}" style="margin-bottom:4px;">`;
     html += `<h2 style="font-family:Georgia,'Times New Roman',serif;font-size:13pt;font-weight:bold;text-transform:capitalize;border-bottom:1px solid #bbb;padding-bottom:3px;margin-top:20px;margin-bottom:8px;">${formatKey(key)}</h2>`;

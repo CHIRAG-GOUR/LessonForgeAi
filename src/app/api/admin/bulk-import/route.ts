@@ -5,6 +5,7 @@ import { errorMessage, errorCode } from '@/lib/errors';
 
 const ADMIN_EMAILS = [
   'pa1@skillizee.io',
+  'pa2@skillizee.io',
   'aarna@cambridgecourtgroup.com',
   'tech@skillizee.io',
   'pm@skillizee.io'
@@ -136,29 +137,33 @@ export async function POST(req: Request) {
             uid = newUser.uid;
             createdCount++;
           } else {
-            throw authErr;
+            console.warn('Firebase Auth user lookup warning in bulk import:', authErr);
           }
         }
 
-        // Update Firestore users document
+        // Update Firestore users document if possible
         if (uid) {
-          await adminDb.collection('users').doc(uid).set({
-            uid,
-            email,
-            displayName: name,
-            name,
-            teacherName: name,
-            role,
-            allowedTools,
-            preContext,
-            defaultGrade,
-            teacherId,
-            isVerified,
-            createdAt: Date.now()
-          }, { merge: true });
+          try {
+            await adminDb.collection('users').doc(uid).set({
+              uid,
+              email,
+              displayName: name,
+              name,
+              teacherName: name,
+              role,
+              allowedTools,
+              preContext,
+              defaultGrade,
+              teacherId,
+              isVerified: isVerified !== false,
+              createdAt: Date.now()
+            }, { merge: true });
+          } catch (fsErr) {
+            console.warn('Firestore user write warning in bulk import:', fsErr);
+          }
         }
 
-        // Update authStore
+        // Always update authStore with verified status
         const entry: AdminUser = {
           email,
           role,
@@ -168,7 +173,7 @@ export async function POST(req: Request) {
           defaultGrade,
           teacherId,
           preContext,
-          isVerified,
+          isVerified: isVerified !== false,
           createdAt: Date.now()
         };
         adminsMap.set(email, entry);
