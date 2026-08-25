@@ -232,7 +232,7 @@ const buildHandoutsHTML = (handouts: Record<string, unknown>[]): string => {
           </ol>
         ` : ''}
         ${answerKey.length > 0 ? `
-          <details style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;">
+          <details data-teacher-only="true" style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;">
             <summary style="cursor:pointer;padding:10px 14px;font-weight:700;color:#0d9488;font-size:12.5px;">📋 Teacher Answer Key (${answerKey.length})</summary>
             <div style="padding:2px 14px 12px 14px;">
               ${answerKey.map((a, qi) => `

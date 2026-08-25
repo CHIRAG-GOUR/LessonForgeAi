@@ -26,6 +26,16 @@ export interface ToolConfig {
   hidden?: boolean;
   /** Run the grounded fact check automatically — for tools whose output reaches students verbatim. */
   autoFactCheck?: boolean;
+  /**
+   * Top-level output fields that must never reach a student copy — answer keys, marking schemes
+   * and teacher-facing planning notes.
+   *
+   * Student Mode used to guess at this by matching element ids against `answerKey`, which missed
+   * every answer key nested inside another field (LessonForge keeps one per handout) and every
+   * teacher-only section that happens to be named something else. Declaring it beside the schema
+   * keeps the two from drifting apart.
+   */
+  studentHidden?: string[];
 
   // ── Phase 4: Per-tool generation tuning ──
   /** Model temperature override (0.0–2.0). Lower = more deterministic. Default: 0.6 */

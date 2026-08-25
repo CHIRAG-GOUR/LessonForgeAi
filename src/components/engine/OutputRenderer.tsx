@@ -2244,11 +2244,27 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         </div>
       </div>
 
-      {/* ═══ Editable Document Content ═══ */}
+      {/* ═══ Editable Document Content ═══
+           The document renders as white paper on a dark "desk" rather than inverting with the
+           theme. The renderers bake print colours straight into the HTML they emit (13 near-black
+           text rules, 9 light background rules), so a dark surface underneath left whole sections
+           black-on-black. A white sheet fixes that and makes the editor a true preview of the
+           PDF, which is what this document eventually becomes. */}
+      <div
+        className={`flex-1 overflow-y-auto ${
+          slidesArray
+            ? 'bg-slate-50 dark:bg-slate-900 px-12 py-10'
+            : 'bg-slate-100 dark:bg-slate-950 px-4 py-6 md:px-8 md:py-8'
+        }`}
+      >
       <div
         id="document-content"
         ref={contentRef}
-        className={`flex-1 overflow-y-auto px-12 py-10 bg-white dark:bg-slate-950 outline-none text-slate-800 dark:text-slate-200 relative ${slidesArray ? 'bg-slate-50 dark:bg-slate-900' : ''}`}
+        className={`outline-none relative ${
+          slidesArray
+            ? ''
+            : 'lf-paper mx-auto w-full max-w-[210mm] bg-white text-slate-800 rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08),0_12px_32px_-8px_rgba(0,0,0,0.18)] ring-1 ring-slate-900/5 px-8 py-10 md:px-14 md:py-14'
+        }`}
         contentEditable={!slidesArray}
         suppressContentEditableWarning={true}
         onKeyUp={updateActiveFormats}
@@ -2395,6 +2411,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         ) : (
           null /* Content is injected via ref in useEffect — see buildDocumentHTML */
         )}
+      </div>
       </div>
 
       {/* ═══ AI Diagram / Visual Generator Modal ═══ */}

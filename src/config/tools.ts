@@ -4,6 +4,7 @@ import { ToolConfig } from '@/types/engine';
 export const toolsConfig: ToolConfig[] = [
   {
     id: 'lesson-forge',
+    studentHidden: ['teacherTips', 'assessmentMethods'],
     name: 'LessonForge',
     description: 'Comprehensive, standard-aligned lesson plans complete with objectives, instructional sequence, board work, worksheets, rubrics, and visual diagrams.',
     iconName: 'book-open',
@@ -476,6 +477,7 @@ export const toolsConfig: ToolConfig[] = [
   },
   {
     id: 'worksheet-generator',
+    studentHidden: ['answerKey'],
     name: 'Worksheet Generator',
     description: 'Diverse student worksheets with dynamic question styles: Matching Columns, Crosswords, True/False, Diagram Labeling, Case Studies, and MCQs.',
     iconName: 'file-text',
@@ -636,6 +638,7 @@ export const toolsConfig: ToolConfig[] = [
   },
   {
     id: 'assessment-studio',
+    studentHidden: ['answerKey', 'difficultyDistribution', 'bloomsDistribution'],
     autoFactCheck: true,
     name: 'Assessment Studio',
     description: 'Rigorous tests, quizzes, exit tickets, and practice papers with auto-distributed marks and full answer keys.',
@@ -790,6 +793,7 @@ export const toolsConfig: ToolConfig[] = [
   },
   {
     id: 'rubric-builder',
+    studentHidden: ['feedbackBank'],
     name: 'Rubric Builder',
     description: 'Specific, observable grading rubrics for any assignment or project with point scale headers and feedback banks.',
     iconName: 'table',
@@ -1064,6 +1068,7 @@ export const toolsConfig: ToolConfig[] = [
   },
   {
     id: 'project-based-learning',
+    studentHidden: ['teacherFacilitation', 'assessment'],
     name: 'Project Based Learning (PBL)',
     description: 'Comprehensive PBL units with driving questions, real-world context, milestones, critique cycles, and multi-concept visual models.',
     iconName: 'users',

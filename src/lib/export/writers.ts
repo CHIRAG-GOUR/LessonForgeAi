@@ -21,6 +21,8 @@ export interface ExportContext {
   /** Complete export stylesheet: shared base plus this tool's overrides. */
   styles: string;
   studentMode?: boolean;
+  /** Top-level fields this tool declares as teacher-only. */
+  studentHidden?: string[];
 }
 
 /** Byte-order mark. Spelled by code point so no editor or shell can eat it. */
@@ -57,6 +59,7 @@ function buildDocumentHead(title: string, subtitle?: string): string {
 export async function exportToPdf(context: ExportContext): Promise<void> {
   const body = await prepareExportBody(context.source, {
     studentMode: context.studentMode,
+    studentHidden: context.studentHidden,
     // Print fetches the pictures inside the frame, and `waitForImages` below holds the dialog
     // until they land — cheaper than base64-inflating a document that may hold thirty diagrams.
     inline: false
@@ -157,6 +160,7 @@ export interface WordExportResult {
 export async function exportToWord(context: ExportContext): Promise<WordExportResult> {
   const body = await prepareExportBody(context.source, {
     studentMode: context.studentMode,
+    studentHidden: context.studentHidden,
     inline: true
   });
 

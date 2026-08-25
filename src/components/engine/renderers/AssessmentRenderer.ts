@@ -154,7 +154,7 @@ const buildAnswerKeyHTML = (answerKeySections: Record<string, unknown>[]): strin
   }).join('');
 
   return `
-    <div style="margin:20px 0;border-top:3px dashed #0d9488;padding-top:20px;page-break-before:always;">
+    <div data-teacher-only="true" style="margin:20px 0;border-top:3px dashed #0d9488;padding-top:20px;page-break-before:always;">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
         <span style="font-size:16px;">🔑</span>
         <h3 style="margin:0;font-size:14px;font-weight:800;color:#0f766e;text-transform:uppercase;letter-spacing:0.05em;">Teacher's Marking Scheme & Answer Key</h3>
