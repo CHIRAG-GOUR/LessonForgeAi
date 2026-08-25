@@ -156,10 +156,13 @@ export async function POST(req: NextRequest) {
     if (urls.length > 0) {
       scrapedContext += '\n\n--- LIVE WEB SCRAPED CONTEXT FROM PROVIDED LINKS ---\n';
       const uniqueUrls = [...new Set(urls)].slice(0, 3);
-      for (const url of uniqueUrls) {
-        scrapedContext += `\nData extracted from [${url}]:\n`;
-        scrapedContext += await fetchAndScrapeUrl(url) + '\n';
-      }
+      const scrapedData = await Promise.all(
+        uniqueUrls.map(async (url) => {
+          const text = await fetchAndScrapeUrl(url);
+          return `\nData extracted from [${url}]:\n${text}\n`;
+        })
+      );
+      scrapedContext += scrapedData.join('');
       userPrompt += scrapedContext;
     }
 
@@ -222,8 +225,8 @@ export async function POST(req: NextRequest) {
     // Gemini sends JSON text in chunks. We forward those raw chunks to the client.
     // The CLIENT is responsible for collecting all chunks and parsing the final JSON.
     // This prevents Vercel's 60-second 504 timeout.
-    // Use 2.5-pro for all tools to leverage the massive 2M context window and 65,536 token output
-    const modelName = 'gemini-2.5-pro';
+    // Use gemini-2.5-flash with thinkingBudget: 0 for instant streaming and rapid completion
+    const modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
@@ -291,6 +294,9 @@ export async function POST(req: NextRequest) {
               temperature: genConfig.temperature,
               topP: genConfig.topP,
               maxOutputTokens: 65536,
+              thinkingConfig: {
+                thinkingBudget: 0,
+              },
             }
           });
 

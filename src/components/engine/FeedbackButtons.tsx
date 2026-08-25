@@ -33,8 +33,11 @@ export default function FeedbackButtons({ toolId, inputs, generationId, classNam
     if (!toolId) return;
 
     const params = new URLSearchParams({ toolId });
-    if (generationId) params.set("generationId", generationId);
-    if (inputs) params.set("inputs", JSON.stringify(inputs));
+    if (generationId) {
+      params.set("generationId", generationId);
+    } else if (inputs && Object.keys(inputs).length > 0) {
+      params.set("inputs", JSON.stringify(inputs));
+    }
 
     apiFetch(`/api/feedback?${params.toString()}`)
       .then((res) => (res.ok ? res.json() : null))
@@ -49,8 +52,7 @@ export default function FeedbackButtons({ toolId, inputs, generationId, classNam
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toolId, generationId, JSON.stringify(inputs || {})]);
+  }, [toolId, generationId, inputs]);
 
   const vote = async (next: "like" | "dislike") => {
     if (isBusy || !toolId) return;

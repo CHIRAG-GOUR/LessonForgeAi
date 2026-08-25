@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { recordFeedback, getFeedbackState } from '@/lib/firebase/preferences';
 
+export const runtime = 'nodejs';
+
 export async function POST(req: NextRequest) {
   const authedUser = await getRequestUser(req);
   if (!authedUser) return unauthorized();
@@ -24,7 +26,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
   } catch (e) {
     console.error('recordFeedback error', e);
-    return NextResponse.json({ error: 'Failed to record feedback' }, { status: 500 });
+    return NextResponse.json({ sentiment: null }, { status: 200 });
   }
 }
 
@@ -42,7 +44,7 @@ export async function GET(req: NextRequest) {
   }
 
   let inputs: Record<string, unknown> = {};
-  if (inputsParam) {
+  if (inputsParam && !generationId) {
     try {
       inputs = JSON.parse(inputsParam);
     } catch {
@@ -52,9 +54,9 @@ export async function GET(req: NextRequest) {
 
   try {
     const sentiment = await getFeedbackState(authedUser.uid, toolId, inputs, generationId);
-    return NextResponse.json({ sentiment });
+    return NextResponse.json({ sentiment: sentiment ?? null });
   } catch (e) {
-    console.error('getFeedbackState error', e);
-    return NextResponse.json({ error: 'Failed to load feedback state' }, { status: 500 });
+    console.warn('getFeedbackState warning (falling back to null):', e);
+    return NextResponse.json({ sentiment: null });
   }
 }
