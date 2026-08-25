@@ -356,3 +356,37 @@ a, button, input, select, textarea {
   text-transform: uppercase;
   color: #94a3b8;
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Wrapped media in the document editor
+   A resized diagram or table carries its width and float inline. These rules
+   keep the surrounding text honest: floats are cleared at section and heading
+   boundaries so a wrapped block never overlaps what follows it.
+   ────────────────────────────────────────────────────────────────────────── */
+#document-content [data-lf-wrap] {
+  max-width: 100%;
+}
+
+#document-content [data-lf-wrap] img {
+  width: 100%;
+  height: auto;
+  max-height: none;
+}
+
+#document-content [id^="section-"]::after {
+  content: "";
+  display: table;
+  clear: both;
+}
+
+#document-content h1,
+#document-content h2 {
+  clear: both;
+}
+
+/* A selectable block invites the click that selects it. */
+#document-content figure,
+#document-content table,
+#document-content img:not(figure img) {
+  cursor: pointer;
+}

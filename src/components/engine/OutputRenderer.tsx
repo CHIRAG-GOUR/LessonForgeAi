@@ -22,6 +22,7 @@ import { fetchInlineAssets } from '@/lib/export/document';
 import { readBranding } from '@/lib/export/branding';
 import DocumentOutline from './DocumentOutline';
 import SectionRefiner from './SectionRefiner';
+import MediaLayoutEditor, { applyMediaLayout, mediaKey, type MediaLayout } from './MediaLayoutEditor';
 import { getToolConfig } from '@/config/tools';
 import { buildVisualAidHTML, isVisualAidItem } from './renderers/utils';
 
@@ -1005,6 +1006,24 @@ const BASE_EXPORT_STYLES = `
   }
   .lf-page-break > span { display: none !important; }
 
+  /* ── Wrapped media ──
+     A resized diagram carries its width and float as inline styles. Two things have to hold in
+     print that do not matter on screen: a float must never escape the section it belongs to, and
+     a wrapped block must not be split across a page. */
+  [data-lf-wrap] {
+    max-width: 100%;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  [data-lf-wrap] img { width: 100%; height: auto; max-height: none; }
+  /* Clearfix: without it a float at the end of a section overlaps the next heading. */
+  [id^="section-"]::after {
+    content: "";
+    display: table;
+    clear: both;
+  }
+  h1, h2 { clear: both; }
+
   /* ── Pagination ──
      A heading marooned at the foot of a page, a rubric row split down the middle, or a
      one-line orphan carried onto the next page are the three things that make an otherwise
@@ -1120,6 +1139,10 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   // Diagram render progress, surfaced in the toolbar so the teacher knows visuals are still
   // arriving rather than wondering why a card says "Generating".
   const [imageProgress, setImageProgress] = useState({ done: 0, total: 0 });
+  // Size and text-wrap chosen per diagram or table. The document body is rebuilt from the data
+  // whenever a diagram lands or a section is rewritten, so without replaying these the teacher's
+  // layout would silently snap back to full width.
+  const mediaLayoutsRef = useRef<Map<string, MediaLayout>>(new Map());
 
   // AI Diagram Modal State
   const [isAiImageModalOpen, setIsAiImageModalOpen] = useState(false);
@@ -1320,6 +1343,15 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
     if (html && html !== lastInjectedRef.current) {
       applyProgressiveHTML(contentRef.current, html, isStreaming);
       lastInjectedRef.current = html;
+
+      if (mediaLayoutsRef.current.size > 0) {
+        contentRef.current
+          .querySelectorAll<HTMLElement>('figure, table, img:not(figure img), [data-lf-block]')
+          .forEach(el => {
+            const layout = mediaLayoutsRef.current.get(mediaKey(el));
+            if (layout) applyMediaLayout(el, layout);
+          });
+      }
     }
   }, [localData, toolId, isStreaming]);
 
@@ -2360,6 +2392,18 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         }`}
       >
       {!slidesArray && <DocumentOutline documentRef={contentRef} revision={localData} />}
+      {!slidesArray && (
+        <MediaLayoutEditor
+          documentRef={contentRef}
+          disabled={isStreaming}
+          onLayoutChange={(key, layout) => {
+            mediaLayoutsRef.current.set(key, layout);
+            // The body changed outside React; keep the injection cache in step so the next data
+            // update does not treat this as stale and rebuild over it.
+            lastInjectedRef.current = contentRef.current?.innerHTML || lastInjectedRef.current;
+          }}
+        />
+      )}
       {!slidesArray && (
         <SectionRefiner
           documentRef={contentRef}
