@@ -18,6 +18,7 @@ import { updateGeneration } from '@/lib/firebase/firestore';
 import { getToolRenderer } from './renderers';
 import { getToolExportStyles, getWordCompatStyles } from './renderers/exportStyles';
 import { exportToPdf, exportToWord } from '@/lib/export/writers';
+import { fetchInlineAssets } from '@/lib/export/document';
 import { getToolConfig } from '@/config/tools';
 import { buildVisualAidHTML, isVisualAidItem } from './renderers/utils';
 
@@ -361,7 +362,7 @@ const buildHandoutsHTML = (handouts: Record<string, unknown>[]): string => {
           </ol>
         ` : ''}
         ${answerKey.length > 0 ? `
-          <details style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+          <details data-teacher-only="true" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
             <summary style="cursor:pointer;padding:10px 14px;font-weight:700;color:#0d9488;font-size:12.5px;">📋 Teacher Answer Key (${answerKey.length})</summary>
             <div style="padding:2px 14px 12px 14px;">
               ${answerKey.map((a, qi) => `
@@ -1380,6 +1381,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   // The tool's display name, for the subtitle line on exported documents. `formatKey(toolId)`
   // rendered the raw id ("Lesson-forge") on the front page of every export.
   const exportSubtitle = (toolId && getToolConfig(toolId)?.name) || undefined;
+  const studentHidden = (toolId && getToolConfig(toolId)?.studentHidden) || [];
 
   // ---- Print / Export to PDF ----
   const handlePrint = async () => {
@@ -1391,7 +1393,8 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         title: extractCleanTitle(localData.title),
         subtitle: exportSubtitle,
         styles: buildExportStyles(toolId, 'print'),
-        studentMode: isStudentMode
+        studentMode: isStudentMode,
+        studentHidden
       });
     } catch (err) {
       console.error('PDF export failed:', err);
@@ -1411,7 +1414,8 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         title: extractCleanTitle(localData.title),
         subtitle: exportSubtitle,
         styles: buildExportStyles(toolId, 'word'),
-        studentMode: isStudentMode
+        studentMode: isStudentMode,
+        studentHidden
       });
       // Say so rather than letting the teacher discover empty boxes after emailing the file.
       if (total > 0 && inlined < total) {
@@ -1502,6 +1506,19 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
       const pptxgen = (await import("pptxgenjs")).default;
       const pptx = new pptxgen();
       pptx.layout = "LAYOUT_16x9";
+
+      // pptxgenjs does not download anything when `addImage` is called — it queues the URL and
+      // fetches it with XMLHttpRequest inside `writeFile()`. That fetch is CORS-gated, so a
+      // remote diagram either vanished from the deck or threw late enough to fail the whole
+      // export with a generic error. Resolving the bytes up front, through the same server-side
+      // proxy the Word export uses, removes the browser from the equation entirely.
+      const slideImageUrls = includeImages
+        ? slidesArray
+            .map(slide => String(slide.imageUrl || slide.image || ''))
+            .filter(url => /^https?:\/\//i.test(url))
+        : [];
+      const slideImages = slideImageUrls.length ? await fetchInlineAssets(slideImageUrls) : {};
+      let missingImages = 0;
       
       const cleanDocTitle = extractCleanTitle(localData.title);
       pptx.title = cleanDocTitle;
@@ -1599,15 +1616,27 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         }
 
         if (includeImages && imgUrl) {
-          try {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            slide.addImage({ path: imgUrl, x: imgX as any, y: imgY as any, w: imgW as any, h: imgH as any, sizing: { type: 'cover', w: imgW as any, h: imgH as any } });
-          } catch(e) {
-            console.warn("Could not add image", e);
+          // `data` takes the bytes directly; only an already-inline image can use `path`
+          // safely, because anything remote would be re-fetched at write time.
+          const inline = slideImages[imgUrl] || (imgUrl.startsWith('data:') ? imgUrl : '');
+          if (inline) {
+            slide.addImage({
+              data: inline,
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              x: imgX as any, y: imgY as any, w: imgW as any, h: imgH as any,
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              sizing: { type: 'cover', w: imgW as any, h: imgH as any }
+            });
+          } else {
+            // The slide keeps its layout rather than reflowing around a hole.
+            missingImages++;
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             slide.addShape(pptx.ShapeType.rect, { x: imgX as any, y: imgY as any, w: imgW as any, h: imgH as any, fill: { color: 'E2E8F0' } });
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            slide.addText('Image Placeholder', { x: imgX as any, y: imgY as any, w: imgW as any, h: imgH as any, color: '64748B', align: 'center', valign: 'middle' });
+            slide.addText('Diagram unavailable', {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              x: imgX as any, y: imgY as any, w: imgW as any, h: imgH as any,
+              color: '64748B', align: 'center', valign: 'middle', fontSize: 12
+            });
           }
         }
 
@@ -1638,6 +1667,12 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
       }
       
       await pptx.writeFile({ fileName: cleanDocTitle + ".pptx" });
+      if (missingImages > 0) {
+        alert(
+          `Deck downloaded. ${missingImages} diagram(s) could not be embedded and appear as ` +
+          `placeholders — regenerate them in the document, then export again.`
+        );
+      }
     } catch (err) {
       console.error(err);
       alert("Error generating PowerPoint file. Please try again.");
