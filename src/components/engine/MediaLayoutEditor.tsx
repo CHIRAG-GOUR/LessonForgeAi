@@ -12,6 +12,9 @@ export interface MediaLayout {
   wrap: WrapMode;
 }
 
+/** Blocks a teacher can move and resize. */
+const SELECTABLE = 'figure, table, img:not(figure img), [data-lf-block]';
+
 interface Props {
   documentRef: React.RefObject<HTMLDivElement | null>;
   /** Called whenever a block's size or wrap changes, so the choice can be remembered. */
@@ -20,9 +23,6 @@ interface Props {
   disabled?: boolean;
 }
 
-/** Blocks a teacher can move and resize. */
-const SELECTABLE = 'figure, table, img:not(figure img), [data-lf-block]';
-
 const MIN_WIDTH = 20;
 const MAX_WIDTH = 100;
 /** Below this a floated block is not worth wrapping text around. */
@@ -30,16 +30,24 @@ const WRAP_MAX_WIDTH = 70;
 
 /**
  * A stable identity for a block, so its layout can be restored after the document is rebuilt.
- * The image source is unique per document; anything else falls back to its position.
+ *
+ * Keyed on the image source *and* the block's position. Source alone is not unique: the shared
+ * vault happily returns one asset for two differently-worded prompts, so a document can hold two
+ * distinct diagram cards showing the same picture — and keying on source alone made resizing one
+ * of them silently move the other on the next rebuild.
  */
 export function mediaKey(el: HTMLElement): string {
   const img = el.matches('img') ? (el as HTMLImageElement) : el.querySelector('img');
-  const src = img?.getAttribute('src') || '';
-  if (src && !src.startsWith('data:')) return src;
-  if (src.startsWith('data:')) return `data:${src.length}`;
-  const section = el.closest('[id^="section-"]')?.id || 'doc';
-  const siblings = Array.from(el.parentElement?.children || []);
-  return `${section}#${siblings.indexOf(el)}`;
+  const rawSrc = img?.getAttribute('src') || '';
+  // A data URI is far too long to key on; its length is enough to tell two of them apart here.
+  const src = rawSrc.startsWith('data:') ? `data:${rawSrc.length}` : rawSrc;
+
+  const section = el.closest('[id^="section-"]');
+  const sectionId = section?.id || 'doc';
+  const peers = Array.from((section || el.ownerDocument).querySelectorAll(SELECTABLE));
+  const position = peers.indexOf(el);
+
+  return `${sectionId}#${position}|${src}`;
 }
 
 /** Writes a layout onto an element. Exported so it can be replayed after a re-render. */
