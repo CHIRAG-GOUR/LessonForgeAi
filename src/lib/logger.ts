@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase/admin';
+import { MODELS } from '@/lib/gemini/models';
 
 export type LogLevel = 'info' | 'warn' | 'error' | 'fatal';
 export type LogCategory = 'general' | 'api' | 'auth' | 'generation' | 'firebase' | 'gemini' | 'smtp';
@@ -52,7 +53,7 @@ function seedBaselineLogs() {
       message: 'Gemini AI Generation Engine pipeline initialized',
       endpoint: '/lib/gemini/client',
       statusCode: 200,
-      details: { models: ['gemini-2.5-pro', 'gemini-2.5-flash'] },
+      details: { models: [MODELS.document, MODELS.fast, MODELS.image] },
       timeOffsetMs: 80000
     },
     {

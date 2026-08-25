@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
+import { MODELS } from '@/lib/gemini/models';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { errorMessage } from '@/lib/errors';
 
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
     promptString += "Assistant: ";
 
     const response = await gemini.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: MODELS.fast,
       contents: promptString,
     });
 

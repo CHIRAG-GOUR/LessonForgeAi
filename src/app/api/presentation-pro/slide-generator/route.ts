@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
+import { MODELS } from '@/lib/gemini/models';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { errorMessage } from '@/lib/errors';
 
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest) {
     };
 
     const response = await gemini.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: MODELS.document,
       contents: [{ role: 'user', parts: [{ text: "Generate the slide content now." }] }],
       config: {
         systemInstruction: systemPrompt,

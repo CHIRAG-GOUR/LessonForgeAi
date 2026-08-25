@@ -1,7 +1,13 @@
 import { gemini } from '@/lib/gemini/client';
+import { MODELS } from '@/lib/gemini/models';
 import { findMatchingImage, saveImageToVault } from '@/lib/firebase/image-vault';
 
-const IMAGE_MODEL = 'gemini-3.1-flash-lite-image';
+const IMAGE_MODEL = MODELS.image;
+
+// 1K is the largest size that still reads crisply at A4 print width and on a classroom
+// projector. Leaving the size unset let the model pick, which measured ~1s slower per diagram
+// for no visible gain on the page.
+const IMAGE_SIZE = '1K';
 
 export interface GenerateImageOptions {
   prompt: string;
@@ -18,6 +24,12 @@ export interface GeneratedImage {
   reuseCount: number;
   primaryTopic?: string;
   possibleTopics?: string[];
+  /**
+   * Resolves when the vault has finished indexing this asset for future reuse. The image is
+   * already usable before this settles — callers keep it only so a serverless request can stay
+   * alive long enough for the write to land.
+   */
+  indexing?: Promise<void>;
 }
 
 /**
@@ -59,7 +71,10 @@ async function generateWithRetry(finalPrompt: string, attempts = 3): Promise<{ d
       const response = await gemini.models.generateContent({
         model: IMAGE_MODEL,
         contents: finalPrompt,
-        config: { responseModalities: ['IMAGE'] }
+        config: {
+          responseModalities: ['IMAGE'],
+          imageConfig: { imageSize: IMAGE_SIZE }
+        }
       });
       const image = extractInlineImage(response);
       if (image) return image;
@@ -96,9 +111,16 @@ export async function generateEducationalImage(options: GenerateImageOptions): P
     }
   }
 
+  // Label legibility is the single most common defect in generated classroom diagrams, and the
+  // negative clause is what suppresses the decorative pseudo-text these models otherwise add.
   const finalPrompt =
-    `[Art Style: ${artStyle}] ${prompt}, educational visual, high quality, presentation slide ready, ` +
-    `clean composition, accurate and correctly spelled labels, distinct unique details`;
+    `[Art Style: ${artStyle}] ${prompt}. ` +
+    `Educational reference diagram suitable for a printed worksheet and a classroom projector: ` +
+    `high resolution, sharp edges, generous margins, strong figure-to-ground contrast, ` +
+    `every label spelled correctly in a plain sans-serif face large enough to read when the ` +
+    `image is printed at half width, labels connected to what they name with thin leader lines, ` +
+    `no overlapping text, no watermark, no signature, no lorem-ipsum or invented lettering, ` +
+    `no cropped subject matter.`;
 
   const image = await generateWithRetry(finalPrompt);
 
@@ -116,7 +138,8 @@ export async function generateEducationalImage(options: GenerateImageOptions): P
       cached: false,
       reuseCount: stored.reuseCount,
       primaryTopic: stored.primaryTopic,
-      possibleTopics: stored.possibleTopics
+      possibleTopics: stored.possibleTopics,
+      indexing: stored.indexing
     };
   } catch (saveErr) {
     console.error('Failed to save image to Firebase Storage vault:', saveErr);

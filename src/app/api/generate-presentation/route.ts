@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
+import { MODELS } from '@/lib/gemini/models';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { encodeEvent } from '@/lib/streaming/protocol';
 import { errorMessage } from '@/lib/errors';
@@ -215,7 +216,7 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
 
         try {
           const response = await gemini.models.generateContent({
-            model: 'gemini-2.5-flash',
+            model: MODELS.document,
             contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
             config: {
               systemInstruction: PRESENTATION_SYSTEM_PROMPT,

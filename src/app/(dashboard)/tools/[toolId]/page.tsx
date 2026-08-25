@@ -24,6 +24,8 @@ import { useAuth } from '@/lib/firebase/AuthContext';
 import { getGeneration, saveGeneration } from '@/lib/firebase/firestore';
 import { apiFetch } from '@/lib/api-client';
 import { consumeEventStream } from '@/lib/streaming/protocol';
+import { parsePartialJson } from '@/lib/streaming/partial-json';
+import GenerationProgress from '@/components/engine/GenerationProgress';
 
 const TOOL_ICONS: Record<string, { icon: any; color: string; bg: string }> = {
   'lesson-forge': { icon: BookOpen, color: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-50 dark:bg-teal-950/40' },
@@ -40,18 +42,15 @@ const TOOL_ICONS: Record<string, { icon: any; color: string; bg: string }> = {
   'presentation-pro': { icon: Wand2, color: 'text-amber-500 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/40' },
 };
 
-function attemptJsonRepair(jsonString: string): Record<string, unknown> | null {
-  try {
-    return JSON.parse(jsonString);
-  } catch {
-    try {
-      let cleaned = jsonString.trim();
-      if (!cleaned.endsWith('}')) cleaned += '}';
-      return JSON.parse(cleaned);
-    } catch {
-      return null;
-    }
-  }
+/**
+ * Lists the document's top-level sections in the order the model writes them.
+ * The response schema's property order is that order, so the checklist can be shown in full
+ * before a single character has arrived.
+ */
+function schemaSectionOrder(schema: unknown): string[] {
+  const properties = (schema as { properties?: Record<string, unknown> } | undefined)?.properties;
+  if (!properties || typeof properties !== 'object') return [];
+  return Object.keys(properties);
 }
 
 function sanitizeLoopingText(obj: unknown): unknown {
@@ -88,6 +87,9 @@ function ToolView({ toolId }: { toolId: string }) {
   const [showPromptEditor, setShowPromptEditor] = useState(false);
   const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>('apple-keynote');
   const [wasTruncated, setWasTruncated] = useState(false);
+  // Live build-out state: which sections have landed and how much text has arrived.
+  const [streamedSections, setStreamedSections] = useState<string[]>([]);
+  const [streamedChars, setStreamedChars] = useState(0);
 
   // Load user profile for default values
   useEffect(() => {
@@ -182,10 +184,59 @@ function ToolView({ toolId }: { toolId: string }) {
     }
   }
 
+  const sectionOrder = schemaSectionOrder(tool.outputSchema);
   const isPresentationTool = tool.id === 'presentation-generator';
   const isPresentationPro = tool.id === 'presentation-pro';
   const meta = TOOL_ICONS[tool.id] || { icon: BookOpen, color: 'text-teal-600', bg: 'bg-teal-50' };
   const ToolIcon = meta.icon;
+
+  /**
+   * Reads a generation stream, repainting the document as each section lands.
+   *
+   * Two gates keep the repaint rate sane without ever stalling it: the accumulated text must
+   * have grown by a small character budget, and at least `MIN_REPAINT_GAP_MS` must have passed.
+   * The character budget is small on purpose — the model emits roughly 250 characters per
+   * chunk, so the old 2,000-character gate meant several seconds of frozen screen between
+   * repaints.
+   *
+   * Deliberately *not* `requestAnimationFrame`: a browser suspends animation frames for a tab
+   * that is not compositing, so coalescing onto one turned a backgrounded generation into a
+   * single jump at the end — the exact behaviour this is meant to replace.
+   */
+  const consumeGeneration = async (
+    body: ReadableStream<Uint8Array>,
+    apply: (doc: Record<string, unknown>) => void
+  ) => {
+    const PREVIEW_GROWTH_CHARS = 240;
+    const MIN_REPAINT_GAP_MS = 60;
+
+    let lastPreviewLength = 0;
+    let lastPaintedAt = 0;
+    let latest: Record<string, unknown> | null = null;
+
+    const paint = (doc: Record<string, unknown>) => {
+      latest = doc;
+      lastPaintedAt = Date.now();
+      apply(doc);
+      setStreamedSections(Object.keys(doc));
+    };
+
+    const result = await consumeEventStream(body, (accumulated) => {
+      setStreamedChars(accumulated.length);
+      if (accumulated.length - lastPreviewLength < PREVIEW_GROWTH_CHARS) return;
+      if (Date.now() - lastPaintedAt < MIN_REPAINT_GAP_MS) return;
+      lastPreviewLength = accumulated.length;
+
+      const partial = parsePartialJson(accumulated);
+      if (!partial || Object.keys(partial).length === 0) return;
+      paint(partial);
+    });
+
+    // The tail of the stream can fall inside the throttle window; make sure the last state the
+    // parser produced is on screen before the caller swaps in the fully-parsed document.
+    if (latest) setStreamedSections(Object.keys(latest));
+    return result;
+  };
 
   const handleSubmit = async (data: Record<string, unknown>) => {
     if (userData && userData.isVerified === false) {
@@ -195,6 +246,9 @@ function ToolView({ toolId }: { toolId: string }) {
 
     setIsLoading(true);
     setOutput(null);
+    setStreamedSections([]);
+    setStreamedChars(0);
+    setWasTruncated(false);
     setLastInputs(data);
     setShowPromptEditor(false);
 
@@ -238,20 +292,11 @@ function ToolView({ toolId }: { toolId: string }) {
       let parsedOutput: Record<string, unknown> | null = null;
 
       if (response.body) {
-        let lastPreviewLength = 0;
-        const PREVIEW_GROWTH_CHARS = 2000;
-
-        const result = await consumeEventStream(response.body, (accumulated) => {
-          if (accumulated.length - lastPreviewLength < PREVIEW_GROWTH_CHARS) return;
-          lastPreviewLength = accumulated.length;
-
-          const repaired = attemptJsonRepair(accumulated);
-          if (repaired && Object.keys(repaired).length > 0) {
-            if (isPresentationPro) {
-              setOutline(repaired as unknown as PresentationOutline);
-            } else {
-              setOutput(repaired);
-            }
+        const result = await consumeGeneration(response.body, (partial) => {
+          if (isPresentationPro) {
+            setOutline(partial as unknown as PresentationOutline);
+          } else {
+            setOutput(partial);
           }
         });
 
@@ -261,7 +306,7 @@ function ToolView({ toolId }: { toolId: string }) {
           parsedOutput = JSON.parse(result.text);
           setWasTruncated(result.truncated);
         } catch {
-          parsedOutput = attemptJsonRepair(result.text);
+          parsedOutput = parsePartialJson(result.text);
           setWasTruncated(true);
         }
       } else {
@@ -328,6 +373,8 @@ function ToolView({ toolId }: { toolId: string }) {
     if (!promptToSend.trim() || !lastInputs) return;
 
     setIsRefining(true);
+    setStreamedSections([]);
+    setStreamedChars(0);
     try {
       const response = await apiFetch('/api/generate', {
         method: 'POST',
@@ -341,12 +388,43 @@ function ToolView({ toolId }: { toolId: string }) {
       });
 
       if (!response.ok) throw new Error('Refinement failed');
-      const data = await response.json();
-      setOutput(data);
+
+      // `/api/generate` answers with the same newline-framed event stream as a first
+      // generation. Reading it with `response.json()` threw on the very first heartbeat frame,
+      // which is why every refinement reported failure — decode the frames instead, and repaint
+      // the document as the revision streams in.
+      if (!response.body) throw new Error('Refinement returned an empty response');
+
+      const result = await consumeGeneration(response.body, (partial) => {
+        if (isPresentationPro) {
+          setOutline(partial as unknown as PresentationOutline);
+        } else {
+          setOutput(partial);
+        }
+      });
+      if (result.error) throw new Error(result.error);
+
+      let refined: Record<string, unknown> | null;
+      try {
+        refined = JSON.parse(result.text);
+        setWasTruncated(result.truncated);
+      } catch {
+        refined = parsePartialJson(result.text);
+        setWasTruncated(true);
+      }
+      if (!refined) throw new Error('Refinement returned an unreadable document');
+
+      const sanitized = sanitizeLoopingText(refined) as Record<string, unknown>;
+      if (isPresentationPro) {
+        setOutline(sanitized as unknown as PresentationOutline);
+      } else {
+        setOutput(sanitized);
+      }
       if (!customPrompt) setRefinementPrompt("");
     } catch (err) {
       console.error(err);
-      alert('Refinement failed. Please try again.');
+      const message = err instanceof Error ? err.message : 'Refinement failed. Please try again.';
+      alert(message);
     } finally {
       setIsRefining(false);
     }
@@ -426,23 +504,21 @@ function ToolView({ toolId }: { toolId: string }) {
           </div>
         )}
 
-        {/* LOADING SPINNER SCREEN */}
+        {/* LIVE BUILD-OUT PANEL — shown until the first section lands */}
         {(!output && !outline && (isLoading || isRefining)) ? (
-          <div className="py-24 flex items-center justify-center">
-            <div className="flex flex-col items-center text-center space-y-4 max-w-sm">
-              <div className="relative">
-                <div className="w-16 h-16 border-4 border-teal-200 dark:border-teal-900/60 border-t-teal-600 rounded-full animate-spin" />
-                <Sparkles className="w-7 h-7 text-teal-600 absolute inset-0 m-auto animate-pulse" />
-              </div>
-              <div className="space-y-1.5">
-                <p className="text-base font-bold text-slate-900 dark:text-white">
-                  {isRefining ? 'Refining Educational Material...' : isPresentationTool ? 'Designing Slide Deck...' : 'Forging Comprehensive Material...'}
-                </p>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Synthesizing learning objectives, timeline, instructional flow, and pedagogy in real time.
-                </p>
-              </div>
-            </div>
+          <div className="py-16 flex items-center justify-center">
+            <GenerationProgress
+              sections={sectionOrder}
+              completed={streamedSections}
+              charCount={streamedChars}
+              label={
+                isRefining
+                  ? 'Refining your document'
+                  : isPresentationTool
+                    ? 'Designing your slide deck'
+                    : 'Forging your document'
+              }
+            />
           </div>
         ) : (!output && !outline) || showPromptEditor ? (
           
@@ -546,6 +622,18 @@ function ToolView({ toolId }: { toolId: string }) {
         {/* OUTPUT RENDERED DOCUMENT VIEW */}
         {(output || outline) && (
           <div className="space-y-6 max-w-5xl mx-auto">
+
+            {/* Still streaming — keep the checklist in view above the growing document */}
+            {(isLoading || isRefining) && (
+              <div className="no-print rounded-2xl border border-teal-200/70 dark:border-teal-900/70 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md p-4 shadow-2xs">
+                <GenerationProgress
+                  sections={sectionOrder}
+                  completed={streamedSections}
+                  charCount={streamedChars}
+                  label={isRefining ? 'Refining your document' : 'Forging your document'}
+                />
+              </div>
+            )}
             
             {/* Output Component */}
             <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-sm">
@@ -562,7 +650,7 @@ function ToolView({ toolId }: { toolId: string }) {
               ) : isPresentationTool && output ? (
                 <PresentationRenderer data={output} generationId={generationId} toolId={tool.id} inputs={lastInputs} />
               ) : (
-                <OutputRenderer data={output} onRefineSection={(prompt) => handleRefine(prompt)} autoFactCheck={!!tool.autoFactCheck} toolId={tool.id} inputs={lastInputs} generationId={generationId} />
+                <OutputRenderer data={output} onRefineSection={(prompt) => handleRefine(prompt)} autoFactCheck={!!tool.autoFactCheck} toolId={tool.id} inputs={lastInputs} generationId={generationId} isStreaming={isLoading || isRefining} />
               )}
 
               {wasTruncated && !isLoading && !isRefining && (

@@ -17,6 +17,8 @@ import FeedbackButtons from '@/components/engine/FeedbackButtons';
 import { updateGeneration } from '@/lib/firebase/firestore';
 import { getToolRenderer } from './renderers';
 import { getToolExportStyles, getWordCompatStyles } from './renderers/exportStyles';
+import { exportToPdf, exportToWord } from '@/lib/export/writers';
+import { getToolConfig } from '@/config/tools';
 import { buildVisualAidHTML, isVisualAidItem } from './renderers/utils';
 
 // Helper: convert camelCase key to Title Case
@@ -849,9 +851,77 @@ const buildDocumentHTML = (docData: Record<string, unknown> | null | undefined, 
   return html;
 };
 
+/**
+ * Writes freshly-built document HTML into the live container one block at a time.
+ *
+ * Assigning `innerHTML` wholesale tore down and rebuilt every section on each repaint, which is
+ * why a streaming document appeared to land in one jump: there was no moment at which one
+ * section existed and the next did not. Comparing block by block means an unchanged section is
+ * left untouched in the DOM, the section currently being written is swapped in place, and a
+ * genuinely new section is appended — so it can be animated in on arrival.
+ *
+ * The comparison is positional and renderer-agnostic: it works for the generic builder and for
+ * every dedicated per-tool renderer without either having to label its output.
+ */
+const applyProgressiveHTML = (container: HTMLElement, html: string, animate: boolean): void => {
+  const staging = document.createElement("div");
+  staging.innerHTML = html;
+  const incoming = Array.from(staging.children) as HTMLElement[];
+
+  for (let i = 0; i < incoming.length; i++) {
+    const next = incoming[i];
+    const existing = container.children[i] as HTMLElement | undefined;
+
+    if (!existing) {
+      // A section that did not exist a moment ago — fade it in.
+      if (animate) next.classList.add("lf-stream-in");
+      container.appendChild(next);
+      continue;
+    }
+
+    if (existing.outerHTML === next.outerHTML) continue;
+    // The section is still being written. Swap it without re-animating, or the block the reader
+    // is currently watching would restart its entry animation on every chunk.
+    container.replaceChild(next, existing);
+  }
+
+  // Sections removed by a refinement.
+  while (container.children.length > incoming.length) {
+    container.removeChild(container.children[container.children.length - 1]);
+  }
+
+  // Mark the block being written so it can carry a caret while the model is mid-sentence.
+  Array.from(container.children).forEach(child => child.classList.remove("lf-stream-active"));
+  if (animate && container.lastElementChild) {
+    container.lastElementChild.classList.add("lf-stream-active");
+  }
+};
+
 // ---- Shared clean stylesheet for Word/PDF exports (no Tailwind) ----
 const BASE_EXPORT_STYLES = `
-  @page { size: A4; margin: 20mm 18mm; }
+  @page {
+    size: A4;
+    margin: 18mm 16mm 20mm 16mm;
+  }
+  /* The title block both exports open with. */
+  .lf-doc-head {
+    border-bottom: 2.5px solid #0f766e;
+    padding-bottom: 8px;
+    margin-bottom: 18px;
+  }
+  .lf-doc-title {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 19pt;
+    font-weight: bold;
+    color: #0f172a;
+    line-height: 1.25;
+  }
+  .lf-doc-meta {
+    font-size: 9pt;
+    color: #64748b;
+    margin-top: 3px;
+    letter-spacing: 0.02em;
+  }
   body {
     font-family: 'Segoe UI', Calibri, Arial, sans-serif;
     font-size: 11pt;
@@ -903,11 +973,39 @@ const BASE_EXPORT_STYLES = `
   table { border-collapse: collapse; width: 100%; margin: 10px 0; }
   th, td { border: 1px solid #999; padding: 6px 10px; text-align: left; font-size: 10pt; }
   th { background: #f0f0f0; font-weight: 600; }
-  img { max-width: 100%; display: block; margin: 10px auto; }
+  img {
+    max-width: 100%;
+    max-height: 150mm;
+    display: block;
+    margin: 10px auto;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
   details > *:not(summary) { display: block !important; }
   details summary { list-style: none; }
   .img-insert-btn, .add-block-bar, [data-no-export] { display: none !important; }
+  /* Diagrams that never arrived are stripped before export; this is a belt-and-braces guard. */
+  [data-lf-pending] { display: none !important; }
+  .lf-stream-active::after { display: none !important; }
   .proofread-correction { color: #1a1a1a !important; font-weight: inherit !important; }
+
+  /* ── Pagination ──
+     A heading marooned at the foot of a page, a rubric row split down the middle, or a
+     one-line orphan carried onto the next page are the three things that make an otherwise
+     good export look unprofessional when a teacher prints thirty copies. */
+  h1, h2, h3 {
+    page-break-after: avoid;
+    break-after: avoid-page;
+    page-break-inside: avoid;
+  }
+  p, li, blockquote {
+    orphans: 3;
+    widows: 3;
+  }
+  tr, th, td { page-break-inside: avoid; break-inside: avoid; }
+  thead { display: table-header-group; }
+  tfoot { display: table-footer-group; }
+  ul, ol { page-break-inside: auto; }
 `;
 
 /** Build complete export stylesheet: base + per-tool overrides */
@@ -951,13 +1049,15 @@ interface SlideItem {
 }
 
 // ---- The OutputRenderer Component ----
-export default function OutputRenderer({ data, onRefineSection: _onRefineSection, autoFactCheck = false, toolId, inputs, generationId }: {
+export default function OutputRenderer({ data, onRefineSection: _onRefineSection, autoFactCheck = false, toolId, inputs, generationId, isStreaming = false }: {
   data: Record<string, unknown> | null | undefined;
   onRefineSection?: (prompt: string) => void;
   autoFactCheck?: boolean;
   toolId?: string;
   inputs?: Record<string, unknown> | null;
   generationId?: string | null;
+  /** True while the document is still arriving from the model. */
+  isStreaming?: boolean;
 }) {
   const [localData, setLocalData] = useState<Record<string, unknown> | null>(data || null);
   const [isStudentMode, setIsStudentMode] = useState(false);
@@ -965,6 +1065,8 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   const [showAddBlockMenu, setShowAddBlockMenu] = useState<string | null>(null);
   const [activeFormats, setActiveFormats] = useState<Record<string, boolean>>({});
   const [isExportingPptx, setIsExportingPptx] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isExportingWord, setIsExportingWord] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -997,6 +1099,9 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   // `isGenerating` marker, so without this guard the same prompt is re-requested — and re-billed —
   // once per completed image.
   const requestedImagePromptsRef = useRef<Set<string>>(new Set());
+  // Diagram render progress, surfaced in the toolbar so the teacher knows visuals are still
+  // arriving rather than wondering why a card says "Generating".
+  const [imageProgress, setImageProgress] = useState({ done: 0, total: 0 });
 
   // AI Diagram Modal State
   const [isAiImageModalOpen, setIsAiImageModalOpen] = useState(false);
@@ -1093,6 +1198,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
       // A new document gets a clean slate; otherwise its diagrams would be skipped as
       // "already requested" by the previous document's dedupe keys.
       requestedImagePromptsRef.current = new Set();
+      setImageProgress({ done: 0, total: 0 });
       setLocalData(data || null);
     }
   }, [data]);
@@ -1100,20 +1206,38 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   // ---- Illustrate the document (server-orchestrated) ----
   // The server reads the image prompts out of the document itself and streams each finished
   // diagram back, so prompt selection, deduplication and rate limiting all live in one place
-  // instead of being driven from the browser.
-  const illustratedRef = useRef<Record<string, unknown> | null | undefined>(null);
+  // instead of being driven from the browser. One pass runs per finished document.
   useEffect(() => {
-    if (!localData || illustratedRef.current === data) return;
-    if (findImageTargets(localData).length === 0) return;
-    illustratedRef.current = data;
+    if (!localData) return;
+    // Nothing is illustrated until the model has finished writing. While the document streams
+    // in, its object identity changes on every repaint — starting a pass per repaint fired
+    // dozens of overlapping illustration streams for one generation and billed every one of
+    // them, because the shared vault has not stored a result yet when the next pass starts.
+    if (isStreaming) return;
 
+    const targets = findImageTargets(localData);
+    if (targets.length === 0) return;
+
+    // Key the pass on the outstanding prompts, not on object identity: each finished image is a
+    // state update that produces a new object, and a refinement that adds a diagram must still
+    // trigger a pass. Once every prompt here has been requested, there is nothing left to do.
+    const outstanding = targets
+      .map(t => t.prompt)
+      .filter(prompt => !requestedImagePromptsRef.current.has(prompt));
+    if (outstanding.length === 0) return;
+    outstanding.forEach(prompt => requestedImagePromptsRef.current.add(prompt));
+
+    const controller = new AbortController();
     let cancelled = false;
+
+    setImageProgress({ done: 0, total: targets.length });
 
     const applyPatch = (path: (string | number)[], url: string | null, prompt?: string) => {
       setLocalData((prev) => {
         if (!prev) return prev;
         return patchImageAtPath(prev, path, url, prompt) as Record<string, unknown>;
       });
+      setImageProgress(prev => ({ done: prev.done + 1, total: prev.total }));
     };
 
     (async () => {
@@ -1121,22 +1245,31 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         const response = await apiFetch('/api/generate-document-images', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ document: localData })
+          body: JSON.stringify({ document: localData }),
+          signal: controller.signal
         });
         if (!response.ok || !response.body) return;
 
         await consumeImageStream(response.body, (event: StreamEvent) => {
           if (cancelled) return;
-          if (event.t === 'img') applyPatch(event.path, event.url, event.prompt);
+          // The server dedupes and caps the target list, so its count is the authority — the
+          // local scan can over-count prompts the server merged.
+          if (event.t === 'imgplan') setImageProgress({ done: 0, total: event.total });
+          else if (event.t === 'img') applyPatch(event.path, event.url, event.prompt);
           else if (event.t === 'imgfail') applyPatch(event.path, null, event.prompt);
         });
       } catch (err) {
-        console.error('Document illustration failed:', err);
+        if (!cancelled) console.error('Document illustration failed:', err);
+      } finally {
+        if (!cancelled) setImageProgress(prev => ({ ...prev, done: prev.total }));
       }
     })();
 
-    return () => { cancelled = true; };
-  }, [localData, data]);
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [localData, isStreaming]);
 
 
   // ---- Inject HTML into contentEditable div when data changes (non-slides only) ----
@@ -1153,10 +1286,10 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
     const html = buildDocumentHTML(localData, toolId);
     // Only inject if the data actually changed (prevents wiping user edits)
     if (html && html !== lastInjectedRef.current) {
-      contentRef.current.innerHTML = html;
+      applyProgressiveHTML(contentRef.current, html, isStreaming);
       lastInjectedRef.current = html;
     }
-  }, [localData]);
+  }, [localData, toolId, isStreaming]);
 
   // ---- Fact check the generated document against grounded web sources ----
   const handleFactCheck = async () => {
@@ -1244,93 +1377,55 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
     }
   };
 
+  // The tool's display name, for the subtitle line on exported documents. `formatKey(toolId)`
+  // rendered the raw id ("Lesson-forge") on the front page of every export.
+  const exportSubtitle = (toolId && getToolConfig(toolId)?.name) || undefined;
+
   // ---- Print / Export to PDF ----
-  const handlePrint = () => {
-    if (!contentRef.current) return;
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) {
-      alert("Please allow popups to export PDF.");
-      return;
+  const handlePrint = async () => {
+    if (!contentRef.current || isExportingPdf) return;
+    setIsExportingPdf(true);
+    try {
+      await exportToPdf({
+        source: contentRef.current,
+        title: extractCleanTitle(localData.title),
+        subtitle: exportSubtitle,
+        styles: buildExportStyles(toolId, 'print'),
+        studentMode: isStudentMode
+      });
+    } catch (err) {
+      console.error('PDF export failed:', err);
+      alert(err instanceof Error ? err.message : 'Could not open the print view.');
+    } finally {
+      setIsExportingPdf(false);
     }
-
-    let bodyHTML = contentRef.current.innerHTML;
-
-    // Student Mode: Hide Answer Keys
-    if (isStudentMode) {
-      const tempDiv = document.createElement("div");
-      tempDiv.innerHTML = bodyHTML;
-      const answerKeySection = tempDiv.querySelector('[id*="answerKey"], [id*="AnswerKey"], [id*="answer_key"]');
-      if (answerKeySection) {
-        answerKeySection.remove();
-      }
-      bodyHTML = tempDiv.innerHTML;
-    }
-
-    const cleanTitle = extractCleanTitle(localData.title);
-
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>${escapeHTML(cleanTitle)}</title>
-          <style>${buildExportStyles(toolId, 'print')}</style>
-        </head>
-        <body>
-          ${bodyHTML}
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => {
-      printWindow.print();
-      printWindow.close();
-    }, 400);
   };
 
   // ---- Export to Word (.doc) ----
-  const handleExportWord = () => {
-    if (!contentRef.current) return;
-
-    let bodyHTML = contentRef.current.innerHTML;
-
-    // Student Mode: Hide Answer Keys
-    if (isStudentMode) {
-      const tempDiv = document.createElement("div");
-      tempDiv.innerHTML = bodyHTML;
-      const answerKeySection = tempDiv.querySelector('[id*="answerKey"], [id*="AnswerKey"], [id*="answer_key"]');
-      if (answerKeySection) {
-        answerKeySection.remove();
+  const handleExportWord = async () => {
+    if (!contentRef.current || isExportingWord) return;
+    setIsExportingWord(true);
+    try {
+      const { inlined, total } = await exportToWord({
+        source: contentRef.current,
+        title: extractCleanTitle(localData.title),
+        subtitle: exportSubtitle,
+        styles: buildExportStyles(toolId, 'word'),
+        studentMode: isStudentMode
+      });
+      // Say so rather than letting the teacher discover empty boxes after emailing the file.
+      if (total > 0 && inlined < total) {
+        alert(
+          `Word file downloaded. ${total - inlined} of ${total} diagram(s) could not be embedded ` +
+          `and will appear only while you are online.`
+        );
       }
-      bodyHTML = tempDiv.innerHTML;
+    } catch (err) {
+      console.error('Word export failed:', err);
+      alert(err instanceof Error ? err.message : 'Could not build the Word document.');
+    } finally {
+      setIsExportingWord(false);
     }
-
-    const cleanTitle = extractCleanTitle(localData.title);
-
-    const docContent = `
-      <html xmlns:o="urn:schemas-microsoft-com:office:office"
-            xmlns:w="urn:schemas-microsoft-com:office:word"
-            xmlns="http://www.w3.org/TR/REC-html40">
-        <head>
-          <meta charset="utf-8">
-          <title>${escapeHTML(cleanTitle)}</title>
-          <style>${buildExportStyles(toolId, 'word')}</style>
-        </head>
-        <body>
-          ${bodyHTML}
-        </body>
-      </html>
-    `;
-
-    const blob = new Blob(["\ufeff" + docContent], { type: "application/msword" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${cleanTitle.replace(/[^a-zA-Z0-9_-]/g, "_")}.doc`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
   };
 
   // ---- Export to TXT ----
@@ -1821,11 +1916,40 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
               : <ShieldCheck className="w-3.5 h-3.5 mr-1.5" />}
             {isFactChecking ? "Checking..." : "Fact Check"}
           </Button>
-          <Button variant="outline" size="sm" onClick={handlePrint} className="text-xs h-8 text-rose-600 border-rose-200 hover:bg-rose-50">
-            <Printer className="w-3.5 h-3.5 mr-1.5" /> PDF
+          {imageProgress.total > 0 && imageProgress.done < imageProgress.total && (
+            <span
+              className="no-print inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-teal-200 dark:border-teal-800 bg-teal-50/70 dark:bg-teal-950/40 text-[11px] font-bold text-teal-700 dark:text-teal-300 tabular-nums"
+              title="Diagrams are still rendering. Exports wait for them automatically."
+            >
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              {imageProgress.done}/{imageProgress.total} diagrams
+            </span>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handlePrint}
+            disabled={isExportingPdf}
+            className="text-xs h-8 text-rose-600 border-rose-200 hover:bg-rose-50 no-print"
+            title="Open the print dialog once every diagram has loaded"
+          >
+            {isExportingPdf
+              ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+              : <Printer className="w-3.5 h-3.5 mr-1.5" />}
+            {isExportingPdf ? "Preparing..." : "PDF"}
           </Button>
-          <Button variant="outline" size="sm" onClick={handleExportWord} className="text-xs h-8 text-blue-600 border-blue-200 hover:bg-blue-50">
-            <Download className="w-3.5 h-3.5 mr-1.5" /> Word
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportWord}
+            disabled={isExportingWord}
+            className="text-xs h-8 text-blue-600 border-blue-200 hover:bg-blue-50 no-print"
+            title="Download a Word document with the diagrams embedded"
+          >
+            {isExportingWord
+              ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+              : <Download className="w-3.5 h-3.5 mr-1.5" />}
+            {isExportingWord ? "Building..." : "Word"}
           </Button>
           <Button variant="outline" size="sm" onClick={handleExportTxt} className="text-xs h-8 text-emerald-600 border-emerald-200 hover:bg-emerald-50">
             <FileText className="w-3.5 h-3.5 mr-1.5" /> TXT

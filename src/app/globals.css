@@ -283,3 +283,49 @@ a, button, input, select, textarea {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
+/* ──────────────────────────────────────────────────────────────────────────
+   Streaming document build-out
+   Each section is appended to the live document as the model finishes writing
+   it, so it gets an entry animation; the section still being written carries a
+   blinking caret. Both are suppressed for readers who prefer reduced motion,
+   and neither ever reaches an export.
+   ────────────────────────────────────────────────────────────────────────── */
+@keyframes lf-stream-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.lf-stream-in {
+  animation: lf-stream-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes lf-caret {
+  0%, 45%  { opacity: 1; }
+  50%, 95% { opacity: 0; }
+  100%     { opacity: 1; }
+}
+
+.lf-stream-active {
+  position: relative;
+}
+
+.lf-stream-active::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 3px;
+  vertical-align: text-bottom;
+  background: var(--lf-primary, #0d9488);
+  animation: lf-caret 1s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lf-stream-in { animation: none; }
+  .lf-stream-active::after { animation: none; opacity: 1; }
+}
+
+@media print {
+  .lf-stream-in { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .lf-stream-active::after { display: none !important; }
+}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
+import { MODELS } from '@/lib/gemini/models';
 import { getToolConfig } from '@/config/tools';
 import { getToolGenerationConfig } from '@/config/toolGenerationConfig';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
@@ -10,7 +11,7 @@ import { encodeEvent } from '@/lib/streaming/protocol';
  * - Authenticates request token
  * - Resolves per-tool system prompts, temperature, topP & image style directives
  * - Injects few-shot exemplar turns for structure calibration
- * - Streams structured JSON schema output via Gemini 2.5 Pro
+ * - Streams structured JSON schema output as newline-framed events (see lib/streaming)
  */
 
 /**
@@ -81,6 +82,46 @@ async function fetchAndScrapeUrl(url: string): Promise<string> {
   } catch {
     return `[Failed to scrape link: ${url}]`;
   }
+}
+
+/**
+ * Detects a model that has fallen into a repetition loop.
+ *
+ * These models occasionally get stuck emitting the same sentence forever inside one long string
+ * field. With `maxOutputTokens: 65536` that is several minutes of a teacher watching a progress
+ * bar fill with garbage, and the document is unusable at the end of it. Cutting the stream the
+ * moment the loop is unmistakable turns a wasted generation into a slightly short one the
+ * teacher can extend with a refinement.
+ *
+ * The probe is deliberately long: 160 characters repeating four times inside one 6,000-character
+ * window does not happen in real prose, and it is far longer than the legitimate structural
+ * repetition of JSON keys or rubric descriptors.
+ */
+const LOOP_WINDOW_CHARS = 6000;
+const LOOP_PROBE_CHARS = 160;
+const LOOP_MIN_REPEATS = 4;
+
+/** Distinct characters a probe must contain before repetition counts as a loop. */
+const LOOP_MIN_DISTINCT_CHARS = 12;
+
+function isLooping(recent: string): boolean {
+  if (recent.length < LOOP_PROBE_CHARS * LOOP_MIN_REPEATS) return false;
+  const probe = recent.slice(-LOOP_PROBE_CHARS);
+
+  // A worksheet's fill-in-the-blank rule is a long run of one character, and any long run
+  // trivially "repeats". Require real variety before treating repetition as degeneration.
+  if (new Set(probe).size < LOOP_MIN_DISTINCT_CHARS) return false;
+
+  // Count non-overlapping occurrences. Stepping one character at a time would count a single
+  // long homogeneous run as many matches.
+  let count = 0;
+  let index = recent.indexOf(probe);
+  while (index !== -1) {
+    count++;
+    if (count >= LOOP_MIN_REPEATS) return true;
+    index = recent.indexOf(probe, index + probe.length);
+  }
+  return false;
 }
 
 export const runtime = 'edge';
@@ -225,8 +266,9 @@ export async function POST(req: NextRequest) {
     // Gemini sends JSON text in chunks. We forward those raw chunks to the client.
     // The CLIENT is responsible for collecting all chunks and parsing the final JSON.
     // This prevents Vercel's 60-second 504 timeout.
-    // Use gemini-2.5-flash with thinkingBudget: 0 for instant streaming and rapid completion
-    const modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    // thinkingBudget: 0 keeps the first token close to the request — a reasoning pass would
+    // add several silent seconds before anything reaches the page.
+    const modelName = MODELS.document;
 
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
@@ -301,19 +343,28 @@ export async function POST(req: NextRequest) {
           });
 
           let finishReason: string | undefined;
+          let recent = '';
+          let looped = false;
           for await (const chunk of stream) {
             if (chunk.text) {
               controller.enqueue(encoder.encode(encodeEvent({ t: 'c', d: chunk.text })));
+
+              recent = (recent + chunk.text).slice(-LOOP_WINDOW_CHARS);
+              if (isLooping(recent)) {
+                looped = true;
+                break;
+              }
             }
             const reason = chunk.candidates?.[0]?.finishReason;
             if (reason) finishReason = String(reason);
           }
           clearInterval(heartbeat);
-          // MAX_TOKENS means the document was cut off mid-structure. Report it explicitly rather
-          // than letting the client discover it as a JSON parse failure.
+          // MAX_TOKENS means the document was cut off mid-structure, and a detected loop leaves
+          // it cut off too. Report either explicitly rather than letting the client discover it
+          // as a JSON parse failure.
           controller.enqueue(encoder.encode(encodeEvent({
             t: 'end',
-            truncated: finishReason === 'MAX_TOKENS'
+            truncated: looped || finishReason === 'MAX_TOKENS'
           })));
           controller.close();
         } catch (error: unknown) {

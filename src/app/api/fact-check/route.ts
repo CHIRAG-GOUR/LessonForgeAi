@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Type, type Schema } from '@google/genai';
 import { gemini } from '@/lib/gemini/client';
+import { MODELS } from '@/lib/gemini/models';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 
 export const maxDuration = 120;
@@ -109,7 +110,7 @@ If every factual claim checks out, say so explicitly.
 ${documentText}`;
 
     const grounded = await gemini.models.generateContent({
-      model: 'gemini-2.5-pro',
+      model: MODELS.reasoning,
       contents: verificationPrompt,
       config: {
         tools: [{ googleSearch: {} }],
@@ -136,7 +137,7 @@ ${documentText}`;
 
     // ---- Pass 2: structure the findings ----
     const structured = await gemini.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: MODELS.fast,
       contents: `Convert this fact-check analysis into the required JSON structure. Do not invent findings that are not in the analysis; if the analysis says the material is accurate, return an empty findings array.\n\n${analysis}`,
       config: {
         responseMimeType: 'application/json',

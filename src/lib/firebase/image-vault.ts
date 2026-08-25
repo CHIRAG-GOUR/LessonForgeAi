@@ -1,5 +1,6 @@
 import { db, storage } from '@/lib/firebase/admin';
 import { gemini } from '@/lib/gemini/client';
+import { MODELS } from '@/lib/gemini/models';
 import crypto from 'crypto';
 
 export interface SharedAssetRecord {
@@ -164,7 +165,7 @@ Ensure all items in "possibleTopics" and "keywords" are lowercase, trimmed, and 
 `;
 
     const response = await gemini.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: MODELS.fast,
       contents: analysisPrompt,
       config: {
         responseMimeType: 'application/json'
@@ -193,7 +194,16 @@ Ensure all items in "possibleTopics" and "keywords" are lowercase, trimmed, and 
 }
 
 /**
- * Saves a newly generated image buffer to Firebase Storage and indexes it in Firestore
+ * Saves a newly generated image to Storage and records it in the vault.
+ *
+ * The Gemini taxonomy expansion used to run *before* this returned, so every diagram carried a
+ * blocking metadata call — measured at a ~6s median — on top of its own ~4s render, and the
+ * teacher waited on both before the picture appeared. The taxonomy only affects how well a
+ * *future* document can reuse this art, so it no longer gates the URL: the record is written
+ * immediately with keywords derived locally, and `indexImageTaxonomy` enriches it afterwards.
+ *
+ * The returned `indexing` promise lets the caller keep the request alive until the enrichment
+ * lands, without making the reader wait for it.
  */
 export async function saveImageToVault(
   base64Data: string,
@@ -202,7 +212,7 @@ export async function saveImageToVault(
   userEmail?: string,
   mimeType: string = 'image/png',
   variantKey: string = ''
-): Promise<SharedAssetRecord> {
+): Promise<SharedAssetRecord & { indexing: Promise<void> }> {
   const hash = createPromptHash(prompt, artStyle);
   // Variants (deliberate regenerations of the same prompt) get their own doc id so a
   // regeneration never overwrites — and orphans — the blob an earlier document still references.
@@ -213,15 +223,19 @@ export async function saveImageToVault(
   // in place instead of leaving an unreferenced file behind on every regeneration.
   const filename = `shared-assets/images/${docId}.${ext}`;
 
-  // 1. Upload to Firebase Storage
   const bucket = storage.bucket();
   const file = bucket.file(filename);
-  await file.save(buffer, {
-    metadata: {
-      contentType: mimeType,
-      cacheControl: 'public, max-age=31536000, immutable',
-    }
-  });
+
+  // The upload and the "what has this doc got already" read do not depend on each other.
+  const [, existing] = await Promise.all([
+    file.save(buffer, {
+      metadata: {
+        contentType: mimeType,
+        cacheControl: 'public, max-age=31536000, immutable',
+      }
+    }),
+    db.collection('lessonforge_shared_assets').doc(docId).get()
+  ]);
 
   // Buckets with uniform bucket-level access reject per-object ACLs; the objects are already
   // publicly readable there, so a failure here must not fail the whole save.
@@ -232,31 +246,56 @@ export async function saveImageToVault(
   }
   const storageUrl = `https://storage.googleapis.com/${bucket.name}/${file.name}`;
 
-  // 2. Expand topics & curriculum metadata
-  const taxonomy = await expandTopicTaxonomy(prompt, artStyle);
-
-  const docRef = db.collection('lessonforge_shared_assets').doc(docId);
-  const existing = await docRef.get();
   const priorReuse = existing.exists ? ((existing.data() as SharedAssetRecord).reuseCount || 0) : 0;
   const priorCreatedAt = existing.exists ? ((existing.data() as SharedAssetRecord).createdAt || Date.now()) : Date.now();
+
+  // Locally-derived tokens make the record searchable straight away. They are the same tokens
+  // `findMatchingImage` searches with, so an exact-prompt reuse works without the model call.
+  const localKeywords = buildSearchTokens(prompt);
 
   const record: SharedAssetRecord = {
     id: docId,
     storageUrl,
     prompt,
     artStyle,
-    primaryTopic: taxonomy.primaryTopic,
-    possibleTopics: taxonomy.possibleTopics,
-    keywords: taxonomy.keywords,
-    educationalDomain: taxonomy.educationalDomain,
+    primaryTopic: prompt.substring(0, 60),
+    possibleTopics: [normalizeTopic(prompt)],
+    keywords: localKeywords.length ? localKeywords : [normalizeTopic(prompt)],
+    educationalDomain: 'General Education',
     reuseCount: priorReuse + 1,
     generatedBy: userEmail || 'system',
     createdAt: priorCreatedAt,
     lastUsedAt: Date.now()
   };
 
-  // 3. Save to Firestore shared assets collection
+  const docRef = db.collection('lessonforge_shared_assets').doc(docId);
   await docRef.set(record);
 
-  return record;
+  return { ...record, indexing: indexImageTaxonomy(docId, prompt, artStyle) };
+}
+
+/**
+ * Enriches a stored asset with the model's curriculum taxonomy so other teachers' documents can
+ * find it. Runs after the image has already been handed to the reader; a failure here costs
+ * future reuse quality, never the current document.
+ */
+export async function indexImageTaxonomy(
+  docId: string,
+  prompt: string,
+  artStyle: string
+): Promise<void> {
+  try {
+    const taxonomy = await expandTopicTaxonomy(prompt, artStyle);
+    // Keep the locally-derived tokens alongside the model's, so a prompt-exact lookup keeps
+    // working even if the model returns an unhelpfully abstract keyword set.
+    const keywords = Array.from(new Set([...buildSearchTokens(prompt), ...taxonomy.keywords]));
+    await db.collection('lessonforge_shared_assets').doc(docId).update({
+      primaryTopic: taxonomy.primaryTopic,
+      possibleTopics: taxonomy.possibleTopics,
+      keywords,
+      educationalDomain: taxonomy.educationalDomain
+    });
+  } catch (error) {
+    console.warn('Vault taxonomy indexing failed (asset is still stored and reusable):', error);
+  }
 }

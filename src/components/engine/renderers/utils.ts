@@ -108,26 +108,50 @@ export const renderTextToHTML = (val: string): string => {
       if (!alt.trim()) return '';
       const cleanAlt = extractCleanTitle(alt);
       const showAlt = cleanAlt && cleanAlt !== 'Generated Document';
-      return `
-        <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
-          ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${escapeHTML(cleanAlt)}</h5>` : ''}
-          <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Generating Visual with Gemini 3.1...</p>
-        </div>
-      `;
+      return buildImagePlaceholderHTML(showAlt ? cleanAlt : '', '');
     })
     .replace(/\[Image of ([^\]]+)\]/gi, (_match, alt) => {
       const cleanAlt = extractCleanTitle(alt);
       const showAlt = cleanAlt && cleanAlt !== 'Generated Document';
-      return `
-        <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #818cf8;page-break-inside:avoid;">
-          ${showAlt ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${escapeHTML(cleanAlt)}</h5>` : ''}
-          <p style="font-size:12px;color:#6366f1;font-weight:600;margin:0;">Generating Visual with Gemini 3.1...</p>
-        </div>
-      `;
+      return buildImagePlaceholderHTML(showAlt ? cleanAlt : '', '');
     })
     .replace(/\*\*(.*?)\*\*/g, "<strong style='font-weight:600;color:#0f172a'>$1</strong>")
     .replace(/\*(.*?)\*/g, "<em style='color:#334155'>$1</em>")
     .replace(/\n/g, "<br />");
+};
+
+/**
+ * The card shown in place of a diagram that has not arrived yet, or that could not be produced.
+ *
+ * A failed diagram used to render the same "Generating..." card as a pending one, so a diagram
+ * the model refused to draw sat there claiming to be in progress forever. Both states carry
+ * `data-lf-pending`, which keeps them out of PDF and Word exports - a printed worksheet should
+ * never show a progress message.
+ */
+export const buildImagePlaceholderHTML = (title: string, caption: string, failed = false): string => {
+  const showTitle = title && title !== 'Generated Document' && title !== 'Educational Visual Diagram';
+  const accent = failed ? '#c2410c' : '#0d9488';
+  const tint = failed ? '#fff7ed' : '#f0fdfa';
+  const border = failed ? '#fed7aa' : '#99f6e4';
+  const status = failed
+    ? 'Diagram unavailable - regenerate it from the toolbar'
+    : 'Rendering diagram...';
+  return `
+    <div data-lf-pending="true" style="margin:20px 0;background:#f8fafc;padding:20px 16px;border-radius:14px;border:2px dashed ${accent};page-break-inside:avoid;">
+      ${showTitle ? `<h4 style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 8px 0;text-align:center;">${escapeHTML(title)}</h4>` : ''}
+      <div style="text-align:center;margin:12px 0;">
+        <div style="display:inline-flex;align-items:center;gap:8px;background:${tint};border:1px solid ${border};padding:8px 18px;border-radius:9999px;">
+          <span style="font-size:16px;">${failed ? '⚠️' : '🎨'}</span>
+          <span style="font-size:13px;color:${accent};font-weight:700;">${status}</span>
+        </div>
+      </div>
+      ${caption ? `
+        <div style="font-size:13px;color:#334155;line-height:1.6;background:#ffffff;padding:12px 14px;border-radius:8px;border-left:3px solid ${accent};margin-top:10px;">
+          <strong style="color:${accent};">Description &amp; Concept:</strong> ${renderTextToHTML(caption)}
+        </div>
+      ` : ''}
+    </div>
+  `;
 };
 
 // ---- MCQ option letter normalizer ----
@@ -188,7 +212,6 @@ export const buildVisualAidHTML = (item: unknown): string => {
   const showTitle = cleanTitle && cleanTitle !== 'Generated Document' && cleanTitle !== 'Educational Visual Diagram';
   const explanation = String(obj.explanation || obj.description || obj.caption || '');
   const imageUrl = obj.imageUrl ? String(obj.imageUrl) : '';
-  const isGenerating = Boolean(obj.isGenerating);
   const prompt = String(obj.imagePrompt || obj.prompt || '');
 
   if (imageUrl && imageUrl !== 'failed') {
@@ -211,28 +234,13 @@ export const buildVisualAidHTML = (item: unknown): string => {
     `;
   }
 
-  const statusText = isGenerating ? 'Generating Visual with Gemini AI...' : 'Generating Visual with Gemini AI...';
-
-  return `
-    <div style="margin:20px 0;background:#f8fafc;padding:20px 16px;border-radius:14px;border:2px dashed #0d9488;page-break-inside:avoid;">
-      ${showTitle ? `<h4 style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 8px 0;text-align:center;">📊 ${escapeHTML(cleanTitle)}</h4>` : ''}
-      <div style="text-align:center;margin:12px 0;">
-        <div style="display:inline-flex;align-items:center;gap:8px;background:#f0fdfa;border:1px solid #99f6e4;padding:8px 18px;border-radius:9999px;">
-          <span style="font-size:16px;">🎨</span>
-          <span style="font-size:13px;color:#0d9488;font-weight:700;">${statusText}</span>
-        </div>
-      </div>
-      ${explanation ? `
-        <div style="font-size:13px;color:#334155;line-height:1.6;background:#ffffff;padding:12px 14px;border-radius:8px;border-left:3px solid #0d9488;margin-top:10px;box-shadow:0 1px 3px rgba(0,0,0,0.03);">
-          <strong style="color:#0f766e;">Description & Concept:</strong> ${renderTextToHTML(explanation)}
-        </div>
-      ` : (prompt ? `
-        <div style="font-size:12.5px;color:#64748b;line-height:1.5;background:#ffffff;padding:10px 14px;border-radius:8px;border-left:3px solid #cbd5e1;margin-top:10px;">
-          <strong style="color:#475569;">Visual Plan:</strong> ${renderTextToHTML(prompt)}
-        </div>
-      ` : '')}
-    </div>
-  `;
+  // `imageUrl === 'failed'` is how the illustration stream marks a diagram it could not
+  // produce. It used to fall through to the pending card, leaving a permanent "Generating...".
+  return buildImagePlaceholderHTML(
+    showTitle ? cleanTitle : '',
+    explanation || prompt,
+    imageUrl === 'failed'
+  );
 };
 
 // ---- Universal Value Renderer (Guarantees no [object Object]) ----

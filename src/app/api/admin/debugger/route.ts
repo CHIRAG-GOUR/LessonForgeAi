@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { gemini } from '@/lib/gemini/client';
+import { MODELS } from '@/lib/gemini/models';
 import { db as adminDb, authAdmin } from '@/lib/firebase/admin';
 import nodemailer from 'nodemailer';
 import fs from 'fs';
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
   try {
     const start = Date.now();
     const response = await gemini.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: MODELS.fast,
       contents: [{ role: 'user', parts: [{ text: 'Respond with exactly the single word: OK' }] }],
     });
     const latency = Date.now() - start;
@@ -84,7 +85,7 @@ export async function POST(req: Request) {
       status: 'healthy',
       latencyMs: latency,
       message: `Gemini API online (${latency}ms). Model response: "${responseText.substring(0, 30)}"`,
-      details: { model: 'gemini-2.5-flash', latencyMs: latency }
+      details: { model: MODELS.fast, latencyMs: latency }
     };
   } catch (err: unknown) {
     results.gemini = {

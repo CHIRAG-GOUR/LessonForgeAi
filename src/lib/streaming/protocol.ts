@@ -16,6 +16,7 @@ const NEWLINE = String.fromCharCode(10);
 export type StreamEvent =
   | { t: 'hb' }                                   // heartbeat — ignore
   | { t: 'c'; d: string }                         // content chunk
+  | { t: 'imgplan'; total: number }               // how many diagrams this pass will produce
   | { t: 'img'; path: (string | number)[]; url: string; prompt: string; cached?: boolean }
   | { t: 'imgfail'; path: (string | number)[]; prompt: string }
   | { t: 'end'; truncated?: boolean }             // generation finished
