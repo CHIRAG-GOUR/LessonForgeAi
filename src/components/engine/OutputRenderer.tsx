@@ -5,7 +5,8 @@ import {
   Bold, Italic, Underline, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
   List, ListOrdered, Minus, Table, ChevronDown, ChevronUp, EyeOff, Wand2, PlusCircle, RefreshCw, Sparkles, X,
-  ShieldCheck, AlertTriangle, CheckCircle2, ExternalLink, Save, Check
+  ShieldCheck, AlertTriangle, CheckCircle2, ExternalLink, Save, Check,
+  BarChart, Palette, Type, Quote
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRef, useState, useEffect } from "react";
@@ -16,6 +17,7 @@ import FeedbackButtons from '@/components/engine/FeedbackButtons';
 import { updateGeneration } from '@/lib/firebase/firestore';
 import { getToolRenderer } from './renderers';
 import { getToolExportStyles, getWordCompatStyles } from './renderers/exportStyles';
+import { buildVisualAidHTML, isVisualAidItem } from './renderers/utils';
 
 // Helper: convert camelCase key to Title Case
 const formatKey = (key: string): string => {
@@ -741,37 +743,8 @@ const buildValueHTML = (val: unknown, key?: string): string => {
     }
 
     // 10. Visual aids / diagram items
-    if ('diagramTitle' in obj || 'imagePrompt' in obj || 'imageUrl' in obj) {
-      const rawTitle = String(obj.diagramTitle || obj.title || '');
-      const cleanTitle = extractCleanTitle(rawTitle);
-      const showTitle = cleanTitle && cleanTitle !== 'Generated Document' && cleanTitle !== 'Educational Visual Diagram';
-      const explanation = String(obj.explanation || obj.description || '');
-      const imageUrl = obj.imageUrl ? String(obj.imageUrl) : '';
-      const isGenerating = Boolean(obj.isGenerating);
-
-      if (imageUrl && imageUrl !== 'failed') {
-        return `
-          <div style="margin:20px 0;text-align:center;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;box-shadow:0 4px 14px rgba(0,0,0,0.04);page-break-inside:avoid;">
-            ${showTitle ? `<h4 style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 10px 0;">${escapeHTML(cleanTitle)}</h4>` : ''}
-            <img src="${encodeURI(String(imageUrl))}" alt="${escapeHTML(cleanTitle || 'Visual')}" style="max-width:100%;max-height:480px;border-radius:8px;margin:0 auto 10px auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
-            ${explanation ? `<p style="font-size:12.5px;color:#64748b;font-style:italic;margin:0;line-height:1.5;">${explanation}</p>` : ''}
-          </div>
-        `;
-      } else if (isGenerating) {
-        return `
-          <div style="margin:20px 0;text-align:center;background:#f1f5f9;padding:22px 16px;border-radius:12px;border:2px dashed #0d9488;page-break-inside:avoid;">
-            ${showTitle ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${escapeHTML(cleanTitle)}</h5>` : ''}
-            <p style="font-size:13px;color:#0d9488;font-weight:600;margin:0;">Generating Visual with Gemini...</p>
-          </div>
-        `;
-      } else if (obj.imagePrompt) {
-        return `
-          <div style="margin:20px 0;text-align:center;background:#f8fafc;padding:20px 16px;border-radius:12px;border:2px dashed #cbd5e1;page-break-inside:avoid;">
-            ${showTitle ? `<h5 style="font-size:14px;font-weight:700;color:#1e293b;margin:0 0 6px 0;">${escapeHTML(cleanTitle)}</h5>` : ''}
-            <p style="font-size:13px;color:#64748b;margin:0;">Queued for Image Rendering...</p>
-          </div>
-        `;
-      }
+    if (isVisualAidItem(obj)) {
+      return buildVisualAidHTML(obj);
     }
 
     const entries = Object.entries(obj);
@@ -1030,6 +1003,89 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   const [aiImagePrompt, setAiImagePrompt] = useState("");
   const [aiImageStyle, setAiImageStyle] = useState("clear educational textbook illustration and labeled infographic");
   const [isGeneratingAiImage, setIsGeneratingAiImage] = useState(false);
+
+  // Floating Selection Toolbar State
+  interface SelectionToolbarState {
+    visible: boolean;
+    x: number;
+    y: number;
+    text: string;
+    range: Range | null;
+  }
+  const [selectionToolbar, setSelectionToolbar] = useState<SelectionToolbarState>({
+    visible: false,
+    x: 0,
+    y: 0,
+    text: '',
+    range: null,
+  });
+  const [activeSelectionDropdown, setActiveSelectionDropdown] = useState<'font' | 'size' | 'color' | 'insert' | null>(null);
+  const [isGeneratingSelectedTextImage, setIsGeneratingSelectedTextImage] = useState(false);
+  const selectionToolbarRef = useRef<HTMLDivElement>(null);
+
+  const handleSelectionChange = () => {
+    if (typeof window === 'undefined') return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !contentRef.current) {
+      if (selectionToolbar.visible && !activeSelectionDropdown) {
+        setSelectionToolbar(prev => ({ ...prev, visible: false, range: null }));
+      }
+      return;
+    }
+
+    const text = sel.toString().trim();
+    if (!text || text.length === 0) {
+      setSelectionToolbar(prev => ({ ...prev, visible: false, range: null }));
+      return;
+    }
+
+    const anchorNode = sel.anchorNode;
+    if (!anchorNode || !contentRef.current.contains(anchorNode)) {
+      setSelectionToolbar(prev => ({ ...prev, visible: false, range: null }));
+      return;
+    }
+
+    try {
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return;
+
+      const toolbarWidth = 520;
+      let left = rect.left + rect.width / 2;
+      let top = rect.top - 62;
+
+      if (left - toolbarWidth / 2 < 16) {
+        left = toolbarWidth / 2 + 16;
+      } else if (left + toolbarWidth / 2 > window.innerWidth - 16) {
+        left = window.innerWidth - toolbarWidth / 2 - 16;
+      }
+
+      if (top < 16) {
+        top = rect.bottom + 12;
+      }
+
+      setSelectionToolbar({
+        visible: true,
+        x: left,
+        y: top,
+        text,
+        range: range.cloneRange(),
+      });
+    } catch {
+      // Ignored
+    }
+  };
+
+  useEffect(() => {
+    const handleDocSelection = () => {
+      setTimeout(handleSelectionChange, 10);
+    };
+
+    document.addEventListener('selectionchange', handleDocSelection);
+    return () => {
+      document.removeEventListener('selectionchange', handleDocSelection);
+    };
+  }, [activeSelectionDropdown]);
 
   useEffect(() => {
     if (prevDataPropRef.current !== data) {
@@ -1528,6 +1584,125 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   const handleInsertDivider = () => {
     document.execCommand("insertHTML", false, '<hr style="border:none;border-top:1px solid #ccc;margin:16px 0;"/>');
     contentRef.current?.focus();
+  };
+
+  // ---- Insert HTML right after selected range while keeping selected text intact ----
+  const insertHTMLAfterRange = (htmlContent: string) => {
+    if (!selectionToolbar.range || !contentRef.current) {
+      document.execCommand("insertHTML", false, htmlContent);
+      return;
+    }
+    try {
+      const range = selectionToolbar.range.cloneRange();
+      range.collapse(false); // Move to end of selection to preserve text!
+      const tempDiv = document.createElement("div");
+      tempDiv.innerHTML = htmlContent;
+      const frag = document.createDocumentFragment();
+      let node: ChildNode | null;
+      while ((node = tempDiv.firstChild)) {
+        frag.appendChild(node);
+      }
+      range.insertNode(frag);
+      contentRef.current.focus();
+    } catch (e) {
+      console.warn("Range insertion error:", e);
+      document.execCommand("insertHTML", false, htmlContent);
+    }
+  };
+
+  // ---- Generate AI Image from Selected Text (Keeping both text and image) ----
+  const handleGenerateImageFromSelection = async () => {
+    const textToIllustrate = selectionToolbar.text.trim();
+    if (!textToIllustrate || !selectionToolbar.range) return;
+
+    setIsGeneratingSelectedTextImage(true);
+    const diagramId = `sel-diag-${Date.now()}`;
+
+    // Insert placeholder diagram right after the selected text
+    const placeholderHTML = `
+      <div id="${diagramId}" style="margin:20px 0;background:#f0fdfa;padding:20px;border-radius:14px;border:2px dashed #0d9488;text-align:center;page-break-inside:avoid;">
+        <div style="display:inline-flex;align-items:center;gap:8px;background:#0d9488;color:#ffffff;padding:6px 16px;border-radius:9999px;font-size:12px;font-weight:700;">
+          <span style="font-size:14px;">🎨</span>
+          <span>Generating Visual Diagram with Gemini AI...</span>
+        </div>
+        <p style="margin:10px 0 0 0;font-size:13px;color:#134e4a;font-style:italic;line-height:1.5;">"${escapeHTML(textToIllustrate.slice(0, 140))}${textToIllustrate.length > 140 ? '...' : ''}"</p>
+      </div><p><br/></p>
+    `;
+
+    insertHTMLAfterRange(placeholderHTML);
+    setSelectionToolbar(prev => ({ ...prev, visible: false }));
+    setActiveSelectionDropdown(null);
+
+    try {
+      const res = await apiFetch('/api/generate-slide-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: `Detailed textbook educational illustration and labeled infographic diagram of: ${textToIllustrate}`,
+          artStyle: 'clear educational textbook illustration, labeled scientific infographic, clean white background'
+        })
+      });
+
+      if (res.ok) {
+        const result = await res.json();
+        if (result.imageUrl) {
+          const targetEl = document.getElementById(diagramId);
+          if (targetEl) {
+            targetEl.outerHTML = `
+              <div style="margin:22px 0;background:#ffffff;padding:18px;border-radius:14px;border:1.5px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,0.05);page-break-inside:avoid;">
+                <div style="text-align:center;margin-bottom:12px;">
+                  <h4 style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 10px 0;">📊 Visual: ${escapeHTML(textToIllustrate.slice(0, 60))}${textToIllustrate.length > 60 ? '...' : ''}</h4>
+                  <img src="${encodeURI(String(result.imageUrl))}" alt="${escapeHTML(textToIllustrate.slice(0, 80))}" style="max-width:100%;max-height:480px;border-radius:10px;margin:0 auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+                </div>
+                <div style="font-size:13px;color:#334155;line-height:1.6;background:#f8fafc;padding:10px 14px;border-radius:8px;border-left:3px solid #0d9488;">
+                  <strong style="color:#0f766e;">Key Concept:</strong> ${renderTextToHTML(textToIllustrate)}
+                </div>
+              </div><p><br/></p>
+            `;
+          }
+        }
+      } else {
+        const targetEl = document.getElementById(diagramId);
+        if (targetEl) {
+          targetEl.outerHTML = `<div style="margin:12px 0;padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:12px;">Image generation could not complete.</div>`;
+        }
+      }
+    } catch (err) {
+      console.error('Selection image generation error:', err);
+    } finally {
+      setIsGeneratingSelectedTextImage(false);
+    }
+  };
+
+  const handleInsertTableFromSelection = () => {
+    const tableHTML = `<table style="border-collapse:collapse;width:100%;margin:14px 0;page-break-inside:avoid;">
+      <thead>
+        <tr>
+          <th style="border:1px solid #cbd5e1;padding:8px 12px;background:#0d9488;color:#fff;font-size:12px;font-weight:700;">Column 1</th>
+          <th style="border:1px solid #cbd5e1;padding:8px 12px;background:#0d9488;color:#fff;font-size:12px;font-weight:700;">Column 2</th>
+          <th style="border:1px solid #cbd5e1;padding:8px 12px;background:#0d9488;color:#fff;font-size:12px;font-weight:700;">Column 3</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="background:#ffffff;"><td style="border:1px solid #cbd5e1;padding:8px 12px;font-size:13px;color:#334155;">Data 1</td><td style="border:1px solid #cbd5e1;padding:8px 12px;font-size:13px;color:#334155;">Data 2</td><td style="border:1px solid #cbd5e1;padding:8px 12px;font-size:13px;color:#334155;">Data 3</td></tr>
+        <tr style="background:#f8fafc;"><td style="border:1px solid #cbd5e1;padding:8px 12px;font-size:13px;color:#334155;">Data 4</td><td style="border:1px solid #cbd5e1;padding:8px 12px;font-size:13px;color:#334155;">Data 5</td><td style="border:1px solid #cbd5e1;padding:8px 12px;font-size:13px;color:#334155;">Data 6</td></tr>
+      </tbody>
+    </table><p><br/></p>`;
+    insertHTMLAfterRange(tableHTML);
+    setActiveSelectionDropdown(null);
+  };
+
+  const handleInsertChartFromSelection = () => {
+    const chartHTML = `<div style="margin:16px 0;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px;page-break-inside:avoid;">
+      <h4 style="margin:0 0 12px 0;font-size:13px;font-weight:700;color:#0f172a;text-transform:uppercase;letter-spacing:0.04em;">📊 Concept Breakdown Chart</h4>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#334155;margin-bottom:3px;"><span>Phase A (Core Concepts)</span><span>85%</span></div><div style="height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden;"><div style="width:85%;height:100%;background:#0d9488;border-radius:4px;"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#334155;margin-bottom:3px;"><span>Phase B (Applied Practice)</span><span>65%</span></div><div style="height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden;"><div style="width:65%;height:100%;background:#3b82f6;border-radius:4px;"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#334155;margin-bottom:3px;"><span>Phase C (Mastery Assessment)</span><span>45%</span></div><div style="height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden;"><div style="width:45%;height:100%;background:#8b5cf6;border-radius:4px;"></div></div></div>
+      </div>
+    </div><p><br/></p>`;
+    insertHTMLAfterRange(chartHTML);
+    setActiveSelectionDropdown(null);
   };
 
   // ---- Generate AI Visual Diagram via Modal ----
@@ -2150,6 +2325,190 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ═══ Floating Selection Toolbar (MS Word Style + AI Image Generator) ═══ */}
+      {selectionToolbar.visible && (
+        <div
+          ref={selectionToolbarRef}
+          className="fixed z-50 flex items-center gap-1 bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-md text-white border border-slate-700/80 shadow-2xl rounded-2xl p-1.5 animate-in fade-in zoom-in-95 duration-150 select-none"
+          style={{
+            left: `${selectionToolbar.x}px`,
+            top: `${selectionToolbar.y}px`,
+            transform: 'translateX(-50%)',
+          }}
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          {/* Font Family Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setActiveSelectionDropdown(activeSelectionDropdown === 'font' ? null : 'font')}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg hover:bg-slate-800 dark:hover:bg-slate-700 text-slate-200 transition-colors"
+              title="Font Style"
+            >
+              <Type className="w-3.5 h-3.5 text-teal-400" />
+              <span>Font</span>
+              <ChevronDown className="w-3 h-3 text-slate-400" />
+            </button>
+            {activeSelectionDropdown === 'font' && (
+              <div className="absolute top-full mt-1.5 left-0 w-36 bg-slate-900 border border-slate-700 rounded-xl shadow-xl py-1 z-50">
+                {[
+                  { label: 'Sans-Serif', font: 'Segoe UI, Arial, sans-serif' },
+                  { label: 'Serif (Georgia)', font: "Georgia, 'Times New Roman', serif" },
+                  { label: 'Monospace', font: 'Consolas, monospace' },
+                  { label: 'Comic Sans', font: "'Comic Sans MS', cursive" },
+                  { label: 'Trebuchet', font: "'Trebuchet MS', sans-serif" },
+                ].map((f) => (
+                  <button
+                    key={f.label}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      document.execCommand('fontName', false, f.font);
+                      setActiveSelectionDropdown(null);
+                    }}
+                    className="w-full text-left px-3 py-1.5 text-xs hover:bg-slate-800 text-slate-200 hover:text-white"
+                    style={{ fontFamily: f.font }}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Font Size / Heading Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setActiveSelectionDropdown(activeSelectionDropdown === 'size' ? null : 'size')}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg hover:bg-slate-800 dark:hover:bg-slate-700 text-slate-200 transition-colors"
+              title="Heading & Size"
+            >
+              <span>Size</span>
+              <ChevronDown className="w-3 h-3 text-slate-400" />
+            </button>
+            {activeSelectionDropdown === 'size' && (
+              <div className="absolute top-full mt-1.5 left-0 w-36 bg-slate-900 border border-slate-700 rounded-xl shadow-xl py-1 z-50">
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { document.execCommand('formatBlock', false, '<h1>'); setActiveSelectionDropdown(null); }} className="w-full text-left px-3 py-1.5 text-sm font-bold hover:bg-slate-800 text-slate-100">Heading 1</button>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { document.execCommand('formatBlock', false, '<h2>'); setActiveSelectionDropdown(null); }} className="w-full text-left px-3 py-1.5 text-xs font-bold hover:bg-slate-800 text-slate-200">Heading 2</button>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { document.execCommand('formatBlock', false, '<h3>'); setActiveSelectionDropdown(null); }} className="w-full text-left px-3 py-1.5 text-xs font-semibold hover:bg-slate-800 text-slate-300">Heading 3</button>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { document.execCommand('formatBlock', false, '<p>'); setActiveSelectionDropdown(null); }} className="w-full text-left px-3 py-1.5 text-xs hover:bg-slate-800 text-slate-300">Normal (Paragraph)</button>
+              </div>
+            )}
+          </div>
+
+          <div className="w-px h-4 bg-slate-700 mx-0.5" />
+
+          {/* Basic Format Buttons */}
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execCmd('bold')} className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-200 hover:text-white transition-colors" title="Bold"><Bold className="w-3.5 h-3.5" /></button>
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execCmd('italic')} className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-200 hover:text-white transition-colors" title="Italic"><Italic className="w-3.5 h-3.5" /></button>
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execCmd('underline')} className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-200 hover:text-white transition-colors" title="Underline"><Underline className="w-3.5 h-3.5" /></button>
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execCmd('strikeThrough')} className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-200 hover:text-white transition-colors" title="Strikethrough"><Strikethrough className="w-3.5 h-3.5" /></button>
+
+          {/* Text Color Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setActiveSelectionDropdown(activeSelectionDropdown === 'color' ? null : 'color')}
+              className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-200 hover:text-white transition-colors flex items-center"
+              title="Color & Highlight"
+            >
+              <Palette className="w-3.5 h-3.5 text-amber-400" />
+            </button>
+            {activeSelectionDropdown === 'color' && (
+              <div className="absolute top-full mt-1.5 left-0 p-2.5 bg-slate-900 border border-slate-700 rounded-xl shadow-xl z-50 w-36">
+                <div className="text-[10px] text-slate-400 uppercase font-semibold mb-1">Font Color</div>
+                <div className="grid grid-cols-4 gap-1.5 mb-2">
+                  {['#0f172a', '#0d9488', '#2563eb', '#7c3aed', '#dc2626', '#d97706', '#059669', '#ffffff'].map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        document.execCommand('foreColor', false, c);
+                        setActiveSelectionDropdown(null);
+                      }}
+                      className="w-5 h-5 rounded-full border border-slate-600 hover:scale-110 transition-transform"
+                      style={{ backgroundColor: c }}
+                      title={c}
+                    />
+                  ))}
+                </div>
+                <div className="text-[10px] text-slate-400 uppercase font-semibold mb-1">Highlight</div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {['#fef08a', '#bbf7d0', '#bfdbfe', '#fbcfe8'].map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        document.execCommand('hiliteColor', false, c);
+                        setActiveSelectionDropdown(null);
+                      }}
+                      className="w-5 h-5 rounded-md border border-slate-600 hover:scale-110 transition-transform"
+                      style={{ backgroundColor: c }}
+                      title="Highlight"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="w-px h-4 bg-slate-700 mx-0.5" />
+
+          {/* Insert Dropdown (Table, Graph, Lists) */}
+          <div className="relative">
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setActiveSelectionDropdown(activeSelectionDropdown === 'insert' ? null : 'insert')}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg hover:bg-slate-800 text-slate-200 transition-colors"
+              title="Insert Table / Graph / Lists"
+            >
+              <Plus className="w-3.5 h-3.5 text-blue-400" />
+              <span>Insert</span>
+              <ChevronDown className="w-3 h-3 text-slate-400" />
+            </button>
+            {activeSelectionDropdown === 'insert' && (
+              <div className="absolute top-full mt-1.5 left-0 w-44 bg-slate-900 border border-slate-700 rounded-xl shadow-xl py-1 z-50">
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={handleInsertTableFromSelection} className="w-full flex items-center gap-2 px-3 py-1.5 text-xs hover:bg-slate-800 text-slate-200 hover:text-white"><Table className="w-3.5 h-3.5 text-teal-400" /> Insert Table</button>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={handleInsertChartFromSelection} className="w-full flex items-center gap-2 px-3 py-1.5 text-xs hover:bg-slate-800 text-slate-200 hover:text-white"><BarChart className="w-3.5 h-3.5 text-blue-400" /> Insert Graph/Chart</button>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { execCmd('insertUnorderedList'); setActiveSelectionDropdown(null); }} className="w-full flex items-center gap-2 px-3 py-1.5 text-xs hover:bg-slate-800 text-slate-200 hover:text-white"><List className="w-3.5 h-3.5 text-amber-400" /> Bullet List</button>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { execCmd('insertOrderedList'); setActiveSelectionDropdown(null); }} className="w-full flex items-center gap-2 px-3 py-1.5 text-xs hover:bg-slate-800 text-slate-200 hover:text-white"><ListOrdered className="w-3.5 h-3.5 text-purple-400" /> Numbered List</button>
+              </div>
+            )}
+          </div>
+
+          <div className="w-px h-4 bg-slate-700 mx-0.5" />
+
+          {/* ✨ Generate Image from Selected Text Button */}
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleGenerateImageFromSelection}
+            disabled={isGeneratingSelectedTextImage}
+            className="flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:shadow-md cursor-pointer shrink-0 disabled:opacity-50"
+            title="Generate AI image of selected text (keeps both text & image)"
+          >
+            {isGeneratingSelectedTextImage ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Generating...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-3.5 h-3.5 text-amber-200" />
+                <span>Generate Image</span>
+              </>
+            )}
+          </button>
         </div>
       )}
 

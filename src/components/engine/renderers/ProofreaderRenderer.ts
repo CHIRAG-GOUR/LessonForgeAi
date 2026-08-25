@@ -2,7 +2,7 @@
  * ProofreaderRenderer — `text-proofreader` tool.
  * Diff-style highlight with corrections count badge and "before/after" comparison feel.
  */
-import { escapeHTML, renderTextToHTML, extractCleanTitle, formatKey } from './utils';
+import { escapeHTML, renderTextToHTML, extractCleanTitle, formatKey, renderValueToHTML } from './utils';
 import type { ToolRendererProps } from './types';
 
 const PROOFREAD_SPAN_REGEX = /<span[^>]*class=["']proofread-correction["'][^>]*>([\s\S]*?)<\/span>/gi;
@@ -48,7 +48,7 @@ export const buildProofreaderHTML = ({ data }: ToolRendererProps): string => {
     if (key === 'proofreadText' && typeof val === 'string') {
       html += buildProofreadHTML(val);
     } else {
-      const content = typeof val === 'string' ? `<div style="color:#334155;line-height:1.7;font-size:15px;">${renderTextToHTML(val)}</div>` : '';
+      const content = renderValueToHTML(val, key);
       if (!content) continue;
       html += `<div style="margin-bottom:4px;"><h2 style="font-family:Georgia,'Times New Roman',serif;font-size:13pt;font-weight:bold;text-transform:capitalize;border-bottom:1px solid #bbb;padding-bottom:3px;margin-top:20px;margin-bottom:8px;">${formatKey(key)}</h2>${content}</div>`;
     }

@@ -2,7 +2,7 @@
  * LetterRenderer — `letter-of-recommendation` tool.
  * Formal letterhead with institutional styling, signature block, and print-ready layout.
  */
-import { escapeHTML, renderTextToHTML, extractCleanTitle, formatKey } from './utils';
+import { escapeHTML, renderTextToHTML, extractCleanTitle, formatKey, renderValueToHTML } from './utils';
 import type { ToolRendererProps } from './types';
 
 export const buildLetterHTML = ({ data }: ToolRendererProps): string => {
@@ -32,7 +32,7 @@ export const buildLetterHTML = ({ data }: ToolRendererProps): string => {
   const skip = new Set(['title', 'letterContent']);
   for (const [key, val] of Object.entries(data)) {
     if (skip.has(key) || !val) continue;
-    const content = typeof val === 'string' ? `<div style="color:#334155;line-height:1.7;font-size:15px;">${renderTextToHTML(val)}</div>` : '';
+    const content = renderValueToHTML(val, key);
     if (!content) continue;
     html += `<div style="margin-bottom:4px;"><h2 style="font-family:Georgia,'Times New Roman',serif;font-size:13pt;font-weight:bold;text-transform:capitalize;border-bottom:1px solid #bbb;padding-bottom:3px;margin-top:20px;margin-bottom:8px;">${formatKey(key)}</h2>${content}</div>`;
   }
