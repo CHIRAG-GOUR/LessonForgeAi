@@ -109,7 +109,11 @@ const buildCalendarGridHTML = (days: Record<string, unknown>[]): string => {
         <span style="font-size:16px;">📆</span>
         <h4 style="margin:0;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#0d9488;">Weekly Calendar View</h4>
       </div>
-      ${weeks}
+      <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;">
+        <div style="min-width:540px;">
+          ${weeks}
+        </div>
+      </div>
     </div>
   `;
 };
@@ -148,12 +152,12 @@ const buildDailyLessonsHTML = (days: Record<string, unknown>[]): string => {
 
     return `
       <details open style="background:#ffffff;border:1.5px solid ${color}30;border-radius:14px;width:100%;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,0.04);page-break-inside:avoid;overflow:hidden;">
-        <summary style="cursor:pointer;padding:14px 18px;font-weight:700;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,${color}08,${color}04);border-bottom:1px solid ${color}15;user-select:none;">
+        <summary style="cursor:pointer;padding:12px 16px;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:linear-gradient(135deg,${color}08,${color}04);border-bottom:1px solid ${color}15;user-select:none;min-height:44px;">
           <span style="display:inline-flex;align-items:center;background:${color};color:#fff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:9999px;letter-spacing:0.04em;flex-shrink:0;">DAY ${dayNum}</span>
-          <span style="font-size:14.5px;color:#0f172a;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHTML(title)}">${escapeHTML(title)}</span>
+          <span style="font-size:14px;color:#0f172a;font-weight:700;flex:1;min-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHTML(title)}">${escapeHTML(title)}</span>
           ${dayOfWeek ? `<span style="font-size:10px;font-weight:700;color:#64748b;background:#f1f5f9;padding:2px 8px;border-radius:9999px;">${escapeHTML(dayOfWeek)}</span>` : ''}
           ${estMinutes ? `<span style="font-size:10px;font-weight:700;color:#0d9488;background:#f0fdfa;padding:2px 8px;border-radius:9999px;border:1px solid #99f6e4;">⏱ ${estMinutes} min</span>` : ''}
-          <span style="color:${color};font-size:12px;font-weight:600;flex-shrink:0;">▼</span>
+          <span style="color:${color};font-size:12px;font-weight:600;flex-shrink:0;margin-left:auto;">▼</span>
         </summary>
         <div style="padding:14px;display:flex;flex-direction:column;gap:8px;background:#fafbfc;">
           ${details || '<p style="margin:8px 0;font-size:13px;color:#94a3b8;">No further details provided for this day.</p>'}

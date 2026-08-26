@@ -76,11 +76,11 @@ export const buildLessonHookHTML = ({ data }: ToolRendererProps): string => {
           return `
             <div style="background:#fff;border:1.5px solid ${color}30;border-radius:16px;padding:20px;page-break-inside:avoid;position:relative;overflow:hidden;">
               <div style="position:absolute;top:0;left:0;width:100%;height:5px;background:linear-gradient(90deg,${color},${color}80);"></div>
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-                <span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:${color};color:#fff;font-size:13px;font-weight:900;box-shadow:0 2px 8px ${color}40;">${i + 1}</span>
-                <h4 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;flex:1;">${escapeHTML(hookTitle)}</h4>
-                <span style="font-size:10px;font-weight:700;color:${color};background:${color}12;padding:2px 8px;border-radius:9999px;border:1px solid ${color}30;">${icon} ${escapeHTML(hook.hookType || 'Activity')}</span>
-                ${prepTime ? `<span style="font-size:10px;font-weight:700;color:#64748b;background:#f1f5f9;padding:2px 8px;border-radius:9999px;">⏱ ${prepTime} min prep</span>` : ''}
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-bottom:10px;">
+                <span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:${color};color:#fff;font-size:13px;font-weight:900;box-shadow:0 2px 8px ${color}40;flex-shrink:0;">${i + 1}</span>
+                <h4 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;flex:1;min-width:140px;">${escapeHTML(hookTitle)}</h4>
+                <span style="font-size:10px;font-weight:700;color:${color};background:${color}12;padding:2px 8px;border-radius:9999px;border:1px solid ${color}30;flex-shrink:0;">${icon} ${escapeHTML(hook.hookType || 'Activity')}</span>
+                ${prepTime ? `<span style="font-size:10px;font-weight:700;color:#64748b;background:#f1f5f9;padding:2px 8px;border-radius:9999px;flex-shrink:0;">⏱ ${prepTime} min prep</span>` : ''}
               </div>
               ${body}
             </div>

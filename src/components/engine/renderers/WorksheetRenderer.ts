@@ -23,7 +23,7 @@ const buildPaperHeaderHTML = (data: Record<string, unknown>): string => {
   return `
     <div style="border-bottom:2px solid #1e293b;padding-bottom:14px;margin-bottom:20px;page-break-inside:avoid;">
       <h1 style="font-family:Georgia,'Times New Roman',serif;font-size:18pt;font-weight:bold;color:#0f172a;margin:0 0 8px 0;text-align:center;">${escapeHTML(title)}</h1>
-      <div style="display:flex;justify-content:space-between;font-size:12px;color:#475569;border-top:1px solid #e2e8f0;padding-top:8px;">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:#475569;border-top:1px solid #e2e8f0;padding-top:8px;">
         <span>Name: ________________________________</span>
         <span>Date: _______________</span>
         <span>Class: ___________</span>
@@ -74,20 +74,22 @@ const buildMatchingHTML = (obj: Record<string, unknown>): string => {
   return `
     <div style="margin:16px 0;page-break-inside:avoid;">
       <p style="margin:0 0 12px 0;font-size:13px;font-style:italic;color:#64748b;">${renderTextToHTML(instructions)}</p>
-      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:start;">
-        <div style="background:#fff;padding:14px;border-radius:10px;border:1.5px solid #e2e8f0;">
-          <h5 style="margin:0 0 10px 0;font-size:12px;font-weight:800;color:#0d9488;text-transform:uppercase;letter-spacing:0.04em;">Column A</h5>
-          <ol style="margin:0;padding-left:20px;font-size:13.5px;line-height:2;color:#1e293b;">
-            ${colA.map(item => `<li style="margin-bottom:4px;">${renderTextToHTML(String(item))} <span style="display:inline-block;border-bottom:1.5px solid #94a3b8;min-width:30px;margin-left:8px;">&nbsp;</span></li>`).join('')}
-          </ol>
-        </div>
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding-top:30px;">
-          ${Array.from({ length: Math.max(colA.length, colB.length) }, () => '<div style="width:40px;border-top:1px dashed #cbd5e1;"></div>').join('')}
-        </div>
-        <div style="background:#fff;padding:14px;border-radius:10px;border:1.5px solid #e2e8f0;">
-          <h5 style="margin:0 0 10px 0;font-size:12px;font-weight:800;color:#0d9488;text-transform:uppercase;letter-spacing:0.04em;">Column B</h5>
-          <div style="font-size:13.5px;line-height:2;color:#1e293b;">
-            ${colB.map((item, i) => `<div style="margin-bottom:4px;"><strong style="color:#0d9488;">${String.fromCharCode(65 + i)}.</strong> ${renderTextToHTML(String(item))}</div>`).join('')}
+      <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;">
+        <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:start;min-width:440px;">
+          <div style="background:#fff;padding:14px;border-radius:10px;border:1.5px solid #e2e8f0;">
+            <h5 style="margin:0 0 10px 0;font-size:12px;font-weight:800;color:#0d9488;text-transform:uppercase;letter-spacing:0.04em;">Column A</h5>
+            <ol style="margin:0;padding-left:20px;font-size:13.5px;line-height:2;color:#1e293b;">
+              ${colA.map(item => `<li style="margin-bottom:4px;">${renderTextToHTML(String(item))} <span style="display:inline-block;border-bottom:1.5px solid #94a3b8;min-width:30px;margin-left:8px;">&nbsp;</span></li>`).join('')}
+            </ol>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding-top:30px;">
+            ${Array.from({ length: Math.max(colA.length, colB.length) }, () => '<div style="width:40px;border-top:1px dashed #cbd5e1;"></div>').join('')}
+          </div>
+          <div style="background:#fff;padding:14px;border-radius:10px;border:1.5px solid #e2e8f0;">
+            <h5 style="margin:0 0 10px 0;font-size:12px;font-weight:800;color:#0d9488;text-transform:uppercase;letter-spacing:0.04em;">Column B</h5>
+            <div style="font-size:13.5px;line-height:2;color:#1e293b;">
+              ${colB.map((item, i) => `<div style="margin-bottom:4px;"><strong style="color:#0d9488;">${String.fromCharCode(65 + i)}.</strong> ${renderTextToHTML(String(item))}</div>`).join('')}
+            </div>
           </div>
         </div>
       </div>
@@ -124,7 +126,7 @@ const buildCrosswordHTML = (obj: Record<string, unknown>): string => {
   return `
     <div style="margin:16px 0;page-break-inside:avoid;">
       <p style="margin:0 0 12px 0;font-size:13px;font-style:italic;color:#64748b;">${renderTextToHTML(instructions)}</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;">
         ${across.length > 0 ? `
           <div style="background:#fff;padding:14px;border-radius:10px;border:1.5px solid #e2e8f0;">
             <h5 style="margin:0 0 8px 0;font-size:12px;font-weight:800;color:#0d9488;text-transform:uppercase;">➡️ Across</h5>

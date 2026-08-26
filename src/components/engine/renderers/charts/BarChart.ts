@@ -74,10 +74,14 @@ export const buildGanttChartHTML = (blocks: GanttBlock[], totalDays: number, tit
   return `
     <div style="margin:14px 0;page-break-inside:avoid;">
       ${title ? `<div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">${title}</div>` : ''}
-      <div style="position:relative;background:#f1f5f9;border-radius:8px;height:28px;margin-bottom:4px;overflow:hidden;">
-        ${ganttBars}
+      <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;">
+        <div style="min-width:300px;">
+          <div style="position:relative;background:#f1f5f9;border-radius:8px;height:28px;margin-bottom:4px;overflow:hidden;">
+            ${ganttBars}
+          </div>
+          <div style="position:relative;height:16px;">${dayMarkers}</div>
+        </div>
       </div>
-      <div style="position:relative;height:16px;">${dayMarkers}</div>
     </div>
   `;
 };

@@ -234,8 +234,8 @@ export const buildMatrixTableHTML = (headers: string[], rows: { label: string; c
     </tr>
   `).join('');
   return `
-    <div style="overflow-x:auto;margin:14px 0;page-break-inside:avoid;">
-      <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:600px;">
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;margin:14px 0;page-break-inside:avoid;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:540px;">
         <thead><tr><th style="background:#134e4a;color:#fff;padding:10px 12px;text-align:left;font-size:12px;font-weight:700;border:1px solid #0f766e;">Criteria</th>${headHTML}</tr></thead>
         <tbody>${rowsHTML}</tbody>
       </table>
@@ -273,10 +273,10 @@ export const buildVisualAidHTML = (item: unknown): string => {
     // nothing new. The generation prompt is the only text that actually describes what is drawn.
     const altText = [cleanTitle, explanation || prompt].filter(Boolean).join('. ') || 'Educational diagram';
     return `
-      <figure role="group" style="margin:20px 0;background:#ffffff;padding:18px;border-radius:14px;border:1.5px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,0.05);page-break-inside:avoid;">
+      <figure role="group" style="margin:18px 0;background:#ffffff;padding:clamp(12px, 3vw, 18px);border-radius:14px;border:1.5px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,0.05);page-break-inside:avoid;">
         ${showTitle ? `<h4 style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 12px 0;text-align:center;">📊 ${escapeHTML(cleanTitle)}</h4>` : ''}
         <div style="text-align:center;margin-bottom:12px;">
-          <img src="${encodeURI(imageUrl)}" alt="${escapeHTML(altText.slice(0, 420))}" style="max-width:100%;max-height:480px;border-radius:10px;margin:0 auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
+          <img src="${encodeURI(imageUrl)}" alt="${escapeHTML(altText.slice(0, 420))}" style="max-width:100%;height:auto;max-height:480px;border-radius:10px;margin:0 auto;display:block;box-shadow:0 4px 14px rgba(0,0,0,0.08);border:1px solid #cbd5e1;" />
         </div>
         ${explanation ? `
           <div style="font-size:13px;color:#334155;line-height:1.6;background:#f8fafc;padding:12px 14px;border-radius:8px;border-left:3px solid #0d9488;">

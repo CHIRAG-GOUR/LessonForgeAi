@@ -28,25 +28,25 @@ const buildExamHeaderHTML = (data: Record<string, unknown>): string => {
   const timeAllowed = data.timeAllowed ? String(data.timeAllowed) : '';
 
   return `
-    <div style="border:2px solid #1e293b;border-radius:4px;padding:24px 28px;margin-bottom:24px;page-break-inside:avoid;background:#fff;">
-      <div style="text-align:center;margin-bottom:16px;">
+    <div style="border:2px solid #1e293b;border-radius:8px;padding:clamp(14px, 3vw, 24px);margin-bottom:20px;page-break-inside:avoid;background:#fff;">
+      <div style="text-align:center;margin-bottom:14px;">
         <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:4px;">📋 Assessment Paper</div>
-        <h1 style="font-family:Georgia,'Times New Roman',serif;font-size:20pt;font-weight:bold;color:#0f172a;margin:0 0 6px 0;">${escapeHTML(title)}</h1>
-        <div style="display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:8px;">
+        <h1 style="font-family:Georgia,'Times New Roman',serif;font-size:clamp(16pt, 3vw, 20pt);font-weight:bold;color:#0f172a;margin:0 0 6px 0;">${escapeHTML(title)}</h1>
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:6px;">
           ${subject ? `<span style="font-size:12px;color:#475569;font-weight:600;">Subject: ${escapeHTML(subject)}</span>` : ''}
           ${grade ? `<span style="font-size:12px;color:#475569;font-weight:600;">Class: ${escapeHTML(grade)}</span>` : ''}
         </div>
       </div>
 
-      <div style="border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:10px 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-        ${totalMarks ? `<div style="font-size:13px;color:#0f172a;"><strong>Maximum Marks:</strong> ${escapeHTML(totalMarks)}</div>` : ''}
-        ${timeAllowed ? `<div style="font-size:13px;color:#0f172a;"><strong>Time Allowed:</strong> ${escapeHTML(timeAllowed)}</div>` : ''}
-        <div style="font-size:13px;color:#94a3b8;">Date: ____________</div>
+      <div style="border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:8px 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;">
+        ${totalMarks ? `<div style="font-size:12.5px;color:#0f172a;"><strong>Maximum Marks:</strong> ${escapeHTML(totalMarks)}</div>` : ''}
+        ${timeAllowed ? `<div style="font-size:12.5px;color:#0f172a;"><strong>Time Allowed:</strong> ${escapeHTML(timeAllowed)}</div>` : ''}
+        <div style="font-size:12.5px;color:#94a3b8;">Date: ____________</div>
       </div>
 
-      <div style="margin-top:12px;border:1px dashed #cbd5e1;border-radius:8px;padding:10px 14px;background:#f8fafc;">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px;color:#475569;">
-          <div>Student Name: ________________________________</div>
+      <div style="margin-top:10px;border:1px dashed #cbd5e1;border-radius:8px;padding:8px 12px;background:#f8fafc;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;font-size:12px;color:#475569;">
+          <div>Student Name: __________________________</div>
           <div>Roll Number: _______________</div>
         </div>
       </div>
@@ -92,7 +92,7 @@ const buildExamSectionsHTML = (sections: Record<string, unknown>[]): string => {
           <p style="margin:0;font-size:13.5px;color:#1e293b;flex:1;line-height:1.6;">
             <strong style="font-weight:700;">${q.number ?? ''}.</strong> ${renderTextToHTML(String(q.questionText || ''))}
           </p>
-          <div style="display:flex;gap:6px;flex-shrink:0;align-items:center;">
+          <div style="display:flex;gap:6px;flex-shrink:0;align-items:center;flex-wrap:wrap;">
             ${q.bloomsLevel ? `<span style="font-size:9px;font-weight:700;color:#7c3aed;background:#f5f3ff;padding:2px 7px;border-radius:6px;border:1px solid #ddd6fe;">${escapeHTML(String(q.bloomsLevel))}</span>` : ''}
             ${q.difficulty ? `<span style="font-size:9px;font-weight:700;color:${q.difficulty === 'Hard' ? '#dc2626' : q.difficulty === 'Medium' ? '#d97706' : '#16a34a'};background:${q.difficulty === 'Hard' ? '#fef2f2' : q.difficulty === 'Medium' ? '#fffbeb' : '#f0fdf4'};padding:2px 7px;border-radius:6px;border:1px solid ${q.difficulty === 'Hard' ? '#fecaca' : q.difficulty === 'Medium' ? '#fde68a' : '#bbf7d0'};">${escapeHTML(String(q.difficulty))}</span>` : ''}
             ${q.marks ? `
@@ -103,7 +103,7 @@ const buildExamSectionsHTML = (sections: Record<string, unknown>[]): string => {
           </div>
         </div>
         ${Array.isArray(q.options) && q.options.length > 0 ? `
-          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px 16px;margin-top:8px;padding-left:20px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 14px;margin-top:8px;padding-left:16px;">
             ${(q.options as unknown[]).map((o, i) => `
               <div style="font-size:12.5px;color:#334155;padding:4px 0;">
                 <span style="font-weight:700;color:#0d9488;">(${String.fromCharCode(97 + i)})</span> ${renderTextToHTML(String(o))}
@@ -111,7 +111,7 @@ const buildExamSectionsHTML = (sections: Record<string, unknown>[]): string => {
             `).join('')}
           </div>
         ` : `
-          <div style="margin-top:10px;padding-left:20px;">
+          <div style="margin-top:10px;padding-left:16px;">
             ${Array.from({ length: Math.min(Number(q.marks) || 2, 5) }, () => `
               <div style="border-bottom:1px dotted #cbd5e1;height:24px;margin-bottom:2px;"></div>
             `).join('')}

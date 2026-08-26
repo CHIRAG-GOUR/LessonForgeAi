@@ -37,8 +37,8 @@ const buildHeaderHTML = (data: Record<string, unknown>): string => {
   const subject = data.subject ? String(data.subject) : '';
 
   return `
-    <div style="background:linear-gradient(135deg,#f0fdfa 0%,#ecfdf5 50%,#f0fdf4 100%);border:1.5px solid #99f6e4;border-radius:16px;padding:24px;margin-bottom:20px;page-break-inside:avoid;">
-      <h1 style="font-family:Georgia,'Times New Roman',serif;font-size:20pt;font-weight:bold;color:#0f172a;margin:0 0 12px 0;line-height:1.3;">${escapeHTML(title)}</h1>
+    <div style="background:linear-gradient(135deg,#f0fdfa 0%,#ecfdf5 50%,#f0fdf4 100%);border:1.5px solid #99f6e4;border-radius:14px;padding:clamp(16px, 3vw, 24px);margin-bottom:20px;page-break-inside:avoid;">
+      <h1 style="font-family:Georgia,'Times New Roman',serif;font-size:clamp(16pt, 3vw, 20pt);font-weight:bold;color:#0f172a;margin:0 0 12px 0;line-height:1.3;">${escapeHTML(title)}</h1>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         ${grade ? `<span style="display:inline-flex;align-items:center;background:#0d9488;color:#fff;font-size:11px;font-weight:800;padding:4px 12px;border-radius:9999px;letter-spacing:0.04em;">📚 ${escapeHTML(grade)}</span>` : ''}
         ${subject ? `<span style="display:inline-flex;align-items:center;background:#1e293b;color:#fff;font-size:11px;font-weight:700;padding:4px 12px;border-radius:9999px;">📖 ${escapeHTML(subject)}</span>` : ''}
@@ -86,7 +86,7 @@ const buildStepperTimelineHTML = (seq: Record<string, unknown>): string => {
         <span style="font-size:9px;font-weight:800;color:${s.color};text-transform:uppercase;letter-spacing:0.05em;text-align:center;max-width:70px;">${s.label}</span>
         ${s.minutes ? `<span style="font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;padding:1px 6px;border-radius:8px;">${s.minutes} min</span>` : ''}
       </div>
-      ${i < stages.length - 1 ? `<div style="flex:1;height:3px;background:linear-gradient(90deg,${s.color},${stages[i + 1].color});margin:0 8px;border-radius:2px;align-self:center;margin-bottom:18px;"></div>` : ''}
+      ${i < stages.length - 1 ? `<div style="flex:1;height:3px;background:linear-gradient(90deg,${s.color},${stages[i + 1].color});margin:0 8px;border-radius:2px;align-self:center;margin-bottom:18px;min-width:20px;"></div>` : ''}
     </div>
   `).join('');
 
@@ -104,8 +104,10 @@ const buildStepperTimelineHTML = (seq: Record<string, unknown>): string => {
 
   return `
     <div style="margin:20px 0;">
-      <div style="display:flex;align-items:flex-start;justify-content:center;margin-bottom:20px;overflow-x:auto;padding:4px 0;">
-        ${stepperDots}
+      <div style="display:flex;align-items:flex-start;justify-content:center;margin-bottom:20px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 0;">
+        <div style="display:flex;align-items:center;min-width:max-content;width:100%;max-width:600px;justify-content:center;">
+          ${stepperDots}
+        </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;">
         ${cards}

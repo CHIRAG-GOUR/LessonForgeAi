@@ -785,7 +785,7 @@ function ToolView({ toolId }: { toolId: string }) {
             )}
             
             {/* Output Component */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-sm">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-2.5 sm:p-5 md:p-8 shadow-sm">
               {isPresentationPro && outline && !isGeneratingSlides ? (
                 <OutlineEditor 
                   outline={outline}

@@ -17,12 +17,12 @@ export const buildPBLHTML = ({ data }: ToolRendererProps): string => {
   const durationWeeks = typeof data.projectDurationWeeks === 'number' ? data.projectDurationWeeks : null;
 
   html += `
-    <div style="background:linear-gradient(135deg,#1e293b,#0f172a);border-radius:16px;padding:28px;margin-bottom:20px;page-break-inside:avoid;">
+    <div style="background:linear-gradient(135deg,#1e293b,#0f172a);border-radius:14px;padding:clamp(16px, 3.5vw, 28px);margin-bottom:20px;page-break-inside:avoid;">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
         <div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;">📋 Project-Based Learning</div>
         ${durationWeeks ? `<span style="font-size:10px;font-weight:700;color:#2dd4bf;background:rgba(45,212,191,0.12);padding:2px 10px;border-radius:9999px;border:1px solid rgba(45,212,191,0.3);">📅 ${durationWeeks} week${durationWeeks === 1 ? '' : 's'}</span>` : ''}
       </div>
-      <h1 style="font-family:Georgia,'Times New Roman',serif;font-size:20pt;font-weight:bold;color:#fff;margin:0 0 12px 0;line-height:1.3;">${escapeHTML(title)}</h1>
+      <h1 style="font-family:Georgia,'Times New Roman',serif;font-size:clamp(16pt, 3vw, 20pt);font-weight:bold;color:#fff;margin:0 0 12px 0;line-height:1.3;">${escapeHTML(title)}</h1>
       ${drivingQ ? `
         <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:14px 18px;margin-top:8px;">
           <div style="font-size:10px;font-weight:700;color:#2dd4bf;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;">🎯 Driving Question</div>

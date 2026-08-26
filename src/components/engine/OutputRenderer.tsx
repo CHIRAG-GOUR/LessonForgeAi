@@ -6,7 +6,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
   List, ListOrdered, Minus, Scissors, Table, ChevronDown, ChevronUp, EyeOff, Wand2, PlusCircle, RefreshCw, Sparkles, X,
   ShieldCheck, AlertTriangle, CheckCircle2, ExternalLink, Save, Check,
-  BarChart, Palette, Type, Quote
+  BarChart, Palette, Type, Quote, Tv, Maximize2, Minimize2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRef, useState, useEffect } from "react";
@@ -1098,6 +1098,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
 }) {
   const [localData, setLocalData] = useState<Record<string, unknown> | null>(data || null);
   const [isStudentMode, setIsStudentMode] = useState(false);
+  const [isSmartBoardMode, setIsSmartBoardMode] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const [showAddBlockMenu, setShowAddBlockMenu] = useState<string | null>(null);
   const [activeFormats, setActiveFormats] = useState<Record<string, boolean>>({});
@@ -1196,7 +1197,7 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
       const rect = range.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) return;
 
-      const toolbarWidth = 520;
+      const toolbarWidth = Math.min(520, window.innerWidth - 32);
       let left = rect.left + rect.width / 2;
       let top = rect.top - 62;
 
@@ -1205,6 +1206,8 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
       } else if (left + toolbarWidth / 2 > window.innerWidth - 16) {
         left = window.innerWidth - toolbarWidth / 2 - 16;
       }
+
+      left = Math.max(16 + toolbarWidth / 2, Math.min(window.innerWidth - 16 - toolbarWidth / 2, left));
 
       if (top < 16) {
         top = rect.bottom + 12;
@@ -2008,17 +2011,33 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
   const cleanHeaderTitle = extractCleanTitle(localData.title);
 
   return (
-    <div className="h-full flex flex-col">
+    <div className={`h-full flex flex-col ${isSmartBoardMode ? 'lf-smartboard-mode' : ''}`}>
 
       {/* ═══ Top bar: document title + export actions ═══ */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 gap-3 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300 truncate max-w-75" title={cleanHeaderTitle}>
+      <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center justify-between sm:justify-start gap-3 min-w-0">
+          <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300 truncate max-w-[200px] sm:max-w-xs md:max-w-sm" title={cleanHeaderTitle}>
             {cleanHeaderTitle}
           </h3>
           {toolId && <FeedbackButtons toolId={toolId} inputs={inputs} generationId={generationId} />}
         </div>
-        <div className="flex flex-wrap gap-1.5 items-center">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 sm:pb-0 flex-nowrap sm:flex-wrap">
+          {/* Smart Board / Interactive Whiteboard Mode Toggle */}
+          <Button
+            variant={isSmartBoardMode ? "default" : "outline"}
+            size="sm"
+            onClick={() => setIsSmartBoardMode(!isSmartBoardMode)}
+            className={`text-xs h-8 font-bold shrink-0 transition-all ${
+              isSmartBoardMode
+                ? "bg-purple-600 text-white hover:bg-purple-700 shadow-md ring-2 ring-purple-400/40"
+                : "text-purple-700 border-purple-200 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-300"
+            }`}
+            title="Smart Board / Classroom Display Mode: Enlarges text and maximizes layout width for interactive whiteboards"
+          >
+            <Tv className="w-3.5 h-3.5 mr-1.5" />
+            {isSmartBoardMode ? "Smart Board: ON" : "Smart Board"}
+          </Button>
+
           {/* Save Document Button */}
           <Button
             variant="outline"
@@ -2424,7 +2443,11 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
         className={`outline-none relative ${
           slidesArray
             ? ''
-            : 'lf-paper relative mx-auto w-full max-w-[210mm] bg-white text-slate-800 rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08),0_12px_32px_-8px_rgba(0,0,0,0.18)] ring-1 ring-slate-900/5 px-8 py-10 md:px-14 md:py-14'
+            : `lf-paper relative mx-auto w-full ${
+                isSmartBoardMode
+                  ? 'max-w-5xl lg:max-w-6xl px-6 py-8 md:px-14 md:py-12'
+                  : 'max-w-[210mm] px-3.5 py-6 sm:px-8 sm:py-10 md:px-14 md:py-14'
+              } bg-white text-slate-800 rounded-xl sm:rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08),0_12px_32px_-8px_rgba(0,0,0,0.18)] ring-1 ring-slate-900/5 transition-all duration-300`
         }`}
         contentEditable={!slidesArray}
         suppressContentEditableWarning={true}
