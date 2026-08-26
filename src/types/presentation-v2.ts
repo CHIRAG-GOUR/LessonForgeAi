@@ -5,11 +5,29 @@ export interface SlideItem {
   value?: string;
 }
 
+/**
+ * What a slide is *for* in the deck's argument, as distinct from what it says.
+ *
+ * A deck assembled as a list of topics reads as a list of topics. Deciding the sequence of roles
+ * before writing any slide is what makes it read as one thing — and the role then informs both
+ * the layout and whether the slide wants a picture, which a bare topic list cannot.
+ */
+export type SlideRole =
+  | 'hook'      // open with something that creates a question
+  | 'context'   // what the audience already knows, and why this matters now
+  | 'concept'   // the new idea itself
+  | 'example'   // a worked case, evidence, or figures that make it concrete
+  | 'practice'  // something the audience does
+  | 'check'     // test whether it landed
+  | 'summary';  // consolidate and point forward
+
 export interface OutlineSlide {
   id: string;
   slideNumber: number;
   title: string;
   intent: string;
+  /** Its job in the arc. Absent on decks generated before narrative planning existed. */
+  role?: SlideRole;
   suggestedLayout?: 'Hero' | 'Timeline' | 'Metrics' | 'Comparison' | 'Process' | 'Cards' | 'Quote' | 'Chart' | 'Section' | 'Standard';
 }
 
@@ -17,6 +35,8 @@ export interface PresentationOutline {
   presentationTitle: string;
   targetAudience: string;
   tone: string;
+  /** The arc chosen for this deck, in one line — shown to the teacher and used when regenerating. */
+  narrative?: string;
   slides: OutlineSlide[];
 }
 

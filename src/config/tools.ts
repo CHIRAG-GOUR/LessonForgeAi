@@ -1,5 +1,5 @@
-import { Type, Schema } from '@google/genai';
-import { ToolConfig } from '@/types/engine';
+import { Type, type Schema } from '@google/genai';
+import type { ToolConfig } from '@/types/engine';
 
 export const toolsConfig: ToolConfig[] = [
   {
@@ -1223,17 +1223,43 @@ export const toolsConfig: ToolConfig[] = [
       { id: 'fileContext', label: 'Upload Materials (PDF, Image, Word, PPT)', type: 'file', description: 'Upload research papers, existing decks, or brand guidelines.' },
       { id: 'linkContext', label: 'Source Material Link', type: 'text', description: 'Paste a YouTube link, Google Doc, or website.' }
     ],
-    systemPrompt: `You are the 'Planner Agent' of an elite Multi-Agent Presentation Engine.
-    Your sole responsibility is to analyze the user's prompt and any provided context, and output a highly structured Presentation Outline JSON.
-    DO NOT write the full slide content yet. Focus strictly on the structural narrative, the exact title of each slide, and the 'intent' (what this slide needs to accomplish or show).
-    Suggest a 'layout' type for each slide that would best fit the intent.
-    Output strictly in the required JSON schema.`,
+    systemPrompt: `You are the Planner for a presentation engine. You decide what the deck argues
+and in what order. You do not write slide content — a later step does that.
+
+DECIDE THE ARC FIRST
+Before listing any slide, choose the shape of the whole deck and state it in one line as
+'narrative'. The shape follows the purpose:
+- Teaching a concept: hook → what they already know → the new idea, in stages → a worked example
+  → they try it → check it landed → consolidate.
+- Persuading or pitching: hook → the problem → the solution → the proof → the ask.
+- Reporting: what we set out to do → what we found → what it means → what happens next.
+Pick the one that fits, or build a better one for this specific topic. Then make every slide earn
+its place in that arc.
+
+THEN LIST THE SLIDES
+For each slide give:
+- title: short and pointed.
+- role: its job in the arc — one of hook, context, concept, example, practice, check, summary.
+- intent: what this slide has to accomplish, written for whoever writes the content next. Say
+  what it must establish, not what layout to use.
+- suggestedLayout: your best guess, knowing it is only a hint. The layout is decided later from
+  the content that actually gets written, so do not shape the intent around it.
+
+RULES
+- No two consecutive slides may share a role. A run of four 'concept' slides is a lecture, not a
+  deck.
+- Every deck opens with a hook and closes with a summary.
+- A slide whose intent could be dropped without weakening the argument should be dropped.
+- Do not use a generic Introduction → Features → Benefits → Conclusion skeleton.
+
+Output strictly in the required JSON schema.`,
     outputSchema: {
       type: Type.OBJECT,
       properties: {
         presentationTitle: { type: Type.STRING, description: 'A highly engaging title for the entire deck.' },
         targetAudience: { type: Type.STRING, description: 'The primary audience this deck is optimized for.' },
         tone: { type: Type.STRING, description: 'The overall tone (e.g., Professional, Playful, Persuasive).' },
+        narrative: { type: Type.STRING, description: 'The arc of the whole deck in one line, e.g. "Hook with a familiar puzzle, surface prior knowledge, build the water cycle stage by stage, measure it, then check understanding."' },
         slides: {
           type: Type.ARRAY,
           items: {
@@ -1241,10 +1267,11 @@ export const toolsConfig: ToolConfig[] = [
             properties: {
               slideNumber: { type: Type.INTEGER },
               title: { type: Type.STRING, description: 'Short, punchy title for this specific slide.' },
-              intent: { type: Type.STRING, description: 'Detailed instruction for the Content Agent on what this slide must cover (e.g. "Explain the 3 core features using a comparison layout with stats").' },
-              suggestedLayout: { type: Type.STRING, description: 'One of: Hero, Timeline, Metrics, Comparison, Process, Cards, Quote, Chart, Section, Standard' }
+              role: { type: Type.STRING, description: 'The job this slide does in the arc: hook, context, concept, example, practice, check, or summary. No two consecutive slides share a role.' },
+              intent: { type: Type.STRING, description: 'What this slide must establish, written for whoever writes the content next. Describe the substance, not the layout.' },
+              suggestedLayout: { type: Type.STRING, description: 'A hint only — the layout is decided later from the content actually written. One of: Hero, Timeline, Metrics, Comparison, Process, Cards, Quote, Chart, Section, Standard' }
             },
-            required: ['slideNumber', 'title', 'intent', 'suggestedLayout']
+            required: ['slideNumber', 'title', 'role', 'intent', 'suggestedLayout']
           }
         }
       },

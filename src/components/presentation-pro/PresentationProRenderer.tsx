@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
-import { PresentationOutline, PresentationV2 } from '@/types/presentation-v2';
+import { PresentationOutline, PresentationV2, SlideItem, SlideV2 } from '@/types/presentation-v2';
 import { THEME_REGISTRY, ThemeId } from '@/lib/presentation-pro/themes';
 import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wand2, Minus, Plus, Type } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
 import { imageLimiter, withRetry, assertRetryable } from '@/lib/concurrency';
+import { fitLayout, applyFit, CAPACITY, type LayoutName } from '@/lib/presentation-pro/layout-fit';
 import { HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout, CardsLayout } from './layouts';
 import { ImageGenerationProgress } from '@/components/engine/ImageGenerationProgress';
 import { apiFetch } from '@/lib/api-client';
@@ -151,6 +152,10 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
   useEffect(() => {
     let isCancelled = false;
 
+    // Items a slide's layout could not hold. Collected during the run and turned into
+    // continuation slides afterwards, so indices stay stable while the loop is still using them.
+    const overflowBySlide = new Map<number, SlideItem[]>();
+
     const generateSlides = async () => {
       for (let i = 0; i < outline.slides.length; i++) {
         if (isCancelled) break;
@@ -181,7 +186,10 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                 board: (inputs?.board as string) ?? null,
                 gradeLevel: (inputs?.gradeLevel as string) ?? (inputs?.grade as string) ?? null,
                 subject: (inputs?.subject as string) ?? null,
-                deckOutline: outline.slides.map(sl => `${sl.slideNumber}. ${sl.title}`),
+                deckOutline: outline.slides.map(sl =>
+                  `${sl.slideNumber}. ${sl.title}${sl.role ? ` [${sl.role}]` : ''}`
+                ),
+                narrative: outline.narrative ?? null,
                 slidePosition: i + 1,
                 slideCount: outline.slides.length
               }
@@ -191,16 +199,39 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
           if (!res.ok) throw new Error('API failed');
           const generatedContent = await res.json();
 
+          // The outline guessed a layout before any content existed. Now that the content is
+          // here, its actual shape decides — a slide the outline called a Hero but which arrived
+          // carrying four parallel points becomes Cards, instead of rendering as a Hero and
+          // dropping all four.
+          const merged = {
+            ...presentation.slides[i].content,
+            ...generatedContent,
+            isGeneratingImage: generatedContent.requiresImage
+          };
+          const decision = fitLayout(
+            merged,
+            outline.slides[i].suggestedLayout as LayoutName,
+            outline.slides[i].role
+          );
+          const fitted = applyFit(merged, decision);
+
+          if (decision.overflow.length > 0) {
+            overflowBySlide.set(i, decision.overflow);
+          }
+          if (decision.layout !== outline.slides[i].suggestedLayout) {
+            console.log(
+              `Slide ${i + 1}${outline.slides[i].role ? ` [${outline.slides[i].role}]` : ''}: ` +
+              `${outline.slides[i].suggestedLayout} -> ${decision.layout} (${decision.reason})`
+            );
+          }
+
           setPresentation(prev => {
             const newSlides = [...prev.slides];
-            newSlides[i] = { 
-              ...newSlides[i], 
-              status: 'completed', 
-              content: {
-                ...newSlides[i].content,
-                ...generatedContent,
-                isGeneratingImage: generatedContent.requiresImage
-              },
+            newSlides[i] = {
+              ...newSlides[i],
+              status: 'completed',
+              layoutComponent: decision.layout,
+              content: fitted,
               speakerNotes: generatedContent.speakerNotes
             };
             return { ...prev, slides: newSlides };
@@ -222,7 +253,36 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
       }
     };
 
-    generateSlides();
+    generateSlides().then(() => {
+      if (isCancelled || overflowBySlide.size === 0) return;
+
+      // Splicing happens only once every slide is generated: doing it during the loop would
+      // shift the indices the loop is still counting on, and the wrong slide would be filled in.
+      setPresentation(prev => {
+        const rebuilt: SlideV2[] = [];
+        prev.slides.forEach((slide, index) => {
+          rebuilt.push(slide);
+          const spill = overflowBySlide.get(index);
+          if (!spill?.length) return;
+          rebuilt.push({
+            ...slide,
+            id: `${slide.id}-cont`,
+            slideNumber: 0,
+            layoutComponent: 'Cards',
+            status: 'completed',
+            content: {
+              title: `${slide.content.title} (continued)`,
+              items: spill,
+              requiresImage: false,
+              isGeneratingImage: false
+            },
+            speakerNotes: 'Continues the previous slide.'
+          });
+        });
+        // Renumber so the deck reads 1..n after the insertions.
+        return { ...prev, slides: rebuilt.map((s, i) => ({ ...s, slideNumber: i + 1 })) };
+      });
+    });
 
     return () => { isCancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -531,33 +591,27 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                   textContent: (align: 'left' | 'center' | 'right' = 'left') => <TextContentNode align={align} />
                 };
 
-                // `Cards` and `Comparison` used to fall through to Hero, and Hero does not render
-                // `content.items` at all — so the three to five blocks that were the substance of
-                // those slides were generated, paid for, and then silently dropped from the deck.
-                const hasItems = (activeSlide.content.items?.length ?? 0) > 0;
+                // The layout was decided from the content's real shape when the slide was
+                // generated, and the items trimmed to what it can hold. Re-deciding here would
+                // give two places an opinion and they would eventually disagree — so this only
+                // falls back to `fitLayout` for slides that predate the decision, such as a deck
+                // restored from history.
+                const decided = CAPACITY[activeSlide.layoutComponent as LayoutName]
+                  ? (activeSlide.layoutComponent as LayoutName)
+                  : fitLayout(activeSlide.content).layout;
 
-                switch (activeSlide.layoutComponent) {
+                switch (CAPACITY[decided].render) {
                   case 'Quote':
                     return <QuoteLayout {...layoutProps} />;
                   case 'Metrics':
-                  case 'Chart':
                     return <MetricsLayout {...layoutProps} />;
                   case 'Timeline':
-                  case 'Process':
                     return <TimelineLayout {...layoutProps} />;
                   case 'Cards':
-                  case 'Comparison':
                     return <CardsLayout {...layoutProps} />;
                   case 'Hero':
-                  case 'Section':
-                    // A title slide is a Hero; one carrying content blocks is not.
-                    return hasItems
-                      ? <CardsLayout {...layoutProps} />
-                      : <HeroLayout {...layoutProps} />;
                   default:
-                    return hasItems
-                      ? <CardsLayout {...layoutProps} />
-                      : <HeroLayout {...layoutProps} />;
+                    return <HeroLayout {...layoutProps} />;
                 }
               })()}
             </div>

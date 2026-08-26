@@ -4,6 +4,7 @@ import { MODELS } from '@/lib/gemini/models';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { errorMessage } from '@/lib/errors';
 import { resolveCurriculum } from '@/lib/curriculum/resolve';
+import { buildSlidePrompt } from '@/lib/presentation-pro/slide-prompt';
 
 export const maxDuration = 60; // Serverless function timeout
 
@@ -36,52 +37,7 @@ export async function POST(req: NextRequest) {
       console.warn('Curriculum lookup skipped for slide:', err);
     }
 
-    const outlineList = Array.isArray(presentationContext.deckOutline)
-      ? presentationContext.deckOutline.join(String.fromCharCode(10))
-      : '(not provided)';
-
-    const systemPrompt = curriculumContext + `You are the content designer for a presentation studio whose decks are
-expected to stand next to work made by hand.
-
-DECK
-Title: ${presentationContext.presentationTitle}
-Audience: ${presentationContext.targetAudience}
-Tone: ${presentationContext.tone}
-Running order:
-${outlineList}
-
-THIS SLIDE
-Position: ${presentationContext.slidePosition || '?'} of ${presentationContext.slideCount || '?'}
-Title: ${slide.title}
-Intent: ${slide.intent}
-Layout: ${slide.suggestedLayout}
-
-HOW TO WRITE IT
-- Be specific to this topic. Name real mechanisms, figures, dates, people, examples. A sentence
-  that would fit on any deck about any subject is a wasted sentence.
-- Say one thing per slide and say it concretely. No throat-clearing, no "in today's fast-paced
-  world", no restating the title as a sentence.
-- Respect the running order: build on the slides before this one and do not cover ground that a
-  later slide owns.
-- 'bodyText' is the single idea of the slide in one or two sentences, written to be read aloud.
-- Layouts that show blocks — Cards, Comparison, Process, Timeline, Metrics — need the 'items'
-  array filled with 3 to 5 entries. Give every item a short concrete 'heading' (2-5 words) and a
-  'text' of one or two sentences that adds information the heading does not already give.
-  Metrics and Charts also need 'value' as a real figure with its unit.
-- Speaker notes carry what the slide deliberately leaves off: the explanation, the example, the
-  transition into the next slide. Write them as speech, not as bullet points.
-
-THE IMAGE
-- Set 'requiresImage' true when a picture would carry meaning — a subject, a place, a process, a
-  scene. Set it false for slides that are mostly numbers or text blocks, where an image is just
-  decoration.
-- 'imagePrompt' describes the SUBJECT ONLY: what is in the frame and how it is arranged. The
-  deck's visual style is applied separately and will override anything you say about it, so
-  naming a style here only fights it. Write "a cross-section of a volcanic vent with magma rising
-  through the conduit", not "a photorealistic 3D render in blue neon".
-- Never ask for words, labels, captions or numbers inside the image. Text belongs on the slide.
-
-Return strictly valid JSON.`;
+    const systemPrompt = buildSlidePrompt(slide, presentationContext, curriculumContext);
 
     const outputSchema = {
       type: "OBJECT" as const,
