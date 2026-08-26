@@ -647,6 +647,9 @@ export default function PresentationRenderer({ data, generationId, toolId, input
   const [localData, setLocalData] = useState<PresentationData>(data);
   const prevDataPropRef = useRef(data);
 
+  // Pictures already placed in this deck, so the vault is told not to hand one back twice.
+  const deckImageUrls = useRef<Set<string>>(new Set());
+
   const [selectedSlide, setSelectedSlide] = useState(0);
   const [isExporting, setIsExporting] = useState(false);
   const [showDetailedMode, setShowDetailedMode] = useState(false);
@@ -770,7 +773,9 @@ export default function PresentationRenderer({ data, generationId, toolId, input
                   const res = await apiFetch('/api/generate-slide-image', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle })
+                    // Without this, two slides on one subject in one art style match the same
+                    // stored asset and the deck repeats a picture.
+                    body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle, excludeUrls: Array.from(deckImageUrls.current) })
                   });
                   assertRetryable(res);
                   return res;
@@ -781,6 +786,7 @@ export default function PresentationRenderer({ data, generationId, toolId, input
 
               if (response.ok) {
                 const result = await response.json();
+                if (result.imageUrl) deckImageUrls.current.add(result.imageUrl);
                 updatedSlides[i] = {
                   ...slide,
                   imageUrl: result.imageUrl,
@@ -924,10 +930,11 @@ export default function PresentationRenderer({ data, generationId, toolId, input
       const response = await apiFetch('/api/generate-slide-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle })
+        body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle, excludeUrls: Array.from(deckImageUrls.current) })
       });
       if (response.ok) {
         const result = await response.json();
+        if (result.imageUrl) deckImageUrls.current.add(result.imageUrl);
         updateSlide(idx, 'imageUrl', result.imageUrl);
       } else {
         alert('Failed to regenerate image.');

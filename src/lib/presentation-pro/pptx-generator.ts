@@ -2,6 +2,7 @@ import pptxgen from 'pptxgenjs';
 import type { PresentationV2, SlideItem } from '@/types/presentation-v2';
 import { THEME_REGISTRY, type ThemeId } from './themes';
 import { fetchInlineAssets } from '@/lib/export/document';
+import { parseValue } from './parse-value';
 
 export async function exportToPptx(presentation: PresentationV2, themeId: ThemeId = 'apple-keynote') {
   const pptx = new pptxgen();
@@ -196,8 +197,51 @@ export async function exportToPptx(presentation: PresentationV2, themeId: ThemeI
         break;
       }
 
-      case 'Metrics':
       case 'Chart': {
+        // Drawn as bars here too. Exporting a chart as a row of large numerals would show the
+        // figures but not their relationship, and would disagree with what the editor shows.
+        const top = addHeader(SLIDE_W - MARGIN * 2);
+        const bars = items.slice(0, 6);
+        if (bars.length > 0) {
+          const magnitudes = bars.map(item => parseValue(item.value));
+          const largest = Math.max(...magnitudes.map(m => (m === null ? 0 : Math.abs(m))), 0);
+          const rowH = Math.min(0.62, (SAFE_BOTTOM - top) / bars.length);
+          const trackW = (SLIDE_W - MARGIN * 2) * 0.72;
+          const labelW = (SLIDE_W - MARGIN * 2) - trackW - 0.15;
+
+          bars.forEach((item, i) => {
+            const y = top + i * rowH;
+            const magnitude = magnitudes[i];
+            const fraction = magnitude !== null && largest > 0 ? Math.abs(magnitude) / largest : 0;
+
+            text(item.heading || '', { ...titleProps, x: MARGIN, y, w: labelW, h: rowH * 0.9, fontSize: 12, valign: 'middle' });
+
+            const trackX = MARGIN + labelW + 0.15;
+            const barH = Math.min(0.2, rowH * 0.34);
+            const barY = y + (rowH - barH) / 2;
+            pptxSlide.addShape(pptx.ShapeType.roundRect, {
+              x: trackX, y: barY, w: trackW, h: barH,
+              fill: { color: accentColor, transparency: 88 }, line: { color: accentColor, transparency: 100 },
+              rectRadius: barH / 2,
+            });
+            if (fraction > 0) {
+              pptxSlide.addShape(pptx.ShapeType.roundRect, {
+                x: trackX, y: barY, w: Math.max(trackW * fraction, 0.08), h: barH,
+                fill: { color: accentColor }, line: { color: accentColor, transparency: 100 },
+                rectRadius: barH / 2,
+              });
+            }
+            text(String(item.value || ''), {
+              ...titleProps, color: accentColor,
+              x: trackX, y: barY + barH, w: trackW, h: Math.max(0.15, rowH * 0.4 - barH),
+              fontSize: 10, align: 'right',
+            });
+          });
+        }
+        break;
+      }
+
+      case 'Metrics': {
         const top = addHeader(SLIDE_W - MARGIN * 2);
         const count = Math.min(items.length, 4);
         if (count > 0) {

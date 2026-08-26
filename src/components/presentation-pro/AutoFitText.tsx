@@ -38,6 +38,8 @@ interface AutoFitTextProps {
   /** Changing this re-runs the fit — pass whatever identifies the content being shown. */
   fitKey?: string | number;
   minScale?: number;
+  /** Classes for the inner element the multiplier is written to. Layouts that fill the slide need `h-full`. */
+  innerClassName?: string;
 }
 
 export const AutoFitText: React.FC<AutoFitTextProps> = ({
@@ -46,6 +48,7 @@ export const AutoFitText: React.FC<AutoFitTextProps> = ({
   style,
   fitKey,
   minScale = MIN_SCALE,
+  innerClassName,
 }) => {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -143,6 +146,7 @@ export const AutoFitText: React.FC<AutoFitTextProps> = ({
     >
       <div
         ref={innerRef}
+        className={innerClassName}
         style={{ ['--lf-fit' as string]: 1, fontSize: 'calc(var(--lf-base, 1rem) * var(--lf-fit, 1))' }}
       >
         {children}

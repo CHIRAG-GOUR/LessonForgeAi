@@ -149,10 +149,15 @@ export async function expandTopicTaxonomy(
   try {
     const analysisPrompt = `
 You are an expert curriculum and educational media taxonomist.
-Given the following image prompt and art style, identify ALL educational topics, subject concepts, synonyms, and search keywords where this image diagram or illustration can be reused across different school grades (K-12 and College).
+Given the following image prompt, identify ALL educational topics, subject concepts, synonyms, and search keywords where this image diagram or illustration can be reused across different school grades (K-12 and College).
 
 Image Prompt: "${prompt}"
-Art Style: "${artStyle}"
+
+Describe only WHAT IS DEPICTED, never how it is drawn. Words like vibrant, colorful, detailed,
+infographic, illustration, diagram, poster, labeled, clean, minimal, realistic or titled describe
+the artwork rather than the subject, and every image in a deck shares them — a keyword that fits
+every picture cannot tell two pictures apart, and two unrelated slides then match each other and
+are handed the same image.
 
 Respond ONLY with valid JSON in this exact structure:
 {
@@ -174,20 +179,38 @@ Ensure all items in "possibleTopics" and "keywords" are lowercase, trimmed, and 
 
     const text = response.text || '';
     const parsed = JSON.parse(text);
+
+    // Every slide in a deck is rendered in one art style, so any word from that style string is
+    // shared by every image in the deck and cannot distinguish them. Asking the model not to use
+    // them is not enough on its own — a stored record whose only distinctive keywords were
+    // 'vibrant' and 'titled' was enough for two unrelated slides to match each other.
+    const styleWords = new Set(normalizeTopic(artStyle || '').split(' ').filter(Boolean));
+    const subjectOnly = (list: unknown): string[] =>
+      Array.isArray(list)
+        ? list.map(normalizeTopic).filter(term => term && !styleWords.has(term))
+        : [];
+
+    const keywords = subjectOnly(parsed.keywords);
+    const possibleTopics = subjectOnly(parsed.possibleTopics);
+
     return {
       primaryTopic: parsed.primaryTopic || prompt.substring(0, 60),
-      possibleTopics: Array.isArray(parsed.possibleTopics) ? parsed.possibleTopics.map(normalizeTopic) : [normalizeTopic(prompt)],
-      keywords: Array.isArray(parsed.keywords) ? parsed.keywords.map(normalizeTopic) : [normalizeTopic(prompt)],
+      possibleTopics: possibleTopics.length ? possibleTopics : [normalizeTopic(prompt)],
+      keywords: keywords.length ? keywords : [normalizeTopic(prompt)],
       educationalDomain: parsed.educationalDomain || 'General Education'
     };
   } catch (error) {
     console.warn('Failed to expand topic taxonomy with Gemini, using fallback:', error);
     const norm = normalizeTopic(prompt);
-    const words = norm.split(' ').filter(w => w.length > 2);
+    // The same tokeniser the lookup uses. Splitting on spaces instead kept 'the', 'with', 'and'
+    // and 'showing' as stored keywords, and two prompts sharing any two of those cleared the
+    // reuse threshold — a leaf cross-section and a satellite view of the Indian Ocean matched on
+    // 'with' and 'showing'. Both sides of a comparison have to filter the same way.
+    const words = buildSearchTokens(prompt);
     return {
       primaryTopic: prompt.substring(0, 60),
       possibleTopics: [norm, ...words],
-      keywords: words,
+      keywords: words.length ? words : [norm],
       educationalDomain: 'General Education'
     };
   }

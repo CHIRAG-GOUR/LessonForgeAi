@@ -18,8 +18,10 @@ export type LayoutName =
   | 'Hero' | 'Section' | 'Quote' | 'Metrics' | 'Chart'
   | 'Timeline' | 'Process' | 'Cards' | 'Comparison' | 'Standard';
 
-/** The five components that actually draw a slide today. */
-export type RenderComponent = 'Hero' | 'Quote' | 'Metrics' | 'Timeline' | 'Cards';
+/** The components that draw a slide. Each layout now has its own; five used to borrow another's. */
+export type RenderComponent =
+  | 'Hero' | 'Quote' | 'Metrics' | 'Timeline' | 'Cards'
+  | 'Comparison' | 'Process' | 'Chart' | 'Section' | 'Standard';
 
 interface Capacity {
   /** Which component draws this layout. */
@@ -41,16 +43,20 @@ interface Capacity {
  * runs a 2–3 column grid that carries up to 6 comfortably.
  */
 export const CAPACITY: Record<LayoutName, Capacity> = {
-  Hero:       { render: 'Hero',     items: [0, 0], itemChars: 0,   bodyChars: 320, media: 'optional' },
-  Section:    { render: 'Hero',     items: [0, 0], itemChars: 0,   bodyChars: 200, media: 'optional' },
-  Quote:      { render: 'Quote',    items: [0, 0], itemChars: 0,   bodyChars: 260, media: 'optional' },
-  Metrics:    { render: 'Metrics',  items: [2, 4], itemChars: 90,  bodyChars: 180, needsValue: true, media: 'none' },
-  Chart:      { render: 'Metrics',  items: [2, 4], itemChars: 90,  bodyChars: 180, needsValue: true, media: 'none' },
-  Timeline:   { render: 'Timeline', items: [3, 4], itemChars: 140, bodyChars: 180, media: 'optional' },
-  Process:    { render: 'Timeline', items: [3, 4], itemChars: 140, bodyChars: 180, media: 'optional' },
-  Cards:      { render: 'Cards',    items: [2, 6], itemChars: 200, bodyChars: 240, media: 'optional' },
-  Comparison: { render: 'Cards',    items: [2, 4], itemChars: 220, bodyChars: 240, media: 'optional' },
-  Standard:   { render: 'Cards',    items: [1, 6], itemChars: 200, bodyChars: 320, media: 'optional' },
+  Hero:       { render: 'Hero',       items: [0, 0], itemChars: 0,   bodyChars: 320, media: 'optional' },
+  Section:    { render: 'Section',    items: [0, 0], itemChars: 0,   bodyChars: 200, media: 'optional' },
+  Quote:      { render: 'Quote',      items: [0, 0], itemChars: 0,   bodyChars: 260, media: 'optional' },
+  Metrics:    { render: 'Metrics',    items: [2, 4], itemChars: 90,  bodyChars: 180, needsValue: true, media: 'none' },
+  // Chart draws bars, so it holds more figures than Metrics can set side by side — but it also
+  // needs at least three of them. Two bars is not a comparison worth drawing, and the pair reads
+  // better as two large numbers, so Metrics keeps the low end.
+  Chart:      { render: 'Chart',      items: [3, 6], itemChars: 90,  bodyChars: 180, needsValue: true, media: 'none' },
+  Timeline:   { render: 'Timeline',   items: [3, 4], itemChars: 140, bodyChars: 180, media: 'optional' },
+  // Process stacks its steps rather than laying them across, so a fifth step still fits.
+  Process:    { render: 'Process',    items: [3, 5], itemChars: 180, bodyChars: 180, media: 'optional' },
+  Cards:      { render: 'Cards',      items: [2, 6], itemChars: 200, bodyChars: 240, media: 'optional' },
+  Comparison: { render: 'Comparison', items: [2, 4], itemChars: 220, bodyChars: 240, media: 'optional' },
+  Standard:   { render: 'Standard',   items: [1, 6], itemChars: 200, bodyChars: 320, media: 'optional' },
 };
 
 /**
@@ -63,13 +69,13 @@ export const CAPACITY: Record<LayoutName, Capacity> = {
  * line, the check wants the questions laid out where they can be read and answered.
  */
 const ROLE_AFFINITY: Record<SlideRole, Partial<Record<RenderComponent, number>>> = {
-  hook:     { Hero: 18, Metrics: 6, Cards: -6, Timeline: -6 },
-  context:  { Cards: 6, Hero: 4 },
-  concept:  { Cards: 6, Timeline: 4 },
-  example:  { Metrics: 12, Cards: 6, Timeline: 4 },
-  practice: { Cards: 12, Timeline: 6, Hero: -8, Quote: -12 },
-  check:    { Cards: 14, Hero: -10, Quote: -14, Timeline: -6 },
-  summary:  { Cards: 8, Hero: 6, Metrics: 4 },
+  hook:     { Hero: 18, Section: 10, Metrics: 6, Chart: 6, Cards: -6, Timeline: -6, Standard: -4 },
+  context:  { Section: 10, Standard: 8, Cards: 6, Hero: 4 },
+  concept:  { Standard: 8, Cards: 6, Process: 6, Timeline: 4 },
+  example:  { Chart: 14, Metrics: 12, Comparison: 8, Cards: 6, Timeline: 4 },
+  practice: { Process: 12, Cards: 12, Standard: 8, Timeline: 6, Hero: -8, Quote: -12 },
+  check:    { Cards: 14, Comparison: 10, Standard: 6, Hero: -10, Section: -10, Quote: -14, Timeline: -6 },
+  summary:  { Cards: 8, Standard: 8, Hero: 6, Chart: 4, Metrics: 4 },
 };
 
 /**
@@ -83,6 +89,15 @@ export const ROLE_WANTS_IMAGE: Record<SlideRole, boolean> = {
   hook: true, context: true, concept: true, example: true,
   practice: false, check: false, summary: false,
 };
+
+/**
+ * Renderers that show order — a numbered run rather than a set of parallel things.
+ *
+ * Process used to draw with the Timeline component, so a single `render === 'Timeline'` test
+ * covered both. Giving Process its own component orphaned that test, and a five-step sequence
+ * scored as an ordinary card grid because nothing recognised it as ordered any more.
+ */
+const SEQUENCE_RENDERS: ReadonlySet<RenderComponent> = new Set(['Timeline', 'Process']);
 
 /** What the content actually is, independent of what the outline hoped it would be. */
 export interface ContentShape {
@@ -152,8 +167,8 @@ function score(layout: LayoutName, shape: ContentShape, suggested?: LayoutName):
 
   // Content-shape affinities — the part that makes the choice feel deliberate.
   if (shape.allItemsHaveValues && cap.needsValue) points += 35;
-  if (shape.looksSequential && cap.render === 'Timeline') points += 35;
-  if (!shape.looksSequential && cap.render === 'Timeline') points -= 15;
+  if (shape.looksSequential && SEQUENCE_RENDERS.has(cap.render)) points += 35;
+  if (!shape.looksSequential && SEQUENCE_RENDERS.has(cap.render)) points -= 15;
   if (shape.itemCount >= 5 && cap.render === 'Cards') points += 15;
 
   if (cap.media === 'none' && shape.hasMedia) points -= 10;
@@ -175,7 +190,7 @@ function score(layout: LayoutName, shape: ContentShape, suggested?: LayoutName):
  * require one, so treating Metrics as the only figures layout wrongly marked Cards as lossy and
  * left five figures nowhere to go.
  */
-const RENDERS_VALUES: ReadonlySet<RenderComponent> = new Set(['Metrics', 'Cards']);
+export const RENDERS_VALUES: ReadonlySet<RenderComponent> = new Set(['Metrics', 'Cards', 'Chart', 'Comparison', 'Process', 'Standard']);
 
 /**
  * Whether a layout shows everything the slide has — no items past its capacity, and no figures
@@ -259,7 +274,7 @@ export function fitLayout(
   const reason =
     shape.itemCount === 0 ? 'no items'
       : cap.needsValue ? `${shape.itemCount} figures`
-      : cap.render === 'Timeline' ? 'items read as a sequence'
+      : SEQUENCE_RENDERS.has(cap.render) ? 'items read as a sequence'
       : shape.allItemsHaveValues && capped
         ? `${shape.itemCount} figures, more than ${winner === 'Cards' ? 'Metrics' : winner} holds`
         : `${shape.itemCount} parallel items`;

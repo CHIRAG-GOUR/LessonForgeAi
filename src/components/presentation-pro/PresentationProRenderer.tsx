@@ -9,7 +9,10 @@ import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
 import { imageLimiter, withRetry, assertRetryable } from '@/lib/concurrency';
 import { fitLayout, applyFit, CAPACITY, type LayoutName } from '@/lib/presentation-pro/layout-fit';
 import { AutoFitText } from './AutoFitText';
-import { HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout, CardsLayout } from './layouts';
+import {
+  HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout, CardsLayout,
+  ComparisonLayout, ProcessLayout, ChartLayout, SectionLayout, StandardLayout,
+} from './layouts';
 import { ImageGenerationProgress } from '@/components/engine/ImageGenerationProgress';
 import { apiFetch } from '@/lib/api-client';
 import FeedbackButtons from '@/components/engine/FeedbackButtons';
@@ -59,6 +62,14 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
 
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
 
+  // Pictures already placed in this deck.
+  //
+  // The vault matches on shared keywords, so two slides on one subject in one art style resolve
+  // to the same stored asset — an opening and a closing slide about AI in medicine came back
+  // byte-identical. The endpoint already takes an exclusion list for exactly this, and nothing
+  // was passing one.
+  const usedImageUrls = useRef<Set<string>>(new Set());
+
   const generateSlideImage = useCallback(async (index: number, prompt: string) => {
     setImageProgressState(prev => ({
       ...prev,
@@ -97,7 +108,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
           const res = await apiFetch('/api/generate-slide-image', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt, artStyle })
+            body: JSON.stringify({ prompt, artStyle, excludeUrls: Array.from(usedImageUrls.current) })
           });
           assertRetryable(res);
           return res;
@@ -108,6 +119,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
 
       if (response.ok) {
         const result = await response.json();
+        if (result.imageUrl) usedImageUrls.current.add(result.imageUrl);
         setImageProgressState(prev => ({
           ...prev,
           [index]: {
@@ -513,7 +525,20 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
               </div>
             )}
 
-            <div className="w-full h-full relative z-10" style={{ transform: `scale(${fontScale})`, transformOrigin: 'center center', transition: 'transform 0.3s ease' }}>
+            <AutoFitText
+              className="w-full h-full relative z-10"
+              style={{
+                transform: `scale(${fontScale})`,
+                transformOrigin: 'center center',
+                transition: 'transform 0.3s ease',
+                containerType: 'inline-size',
+                // Type is tied to the width of the slide, so a deck reads the same whether the
+                // editor pane is narrow or the slide is full screen.
+                ['--lf-base' as string]: 'clamp(0.32rem, 1.55cqw, 1.15rem)',
+              }}
+              innerClassName="w-full h-full"
+              fitKey={`${activeSlideIndex}:${activeSlide.layoutComponent}:${activeSlide.content.title || ''}:${(activeSlide.content.items || []).length}`}
+            >
             
             {/* Generating Overlay */}
             {activeSlide.status === 'generating' && (
@@ -558,26 +583,20 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                 ) : null;
 
                 const TextContentNode = ({ align = 'left' }: { align?: 'left' | 'center' | 'right' }) => (
-                  // Sizes below are all `em`, so the one multiplier AutoFitText writes scales the
-                  // whole block together and the proportions between title, subtitle and body hold
-                  // at any size. `--lf-base` keeps type tied to the width of the column it is in,
-                  // which is half the slide in a split Hero and all of it in a centred one.
-                  <AutoFitText
-                    className={cn("flex flex-col justify-center h-full w-full max-w-4xl z-50", align === 'center' && "items-center text-center mx-auto")}
-                    style={{ containerType: 'inline-size', ['--lf-base' as string]: 'clamp(0.6rem, 2.2cqw, 1.35rem)' }}
-                    fitKey={`${activeSlideIndex}:${activeSlide.content.title || ''}:${activeSlide.content.bodyText || ''}`}
-                  >
+                  // Every size here is `em`. The slide-level auto-fit scales the whole layout with
+                  // a single multiplier, and fixed `text-5xl` classes would simply ignore it.
+                  <div className={cn("flex flex-col justify-center h-full w-full max-w-[52em] z-50", align === 'center' && "items-center text-center mx-auto")}>
                     <h1 
-                      className="font-bold leading-tight outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                      style={{ fontSize: '3.1em', marginBottom: '0.45em', color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
+                      className="text-[3.1em] font-bold leading-tight mb-[0.45em] outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
+                      style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
                       contentEditable suppressContentEditableWarning
                     >
                       {activeSlide.content.title || 'Untitled Slide'}
                     </h1>
                     {activeSlide.content.subtitle && (
                       <h2 
-                        className="font-medium outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                        style={{ fontSize: '1.5em', marginBottom: '0.7em', color: activeTheme.primaryColor }}
+                        className="text-[1.5em] font-medium mb-[0.7em] outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
+                        style={{ color: activeTheme.primaryColor }}
                         contentEditable suppressContentEditableWarning
                       >
                         {activeSlide.content.subtitle}
@@ -585,14 +604,14 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                     )}
                     {activeSlide.content.bodyText && (
                       <p 
-                        className="outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                        style={{ fontSize: '1em', lineHeight: 1.5, opacity: 0.9, color: activeTheme.textColor }}
+                        className="text-[1.05em] leading-relaxed outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
+                        style={{ opacity: 0.9, color: activeTheme.textColor }}
                         contentEditable suppressContentEditableWarning
                       >
                         {activeSlide.content.bodyText}
                       </p>
                     )}
-                  </AutoFitText>
+                  </div>
                 );
 
                 const layoutProps = {
@@ -618,17 +637,27 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                     return <QuoteLayout {...layoutProps} />;
                   case 'Metrics':
                     return <MetricsLayout {...layoutProps} />;
+                  case 'Chart':
+                    return <ChartLayout {...layoutProps} />;
                   case 'Timeline':
                     return <TimelineLayout {...layoutProps} />;
+                  case 'Process':
+                    return <ProcessLayout {...layoutProps} />;
                   case 'Cards':
                     return <CardsLayout {...layoutProps} />;
+                  case 'Comparison':
+                    return <ComparisonLayout {...layoutProps} />;
+                  case 'Standard':
+                    return <StandardLayout {...layoutProps} />;
+                  case 'Section':
+                    return <SectionLayout {...layoutProps} />;
                   case 'Hero':
                   default:
                     return <HeroLayout {...layoutProps} />;
                 }
               })()}
             </div>
-            </div>
+            </AutoFitText>
           </div>
 
         </div>

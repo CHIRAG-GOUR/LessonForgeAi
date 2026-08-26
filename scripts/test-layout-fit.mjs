@@ -2,7 +2,7 @@
 //
 // Layout selection is the one place where a wrong answer silently deletes content the model was
 // already paid to write, so the guarantees are pinned here rather than left to inspection.
-import { fitLayout, CAPACITY } from '../src/lib/presentation-pro/layout-fit.ts';
+import { fitLayout, CAPACITY, RENDERS_VALUES } from '../src/lib/presentation-pro/layout-fit.ts';
 
 const t = (name, content, suggested, role, expect) => {
   const d = fitLayout(content, suggested, role);
@@ -53,7 +53,9 @@ const valuedSeq = { title:'T', bodyText:'b', items: items(4,{values:true, seq:tr
 for (const role of [undefined,'concept','practice']) {
   total++;
   const d = fitLayout(valuedSeq, 'Standard', role);
-  const keeps = ['Metrics','Cards'].includes(CAPACITY[d.layout].render);
+  // Asked of the module rather than hardcoded: Process gained its own component in Stage 4 and
+  // shows figures too, so a fixed pair of names goes stale the moment a layout is added.
+  const keeps = RENDERS_VALUES.has(CAPACITY[d.layout].render);
   console.log(`${keeps?'PASS':'FAIL'}  valued sequence, role=${String(role).padEnd(9)} -> ${d.layout} (renders ${CAPACITY[d.layout].render})`);
   if (keeps) pass++;
 }

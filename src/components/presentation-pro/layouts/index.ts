@@ -4,3 +4,8 @@ export * from './QuoteLayout';
 export * from './MetricsLayout';
 export * from './TimelineLayout';
 export * from './CardsLayout';
+export * from './ComparisonLayout';
+export * from './ProcessLayout';
+export * from './ChartLayout';
+export * from './SectionLayout';
+export * from './StandardLayout';
