@@ -35,6 +35,7 @@ const slide = (layoutComponent, n, opts = {}) => ({
     subtitle: opts.subtitle ? 'A supporting subtitle line' : undefined,
     bodyText: 'A lead-in sentence that sets up what the slide is about, in the register the model writes.',
     items: Array.from({ length: opts.items ?? 0 }, (_, i) => item(i + 1, opts)),
+    mediaFrame: opts.frame,
     mediaUrl: opts.media
       // 1x1 transparent PNG — enough for the exporter to place a picture box.
       ? 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
@@ -53,6 +54,7 @@ const cases = [
   ['Chart, 6 bars', slide('Chart', 12, { items: 6, value: true })],
   ['Process, 5 steps', slide('Process', 13, { items: 5, seq: true })],
   ['Section divider', slide('Section', 14, { subtitle: true })],
+  ['Hand-placed picture', slide('Cards', 15, { items: 3, media: true, frame: { x: 55, y: 12, w: 38, h: 60 } })],
   ['Hero + picture', slide('Hero', 8, { media: true, subtitle: true })],
   ['Hero, no picture', slide('Hero', 9, { subtitle: true })],
   ['Quote + picture', slide('Quote', 10, { media: true, subtitle: true })],
@@ -126,6 +128,32 @@ for (let i = 0; i < cases.length; i++) {
   const has = xml.includes('<p:pic>');
   if (!has) missing++;
   console.log(`${has ? 'PASS' : 'FAIL'}  picture kept: ${label}`);
+}
+
+// A hand-placed picture must land where the teacher put it, not where the layout would have.
+console.log('');
+const placedIndex = cases.findIndex(([label]) => label === 'Hand-placed picture');
+if (placedIndex >= 0) {
+  const wanted = cases[placedIndex][1].content.mediaFrame;
+  const xml = readFileSync(join(dir, 'unpacked', 'ppt', 'slides', `slide${placedIndex + 1}.xml`), 'utf8');
+  const m = /<p:pic>[\s\S]*?<a:off x="(-?\d+)" y="(-?\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(xml);
+  if (!m) {
+    console.log('FAIL  hand-placed picture: no picture in the exported slide');
+    failures++;
+  } else {
+    const got = {
+      x: (+m[1] / EMU_PER_IN / SLIDE_W) * 100,
+      y: (+m[2] / EMU_PER_IN / SLIDE_H) * 100,
+      w: (+m[3] / EMU_PER_IN / SLIDE_W) * 100,
+      h: (+m[4] / EMU_PER_IN / SLIDE_H) * 100,
+    };
+    const near = (a, b) => Math.abs(a - b) < 0.5;
+    const ok = near(got.x, wanted.x) && near(got.y, wanted.y) && near(got.w, wanted.w) && near(got.h, wanted.h);
+    if (!ok) failures++;
+    console.log(`${ok ? 'PASS' : 'FAIL'}  hand-placed picture exports at the position it was given`);
+    console.log(`        asked  x=${wanted.x} y=${wanted.y} w=${wanted.w} h=${wanted.h}`);
+    console.log(`        got    x=${got.x.toFixed(1)} y=${got.y.toFixed(1)} w=${got.w.toFixed(1)} h=${got.h.toFixed(1)}`);
+  }
 }
 
 console.log('');

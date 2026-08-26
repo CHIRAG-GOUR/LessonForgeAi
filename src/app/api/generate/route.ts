@@ -144,6 +144,15 @@ function isLooping(recent: string): boolean {
 
 export const runtime = 'edge';
 
+/**
+ * Request fields that configure the generation rather than describe it.
+ *
+ * They are read directly by the code that needs them — the curriculum resolver, the image
+ * pipeline, the glossary — and must be kept out of the free-text prompt, where a key like
+ * `glossaryLanguage` reads as an instruction about the whole document.
+ */
+const PROMPT_EXCLUDED_SETTINGS = new Set(['glossaryLanguage', 'imageSource', 'inlineImages']);
+
 export async function POST(req: NextRequest) {
   try {
     // Reject anonymous callers before spending model quota on them.
@@ -183,6 +192,11 @@ export async function POST(req: NextRequest) {
       userPrompt += 'User Inputs:\n';
       for (const [key, value] of Object.entries(inputs)) {
         if (value === undefined || value === null || value === '') continue;
+        // Settings, not content. Anything not declared in the tool's own inputs falls through
+        // to `label = key` below and lands in the prompt verbatim, so `glossaryLanguage: Hindi`
+        // read as an instruction and the model wrote an entire English-medium lesson in Hindi.
+        // These are consumed explicitly where they matter and never belong in prompt text.
+        if (PROMPT_EXCLUDED_SETTINGS.has(key)) continue;
         const fieldConfig = tool.inputs.find((i: { id: string, label: string }) => i.id === key);
         const label = fieldConfig ? fieldConfig.label : key;
 

@@ -40,6 +40,55 @@ export interface PresentationOutline {
   slides: OutlineSlide[];
 }
 
+/**
+ * A picture's own place on the slide, once a teacher has moved or resized it by hand.
+ *
+ * Measured in percentages of the slide box rather than pixels, because the same frame has to mean
+ * the same thing in three places that are never the same size: the editor preview, which is
+ * whatever width the pane happens to be, the full-screen presenter view, and a 10 x 5.625in
+ * PowerPoint slide. A percentage survives all three; a pixel offset survives none of them.
+ *
+ * Absent means the layout decides, which is the default and stays the default.
+ */
+/**
+ * How far a slide's content is pitched from the middle of the class.
+ *
+ * A room of fifty-five with a wide spread cannot be differentiated by grouping — there is no
+ * space and no second adult. What does work is the same lesson handed over at two other pitches,
+ * so the teacher can put a different version in front of the students who need it. The three are
+ * written together from one call rather than three, because they have to be the same lesson: run
+ * separately the model drifts onto a different example and the versions stop matching.
+ */
+export type DifferentiationLevel = 'support' | 'core' | 'stretch';
+
+export const DIFFERENTIATION_LEVELS: ReadonlyArray<{
+  value: DifferentiationLevel;
+  label: string;
+  hint: string;
+}> = [
+  { value: 'support', label: 'Support', hint: 'Plainer language, smaller steps, more worked detail.' },
+  { value: 'core', label: 'Core', hint: 'The lesson as planned for the year group.' },
+  { value: 'stretch', label: 'Stretch', hint: 'Goes further, asks more, assumes the core is secure.' },
+];
+
+/** The parts of a slide that change between pitches. Title and picture stay the same. */
+export interface SlideVariant {
+  bodyText?: string;
+  items?: SlideItem[];
+  speakerNotes?: string;
+}
+
+export interface MediaFrame {
+  /** Distance from the slide's left edge, as a percentage of its width. */
+  x: number;
+  /** Distance from the slide's top edge, as a percentage of its height. */
+  y: number;
+  /** Width, as a percentage of the slide's width. */
+  w: number;
+  /** Height, as a percentage of the slide's height. */
+  h: number;
+}
+
 export interface SlideV2 {
   id: string;
   slideNumber: number;
@@ -55,6 +104,15 @@ export interface SlideV2 {
     isGeneratingImage?: boolean;
     mediaUrl?: string;
     mediaCaption?: string;
+    /** Set once the picture has been placed by hand; otherwise the layout positions it. */
+    mediaFrame?: MediaFrame;
+    /**
+     * The same slide pitched lower and higher. Absent on decks generated before differentiation
+     * existed, which is why every reader falls back to the core fields rather than assuming these.
+     */
+    variants?: Partial<Record<DifferentiationLevel, SlideVariant>>;
+    /** Key vocabulary, in English and in the class's second language where one is set. */
+    keyTerms?: Array<{ term: string; translation?: string; meaning?: string }>;
   };
   design: {
     backgroundColor?: string;

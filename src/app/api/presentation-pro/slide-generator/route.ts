@@ -4,7 +4,7 @@ import { MODELS } from '@/lib/gemini/models';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { errorMessage } from '@/lib/errors';
 import { resolveCurriculum } from '@/lib/curriculum/resolve';
-import { buildSlidePrompt } from '@/lib/presentation-pro/slide-prompt';
+import { buildSlidePrompt, buildSlideSchema } from '@/lib/presentation-pro/slide-prompt';
 
 export const maxDuration = 60; // Serverless function timeout
 
@@ -39,31 +39,7 @@ export async function POST(req: NextRequest) {
 
     const systemPrompt = buildSlidePrompt(slide, presentationContext, curriculumContext);
 
-    const outputSchema = {
-      type: "OBJECT" as const,
-      properties: {
-        title: { type: "STRING" as const, description: "Refined slide title" },
-        subtitle: { type: "STRING" as const, description: "Optional engaging subtitle" },
-        bodyText: { type: "STRING" as const, description: "1-2 short sentences summarizing the core point. Not for bullet points." },
-        items: {
-          type: "ARRAY" as const,
-          items: {
-            type: "OBJECT" as const,
-            properties: {
-              heading: { type: "STRING" as const },
-              text: { type: "STRING" as const },
-              value: { type: "STRING" as const, description: "Only for Metrics or Charts (e.g., '85%', '$2M')" }
-            },
-            required: ["heading", "text"]
-          },
-          description: "Content blocks for Cards, Comparison, Process, Timeline and Metrics layouts. 3-5 entries, each adding information the heading alone does not."
-        },
-        requiresImage: { type: "BOOLEAN" as const },
-        imagePrompt: { type: "STRING" as const, description: "The subject of the picture only — never its visual style, and never text inside the image." },
-        speakerNotes: { type: "STRING" as const, description: "Detailed script for the presenter." }
-      },
-      required: ["title", "bodyText", "requiresImage", "speakerNotes"]
-    };
+    const outputSchema = buildSlideSchema(presentationContext.glossaryLanguage);
 
     const response = await gemini.models.generateContent({
       model: MODELS.document,
@@ -73,11 +49,30 @@ export async function POST(req: NextRequest) {
         responseMimeType: 'application/json',
         responseSchema: outputSchema,
         temperature: 0.7,
+        // Three pitches and a glossary is about three times the output of a single slide, and the
+        // default ceiling truncated the third one mid-sentence.
+        maxOutputTokens: 8192,
       }
     });
 
     const jsonText = response.text || '{}';
     const content = JSON.parse(jsonText);
+
+    // Only kept when the model actually returned something usable — an empty variant object
+    // would make the level toggle look available and then show a blank slide.
+    const usableVariant = (v: unknown) => {
+      if (!v || typeof v !== 'object') return undefined;
+      const variant = v as { bodyText?: string; items?: unknown[]; speakerNotes?: string };
+      const hasBody = typeof variant.bodyText === 'string' && variant.bodyText.trim().length > 0;
+      const hasItems = Array.isArray(variant.items) && variant.items.length > 0;
+      return hasBody || hasItems ? variant : undefined;
+    };
+
+    const variants: Record<string, unknown> = {};
+    const support = usableVariant(content.support);
+    const stretch = usableVariant(content.stretch);
+    if (support) variants.support = support;
+    if (stretch) variants.stretch = stretch;
 
     const finalSlideData = {
       title: content.title,
@@ -86,7 +81,9 @@ export async function POST(req: NextRequest) {
       items: content.items,
       requiresImage: content.requiresImage,
       mediaCaption: content.imagePrompt,
-      speakerNotes: content.speakerNotes
+      speakerNotes: content.speakerNotes,
+      keyTerms: Array.isArray(content.keyTerms) ? content.keyTerms : undefined,
+      variants: Object.keys(variants).length > 0 ? variants : undefined
     };
 
     return new Response(JSON.stringify(finalSlideData), {

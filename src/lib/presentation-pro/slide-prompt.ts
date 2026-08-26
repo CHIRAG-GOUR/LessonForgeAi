@@ -16,6 +16,10 @@ export interface SlidePromptContext {
   deckOutline?: string[];
   slidePosition?: number;
   slideCount?: number;
+  /** Second language for key vocabulary, e.g. 'Hindi'. Absent means English only. */
+  glossaryLanguage?: string | null;
+  /** The class's grade, used to pitch the support and stretch versions against it. */
+  gradeLevel?: string | null;
 }
 
 /**
@@ -56,6 +60,14 @@ ${ROLE_BRIEF[role]}
       : role === 'hook'
         ? "- This slide opens the deck. Set 'requiresImage' true and make the picture carry the idea; an opening that is all text loses the room."
         : "- Set 'requiresImage' true when a picture would carry meaning — a subject, a place, a process, a scene. Set it false for slides that are mostly numbers or text blocks, where an image is just decoration.";
+
+  // Bilingual vocabulary rather than a translated deck. English-medium students who think in
+  // another language need the key term in both, side by side; translating the whole slide removes
+  // the English they are supposed to be learning to read.
+  const glossaryLanguage = presentationContext.glossaryLanguage;
+  const glossaryInstruction = glossaryLanguage
+    ? ` Also give 'translation': the same term in ${glossaryLanguage}, so a student who thinks in ${glossaryLanguage} can attach the English word to something they already know. Translate the term only, never the meaning line.`
+    : '';
 
   const outlineList = Array.isArray(presentationContext.deckOutline)
     ? presentationContext.deckOutline.join(String.fromCharCode(10))
@@ -109,5 +121,96 @@ ${imageRule}
   through the conduit", not "a photorealistic 3D render in blue neon".
 - Never ask for words, labels, captions or numbers inside the image. Text belongs on the slide.
 
+DIFFERENTIATION
+Write the same slide at two further pitches, in 'support' and 'stretch'.
+
+They must be the SAME lesson, not three lessons on one topic. Same idea, same example, same order
+— a group working from 'support' and a group working from 'stretch' have to be able to discuss the
+same thing together afterwards. Change the demand, never the subject.
+- 'support': plainer sentences, smaller steps, and the working the core version leaves implicit.
+  Define the terms it uses. Do not cut content: a shorter slide is not an easier one.
+- 'stretch': assumes the core is secure. Asks why rather than what, brings in a harder case or a
+  second variable, uses the precise term where the core version used the everyday one. Do not
+  simply add more words.
+Both carry their own 'bodyText' and 'items', matching the core version's shape: if the core slide
+has four items, both others have four items about those same four things.
+
+KEY VOCABULARY
+In 'keyTerms', list the words a student must hold to follow this slide — usually two to four, and
+none at all where the slide introduces no new term. Give the word and a one-line 'meaning' in
+plain English.${glossaryInstruction}
+
+The slide itself stays in English. A second language belongs on the key terms and nowhere else:
+these are English-medium classes, and translating the slide removes the very English the students
+are there to learn to read.
+
 Return strictly valid JSON.`;
+}
+
+/**
+ * The shape the writer must return, built alongside the prompt that asks for it.
+ *
+ * Everything the slide genuinely needs is `required`, at every level. Gemini fills what a schema
+ * requires and skips what it does not, however firmly the prompt asks: with `support` and
+ * `stretch` optional it returned neither on any slide, and with their inner fields optional it
+ * returned two empty shells. `items` is required too and allowed to be empty — the prompt decides
+ * when a slide has no parts, which is a judgement, not a schema rule.
+ *
+ * Built as a function because one field is conditional: demanding a translation when no second
+ * language was chosen would have the model inventing one.
+ */
+export function buildSlideSchema(glossaryLanguage?: string | null) {
+  const itemsSchema = {
+    type: 'ARRAY' as const,
+    items: {
+      type: 'OBJECT' as const,
+      properties: {
+        heading: { type: 'STRING' as const },
+        text: { type: 'STRING' as const },
+        value: { type: 'STRING' as const, description: "A figure this part carries, with its unit. Omit when the part has no number." },
+      },
+      required: ['heading', 'text'],
+    },
+    description: 'Content blocks. Empty only when the slide is one continuous thought.',
+  };
+
+  const variantSchema = (pitch: string) => ({
+    type: 'OBJECT' as const,
+    properties: {
+      bodyText: { type: 'STRING' as const },
+      items: itemsSchema,
+      speakerNotes: { type: 'STRING' as const },
+    },
+    required: ['bodyText', 'items'],
+    description: `The same slide ${pitch}. Same idea and same number of items as the core version.`,
+  });
+
+  return {
+    type: 'OBJECT' as const,
+    properties: {
+      title: { type: 'STRING' as const, description: 'Refined slide title' },
+      subtitle: { type: 'STRING' as const, description: 'Optional engaging subtitle' },
+      bodyText: { type: 'STRING' as const, description: 'The single idea of the slide, in one or two sentences.' },
+      items: itemsSchema,
+      keyTerms: {
+        type: 'ARRAY' as const,
+        items: {
+          type: 'OBJECT' as const,
+          properties: {
+            term: { type: 'STRING' as const },
+            translation: { type: 'STRING' as const, description: glossaryLanguage ? `The same term in ${glossaryLanguage}.` : 'Not required.' },
+            meaning: { type: 'STRING' as const, description: 'One line, plain English.' },
+          },
+          required: glossaryLanguage ? ['term', 'meaning', 'translation'] : ['term', 'meaning'],
+        },
+        description: 'Words a student must hold to follow this slide. Empty when it introduces none.',
+      },
+      support: variantSchema('pitched lower'),
+      stretch: variantSchema('pitched higher'),
+      requiresImage: { type: 'BOOLEAN' as const },
+      imagePrompt: { type: 'STRING' as const, description: 'The subject of the picture only — never its visual style, and never text inside the image.' },
+      speakerNotes: { type: 'STRING' as const, description: 'Detailed script for the presenter.' },
+    },
+    required: ['title', 'bodyText', 'items', 'keyTerms', 'support', 'stretch', 'requiresImage', 'speakerNotes'],
+  };
 }

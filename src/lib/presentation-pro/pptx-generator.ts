@@ -3,8 +3,15 @@ import type { PresentationV2, SlideItem } from '@/types/presentation-v2';
 import { THEME_REGISTRY, type ThemeId } from './themes';
 import { fetchInlineAssets } from '@/lib/export/document';
 import { parseValue } from './parse-value';
+import { applyLevel, notesForLevel } from './apply-level';
+import type { DifferentiationLevel } from '@/types/presentation-v2';
 
-export async function exportToPptx(presentation: PresentationV2, themeId: ThemeId = 'apple-keynote') {
+export async function exportToPptx(
+  presentation: PresentationV2,
+  themeId: ThemeId = 'apple-keynote',
+  /** Which pitch to export. The deck holds all three; a file can only be one of them. */
+  level: DifferentiationLevel = 'core'
+) {
   const pptx = new pptxgen();
 
   // pptxgenjs does not fetch anything when `addImage` is called — it queues the URL and pulls it
@@ -80,11 +87,33 @@ export async function exportToPptx(presentation: PresentationV2, themeId: ThemeI
   presentation.slides.forEach((slide) => {
     const pptxSlide = pptx.addSlide({ masterName: 'MASTER_SLIDE' });
 
-    const titleText = slide.content.title || '';
-    const subtitleText = slide.content.subtitle || '';
-    const bodyText = slide.content.bodyText || '';
-    const items: SlideItem[] = Array.isArray(slide.content.items) ? slide.content.items : [];
-    const picture = mediaData(slide.content.mediaUrl);
+    // The exported file is whichever pitch was on screen. A teacher who switched to Support and
+    // then exported wants the support handout, not the core one they were not looking at.
+    const content = applyLevel(slide.content, level);
+
+    const titleText = content.title || '';
+    const subtitleText = content.subtitle || '';
+    const bodyText = content.bodyText || '';
+    const items: SlideItem[] = Array.isArray(content.items) ? content.items : [];
+    const rawPicture = mediaData(content.mediaUrl);
+
+    // A picture the teacher moved or resized by hand keeps that position here. Its frame is stored
+    // as percentages of the slide, which convert straight into inches — the whole reason the
+    // editor stores percentages rather than pixels. Placing it up front also means the layout
+    // below sees no picture and lays its text across the full slide, matching the editor.
+    const frame = content.mediaFrame;
+    if (rawPicture && frame) {
+      const w = (frame.w / 100) * SLIDE_W;
+      const h = (frame.h / 100) * SLIDE_H;
+      pptxSlide.addImage({
+        data: rawPicture,
+        x: (frame.x / 100) * SLIDE_W,
+        y: (frame.y / 100) * SLIDE_H,
+        w, h,
+        sizing: { type: 'cover', w, h },
+      });
+    }
+    const picture = frame ? null : rawPicture;
 
     /**
      * Every text box declares its height and shrinks to fit it.
@@ -295,8 +324,9 @@ export async function exportToPptx(presentation: PresentationV2, themeId: ThemeI
       }
     }
 
-    if (slide.speakerNotes) {
-      pptxSlide.addNotes(slide.speakerNotes);
+    const notes = notesForLevel(slide, level);
+    if (notes) {
+      pptxSlide.addNotes(notes);
     }
   });
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import { PresentationOutline, PresentationV2, SlideItem, SlideV2 } from '@/types/presentation-v2';
 import { THEME_REGISTRY, ThemeId } from '@/lib/presentation-pro/themes';
-import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wand2, Minus, Plus, Type } from 'lucide-react';
+import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wand2, Minus, Plus, Type, Printer, FileQuestion } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
@@ -10,6 +10,12 @@ import { imageLimiter, withRetry, assertRetryable } from '@/lib/concurrency';
 import { fitLayout, applyFit, CAPACITY, type LayoutName } from '@/lib/presentation-pro/layout-fit';
 import { AutoFitText } from './AutoFitText';
 import { parseImageSource } from '@/lib/images/source';
+import SlideMediaFrame from './SlideMediaFrame';
+import type { MediaFrame, DifferentiationLevel } from '@/types/presentation-v2';
+import { DIFFERENTIATION_LEVELS } from '@/types/presentation-v2';
+import { applyLevel, hasLevel, notesForLevel } from '@/lib/presentation-pro/apply-level';
+import { printHandout } from '@/lib/presentation-pro/handout';
+import CompanionPanel from './CompanionPanel';
 import {
   HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout, CardsLayout,
   ComparisonLayout, ProcessLayout, ChartLayout, SectionLayout, StandardLayout,
@@ -75,6 +81,47 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
   // `generateSlideImage` is a stable callback and must not close over a stale value.
   const imageSourceRef = useRef(parseImageSource(inputs?.imageSource));
   useEffect(() => { imageSourceRef.current = parseImageSource(inputs?.imageSource); }, [inputs]);
+
+  // Which slide's picture is currently picked up. Held as a slide index rather than a boolean so
+  // the selection is only ever shown on the slide it belongs to — moving to another slide drops
+  // the handles without needing an effect to clear them.
+  const [selectedMediaSlide, setSelectedMediaSlide] = useState<number | null>(null);
+
+  // Which pitch the deck is being shown at. A view over one deck rather than three decks: the
+  // teacher switches to print the support version for one group without regenerating anything.
+  const [level, setLevel] = useState<DifferentiationLevel>('core');
+  const [isCompanionOpen, setIsCompanionOpen] = useState(false);
+
+  const setMediaFrame = useCallback((index: number, frame: MediaFrame | undefined) => {
+    setPresentation(prev => ({
+      ...prev,
+      slides: prev.slides.map((slide, i) =>
+        i === index ? { ...slide, content: { ...slide.content, mediaFrame: frame } } : slide
+      ),
+    }));
+  }, []);
+
+  /**
+   * Pins a layout-placed picture to exactly where it already is, so the first click does not make
+   * it jump before the teacher has moved anything. Measured against the slide box, in the same
+   * percentages the frame is stored in.
+   */
+  const pinMediaToCurrentPosition = useCallback((index: number) => {
+    const slideBox = containerRef.current;
+    const picture = slideBox?.querySelector('[data-lf-media]') as HTMLElement | null;
+    if (!slideBox || !picture) return;
+
+    const slideRect = slideBox.getBoundingClientRect();
+    const rect = picture.getBoundingClientRect();
+    if (slideRect.width === 0 || slideRect.height === 0) return;
+
+    setMediaFrame(index, {
+      x: ((rect.left - slideRect.left) / slideRect.width) * 100,
+      y: ((rect.top - slideRect.top) / slideRect.height) * 100,
+      w: (rect.width / slideRect.width) * 100,
+      h: (rect.height / slideRect.height) * 100,
+    });
+  }, [setMediaFrame]);
 
   const generateSlideImage = useCallback(async (index: number, prompt: string) => {
     setImageProgressState(prev => ({
@@ -228,6 +275,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                   `${sl.slideNumber}. ${sl.title}${sl.role ? ` [${sl.role}]` : ''}`
                 ),
                 narrative: outline.narrative ?? null,
+                glossaryLanguage: (inputs?.glossaryLanguage as string) || null,
                 slidePosition: i + 1,
                 slideCount: outline.slides.length
               }
@@ -401,6 +449,29 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
             {toolId && <FeedbackButtons toolId={toolId} inputs={inputs} generationId={generationId} />}
           </div>
 
+          {/* Pitch. Only offered when the deck actually carries other pitches — a toggle that
+              silently shows the same slide three times is worse than no toggle. */}
+          {presentation.slides.some(sl => hasLevel(sl.content, 'support') || hasLevel(sl.content, 'stretch')) && (
+            <div className="items-center gap-0.5 bg-slate-100 dark:bg-slate-800 rounded-md p-1 ml-4 hidden md:flex">
+              {DIFFERENTIATION_LEVELS.map(option => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setLevel(option.value)}
+                  title={option.hint}
+                  className={cn(
+                    'px-2.5 h-7 rounded text-xs font-semibold transition-colors',
+                    level === option.value
+                      ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Font Controls */}
           <div className="items-center gap-1 bg-slate-100 dark:bg-slate-800 rounded-md p-1 mr-auto ml-4 hidden md:flex">
             <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setFontScale(s => Math.max(0.5, s - 0.1))}>
@@ -471,7 +542,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                 <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 p-1 z-50">
                   <button 
                     onClick={() => {
-                      exportToPptx(presentation, localThemeId);
+                      exportToPptx(presentation, localThemeId, level);
                       setIsExportMenuOpen(false);
                     }}
                     className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg flex items-center gap-2"
@@ -481,13 +552,53 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                   </button>
                   <button 
                     onClick={() => {
-                      exportToPptx(presentation, localThemeId);
+                      exportToPptx(presentation, localThemeId, level);
                       setIsExportMenuOpen(false);
                     }}
                     className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg flex items-center gap-2"
                   >
                     <Download className="w-3.5 h-3.5 text-purple-500" />
                     <span>High Fidelity Shapes</span>
+                  </button>
+
+                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+                  <button
+                    onClick={() => {
+                      setIsCompanionOpen(true);
+                      setIsExportMenuOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg flex items-center gap-2"
+                    title="Exit ticket, homework or a knowledge check written from this lesson"
+                  >
+                    <FileQuestion className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Practice from this lesson</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      const opened = printHandout(presentation, { level, includeNotes: false });
+                      if (!opened) alert('Your browser blocked the print window. Allow pop-ups for this site and try again.');
+                      setIsExportMenuOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg flex items-center gap-2"
+                    title="Black and white, several slides to a page, with space to write"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Student handout{level !== 'core' ? ` (${level})` : ''}</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      const opened = printHandout(presentation, { level, includeNotes: true, includeWorkspace: false });
+                      if (!opened) alert('Your browser blocked the print window. Allow pop-ups for this site and try again.');
+                      setIsExportMenuOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg flex items-center gap-2"
+                    title="The same handout with your speaker notes kept in"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Teacher copy (with notes)</span>
                   </button>
                 </div>
               )}
@@ -514,6 +625,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
 
           <div 
             ref={containerRef}
+            onClick={() => setSelectedMediaSlide(null)}
             className="w-full max-w-5xl aspect-video shadow-2xl overflow-hidden relative flex flex-col transition-all duration-500"
             style={{
               backgroundColor: activeTheme.backgroundColor,
@@ -584,11 +696,39 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
               
               {(() => {
                 const variant = activeSlideIndex % 4; // 0, 1, 2, 3 for rotation
-                const hasMedia = activeSlide.content.isGeneratingImage || activeSlide.content.mediaUrl;
+                const hasMediaContent = activeSlide.content.isGeneratingImage || activeSlide.content.mediaUrl;
+                // Once a picture has been placed by hand it is drawn over the slide instead of
+                // inside the layout, so the layout switches to its no-picture form and the text
+                // reclaims the column that was being held open for it.
+                const hasMedia = hasMediaContent && !activeSlide.content.mediaFrame;
                 const progressInfo = imageProgressState[activeSlideIndex] || { progress: 15, stage: 'Synthesizing visual...' };
                 
-                const mediaComponent = hasMedia ? (
-                  <div className="w-full h-full relative bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden group">
+                const frame = activeSlide.content.mediaFrame;
+
+                // Layouts are handed the slide at the chosen pitch. The layout itself was decided
+                // from the core content and is deliberately not re-decided here: the three pitches
+                // share a shape by construction, and a deck whose slides changed layout as the
+                // teacher switched level would be unusable.
+                const levelledSlide: SlideV2 = {
+                  ...activeSlide,
+                  content: applyLevel(activeSlide.content, level),
+                };
+
+                // Built from whether a picture exists at all, not from `hasMedia` — that flag
+                // only tells the *layout* whether to hold a column open, and is false precisely
+                // when the picture has been placed by hand. Keying the markup off it made the
+                // picture disappear the moment it was picked up.
+                const mediaComponent = hasMediaContent ? (
+                  <div
+                    data-lf-media
+                    onClick={e => {
+                      if (activeSlide.content.isGeneratingImage) return;
+                      e.stopPropagation();
+                      // Pinned to where it already sits, so nothing moves until the teacher does.
+                      if (!frame) pinMediaToCurrentPosition(activeSlideIndex);
+                      setSelectedMediaSlide(activeSlideIndex);
+                    }}
+                    className="w-full h-full relative bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden group cursor-pointer ring-2 ring-indigo-400/0 hover:ring-indigo-400/60 transition">
                     {activeSlide.content.isGeneratingImage ? (
                       <ImageGenerationProgress
                         progress={progressInfo.progress}
@@ -621,31 +761,31 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                       style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
                       contentEditable suppressContentEditableWarning
                     >
-                      {activeSlide.content.title || 'Untitled Slide'}
+                      {levelledSlide.content.title || 'Untitled Slide'}
                     </h1>
-                    {activeSlide.content.subtitle && (
+                    {levelledSlide.content.subtitle && (
                       <h2 
                         className="text-[1.5em] font-medium mb-[0.7em] outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
                         style={{ color: activeTheme.primaryColor }}
                         contentEditable suppressContentEditableWarning
                       >
-                        {activeSlide.content.subtitle}
+                        {levelledSlide.content.subtitle}
                       </h2>
                     )}
-                    {activeSlide.content.bodyText && (
+                    {levelledSlide.content.bodyText && (
                       <p 
                         className="text-[1.05em] leading-relaxed outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
                         style={{ opacity: 0.9, color: activeTheme.textColor }}
                         contentEditable suppressContentEditableWarning
                       >
-                        {activeSlide.content.bodyText}
+                        {levelledSlide.content.bodyText}
                       </p>
                     )}
                   </div>
                 );
 
                 const layoutProps = {
-                  slide: activeSlide,
+                  slide: levelledSlide,
                   theme: presentation.theme,
                   hasMedia: !!hasMedia,
                   mediaComponent,
@@ -662,28 +802,51 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                   ? (activeSlide.layoutComponent as LayoutName)
                   : fitLayout(activeSlide.content).layout;
 
+                // A picture placed by hand is drawn over the slide rather than inside the
+                // layout, so it can sit anywhere including across the text.
+                const placedMedia = frame && mediaComponent ? (
+                  <SlideMediaFrame
+                    frame={frame}
+                    slideRef={containerRef}
+                    selected={selectedMediaSlide === activeSlideIndex}
+                    onSelect={() => setSelectedMediaSlide(activeSlideIndex)}
+                    onDeselect={() => setSelectedMediaSlide(null)}
+                    onChange={next => setMediaFrame(activeSlideIndex, next)}
+                    onReset={() => { setMediaFrame(activeSlideIndex, undefined); setSelectedMediaSlide(null); }}
+                  >
+                    {mediaComponent}
+                  </SlideMediaFrame>
+                ) : null;
+
+                const withPlacedMedia = (layout: React.ReactNode) => (
+                  <>
+                    {layout}
+                    {placedMedia}
+                  </>
+                );
+
                 switch (CAPACITY[decided].render) {
                   case 'Quote':
-                    return <QuoteLayout {...layoutProps} />;
+                    return withPlacedMedia(<QuoteLayout {...layoutProps} />);
                   case 'Metrics':
-                    return <MetricsLayout {...layoutProps} />;
+                    return withPlacedMedia(<MetricsLayout {...layoutProps} />);
                   case 'Chart':
-                    return <ChartLayout {...layoutProps} />;
+                    return withPlacedMedia(<ChartLayout {...layoutProps} />);
                   case 'Timeline':
-                    return <TimelineLayout {...layoutProps} />;
+                    return withPlacedMedia(<TimelineLayout {...layoutProps} />);
                   case 'Process':
-                    return <ProcessLayout {...layoutProps} />;
+                    return withPlacedMedia(<ProcessLayout {...layoutProps} />);
                   case 'Cards':
-                    return <CardsLayout {...layoutProps} />;
+                    return withPlacedMedia(<CardsLayout {...layoutProps} />);
                   case 'Comparison':
-                    return <ComparisonLayout {...layoutProps} />;
+                    return withPlacedMedia(<ComparisonLayout {...layoutProps} />);
                   case 'Standard':
-                    return <StandardLayout {...layoutProps} />;
+                    return withPlacedMedia(<StandardLayout {...layoutProps} />);
                   case 'Section':
-                    return <SectionLayout {...layoutProps} />;
+                    return withPlacedMedia(<SectionLayout {...layoutProps} />);
                   case 'Hero':
                   default:
-                    return <HeroLayout {...layoutProps} />;
+                    return withPlacedMedia(<HeroLayout {...layoutProps} />);
                 }
               })()}
             </div>
@@ -692,11 +855,39 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
 
         </div>
 
+        {isCompanionOpen && (
+          <CompanionPanel
+            presentation={presentation}
+            level={level}
+            inputs={inputs}
+            onClose={() => setIsCompanionOpen(false)}
+          />
+        )}
+
         {/* Bottom Controller & Speaker Notes */}
         <div className="h-48 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex shrink-0">
           {/* Notes */}
           <div className="flex-1 p-4 overflow-y-auto border-r border-slate-200 dark:border-slate-800">
             <h4 className="text-xs font-bold text-slate-400 uppercase mb-2">Teacher Teleprompter / Speaker Notes</h4>
+
+            {/* Key vocabulary, beside the notes rather than on the slide: it is what the teacher
+                writes on the board and what the student needs glossed, not another bullet. */}
+            {(activeSlide.content.keyTerms?.length ?? 0) > 0 && (
+              <div className="mb-3 flex flex-wrap gap-1.5">
+                {activeSlide.content.keyTerms!.map((entry, i) => (
+                  <span
+                    key={i}
+                    title={entry.meaning || ''}
+                    className="inline-flex items-baseline gap-1 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/60 px-2.5 py-1 text-[11px]"
+                  >
+                    <strong className="text-indigo-800 dark:text-indigo-200">{entry.term}</strong>
+                    {entry.translation && (
+                      <span className="text-indigo-600/80 dark:text-indigo-400/80">{entry.translation}</span>
+                    )}
+                  </span>
+                ))}
+              </div>
+            )}
             <div 
               contentEditable 
               suppressContentEditableWarning
@@ -713,7 +904,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                 });
               }}
             >
-              {activeSlide.speakerNotes || 'No speaker notes for this slide.'}
+              {notesForLevel(activeSlide, level) || 'No speaker notes for this slide.'}
             </div>
           </div>
 

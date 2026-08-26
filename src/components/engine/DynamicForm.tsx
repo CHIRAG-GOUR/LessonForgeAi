@@ -23,6 +23,27 @@ import {
 import { apiFetch } from '@/lib/api-client';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 
+/**
+ * Second language for key vocabulary.
+ *
+ * Not a whole-deck translation, which the tools already offer separately. English-medium students
+ * who think in another language need the key term in both at once — translating the slide removes
+ * the English they are there to learn to read.
+ */
+const GLOSSARY_OPTIONS = [
+  { label: 'English only', value: '' },
+  { label: 'Hindi (हिंदी)', value: 'Hindi' },
+  { label: 'Marathi (मराठी)', value: 'Marathi' },
+  { label: 'Gujarati (ગુજરાતી)', value: 'Gujarati' },
+  { label: 'Bengali (বাংলা)', value: 'Bengali' },
+  { label: 'Tamil (தமிழ்)', value: 'Tamil' },
+  { label: 'Telugu (తెలుగు)', value: 'Telugu' },
+  { label: 'Kannada (ಕನ್ನಡ)', value: 'Kannada' },
+  { label: 'Malayalam (മലയാളം)', value: 'Malayalam' },
+  { label: 'Punjabi (ਪੰਜਾਬੀ)', value: 'Punjabi' },
+  { label: 'Urdu (اردو)', value: 'Urdu' },
+];
+
 /** Where pictures come from. Derived from the module that defines the type so the two cannot drift. */
 const IMAGE_SOURCE_SELECT = IMAGE_SOURCE_OPTIONS.map(o => ({ label: o.label, value: o.value }));
 
@@ -157,6 +178,27 @@ export default function DynamicForm({
     } catch { /* not fatal */ }
   };
 
+  // The class's second language. A property of the school, not of one lesson, so it is remembered.
+  const [glossaryLanguage, setGlossaryLanguageState] = useState<string>('');
+
+  useEffect(() => {
+    let remembered = '';
+    try {
+      remembered = localStorage.getItem('lessonforge_glossary_language') || '';
+    } catch { /* storage can be unavailable */ }
+    if (!remembered) return;
+    // Mount-time sync of external state — runs once and settles.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setGlossaryLanguageState(remembered);
+  }, []);
+
+  const setGlossaryLanguage = (value: string) => {
+    setGlossaryLanguageState(value);
+    try {
+      localStorage.setItem('lessonforge_glossary_language', value);
+    } catch { /* not fatal */ }
+  };
+
   // Reset form when tool changes or userProfile loads
   useEffect(() => {
     reset();
@@ -271,7 +313,7 @@ export default function DynamicForm({
       }
     });
 
-    onSubmit({ ...modifiedData, board, imageSource, inlineImages: allImages });
+    onSubmit({ ...modifiedData, board, imageSource, glossaryLanguage, inlineImages: allImages });
   };
 
   const renderSingleInput = (input: ToolInput) => {
@@ -417,6 +459,19 @@ export default function DynamicForm({
                   placeholder="Select Board..."
                   options={BOARD_OPTIONS}
                   onChange={setBoard}
+                />
+              </div>
+
+              <div className="flex items-center gap-2 min-w-44">
+                <Label htmlFor="glossaryLanguage" className="text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                  Key terms:
+                </Label>
+                <CustomSelect
+                  id="glossaryLanguage"
+                  value={glossaryLanguage}
+                  placeholder="English only"
+                  options={GLOSSARY_OPTIONS}
+                  onChange={setGlossaryLanguage}
                 />
               </div>
 
