@@ -1,6 +1,6 @@
 import pptxgen from 'pptxgenjs';
-import { PresentationV2, SlideItem } from '@/types/presentation-v2';
-import { THEME_REGISTRY, ThemeId } from './themes';
+import type { PresentationV2, SlideItem } from '@/types/presentation-v2';
+import { THEME_REGISTRY, type ThemeId } from './themes';
 import { fetchInlineAssets } from '@/lib/export/document';
 
 export async function exportToPptx(presentation: PresentationV2, themeId: ThemeId = 'apple-keynote') {
@@ -57,135 +57,200 @@ export async function exportToPptx(presentation: PresentationV2, themeId: ThemeI
   });
 
   // 2. Loop through slides and map to PptxGenJS objects based on layout Component
+  //
+  // Geometry is in inches against the real 10 x 5.625in slide, not percentages.
+  //
+  // Percentages are what broke this. Card rows were positioned with offsets measured as a share
+  // of the whole slide (heading at rowY + 20, text at rowY + 32) while the row itself was only
+  // 27.5% tall, so a second row of cards put its body text at y = 99.5% — past the bottom edge
+  // of the slide. Every four-item slide silently lost its bottom row. Inches make the bound
+  // checkable: a box either fits inside 5.625 or it does not.
+  const SLIDE_W = 10;
+  const SLIDE_H = 5.625;
+  const MARGIN = 0.5;
+  /** Text is never allowed past this line, which leaves the bottom edge clear. */
+  const SAFE_BOTTOM = SLIDE_H - 0.3;
+
+  const cardFill =
+    themeStyles.mode === 'dark'
+      ? { color: themeStyles.headingColor.replace('#', ''), transparency: 92 }
+      : { color: 'FFFFFF', transparency: themeStyles.cardStyle === 'flat' ? 35 : 0 };
+
   presentation.slides.forEach((slide) => {
     const pptxSlide = pptx.addSlide({ masterName: 'MASTER_SLIDE' });
 
-    // Ensure we handle text safely
     const titleText = slide.content.title || '';
     const subtitleText = slide.content.subtitle || '';
     const bodyText = slide.content.bodyText || '';
+    const items: SlideItem[] = Array.isArray(slide.content.items) ? slide.content.items : [];
+    const picture = mediaData(slide.content.mediaUrl);
 
-    type Coord = number | `${number}%`;
-    const addMedia = (x: Coord, y: Coord, w: Coord, h: Coord) => {
-      const data = mediaData(slide.content.mediaUrl);
-      if (data) {
-        pptxSlide.addImage({ data, x, y, w, h, sizing: { type: 'cover', w, h } });
-      }
+    /**
+     * Every text box declares its height and shrinks to fit it.
+     *
+     * Without an explicit `h`, PowerPoint grows the box downward to fit whatever is in it and
+     * runs it straight over the shape below. Every text box in the previous exporter had h = 0.
+     */
+    const text = (
+      content: string,
+      opts: pptxgen.TextPropsOptions & { x: number; y: number; w: number; h: number }
+    ) => {
+      if (!content) return;
+      pptxSlide.addText(content, { valign: 'top', fit: 'shrink', wrap: true, ...opts });
     };
 
-    // Layout Router for PPTX
+    /** Draws the title, and any subtitle and lead-in under it. Returns the y to continue from. */
+    const addHeader = (width: number): number => {
+      let y = MARGIN;
+      const titleH = 0.85;
+      text(titleText, { ...titleProps, x: MARGIN, y, w: width, h: titleH, fontSize: 28 });
+      y += titleH + 0.05;
+      if (subtitleText) {
+        text(subtitleText, { ...bodyProps, color: accentColor, bold: true, x: MARGIN, y, w: width, h: 0.4, fontSize: 16 });
+        y += 0.45;
+      }
+      if (bodyText) {
+        text(bodyText, { ...bodyProps, x: MARGIN, y, w: width, h: 0.62, fontSize: 13 });
+        y += 0.7;
+      }
+      return y;
+    };
+
+    /** One card: background, then figure, heading and text stacked inside its own bounds. */
+    const addCard = (item: SlideItem, x: number, y: number, w: number, h: number) => {
+      pptxSlide.addShape(pptx.ShapeType.roundRect, {
+        x, y, w, h,
+        fill: cardFill,
+        line: themeStyles.cardStyle === 'border'
+          ? { color: accentColor, width: 1 }
+          : { color: accentColor, width: 0.75, transparency: 70 },
+        rectRadius: 0.06,
+      });
+
+      const padX = 0.16;
+      const innerX = x + padX;
+      const innerW = w - padX * 2;
+      let cy = y + 0.12;
+      const bottom = y + h - 0.1;
+
+      if (item.value) {
+        const vh = Math.min(0.62, h * 0.3);
+        text(String(item.value), { ...titleProps, color: accentColor, x: innerX, y: cy, w: innerW, h: vh, fontSize: 26 });
+        cy += vh;
+      }
+      const headH = Math.min(0.42, Math.max(0.2, (bottom - cy) * 0.4));
+      text(item.heading || '', { ...titleProps, x: innerX, y: cy, w: innerW, h: headH, fontSize: 14 });
+      cy += headH + 0.04;
+
+      // Whatever vertical room is genuinely left, and never a negative box.
+      const textH = Math.max(0.2, bottom - cy);
+      text(item.text || '', { ...bodyProps, x: innerX, y: cy, w: innerW, h: textH, fontSize: 11 });
+    };
+
+    /** Lays items into a grid that is guaranteed to end above SAFE_BOTTOM. */
+    const addGrid = (top: number, left: number, width: number, count: number) => {
+      if (count <= 0) return;
+      const columns = count <= 2 ? count : count <= 4 ? 2 : 3;
+      const rows = Math.ceil(count / columns);
+      const gap = 0.16;
+      const cardW = (width - gap * (columns - 1)) / columns;
+      const cardH = (SAFE_BOTTOM - top - gap * (rows - 1)) / rows;
+      if (cardH <= 0.3) return;
+
+      items.slice(0, count).forEach((item, i) => {
+        const col = i % columns;
+        const row = Math.floor(i / columns);
+        addCard(item, left + col * (cardW + gap), top + row * (cardH + gap), cardW, cardH);
+      });
+    };
+
     switch (slide.layoutComponent) {
       case 'Hero':
-      case 'Section':
-        if (slide.content.mediaUrl) {
-          // Split Right (Default variant for hero with media)
-          addMedia('50%', 0, '50%', '100%');
-          pptxSlide.addText(titleText, { ...titleProps, x: '5%', y: '30%', w: '40%', fontSize: 44 });
-          if (subtitleText) pptxSlide.addText(subtitleText, { ...bodyProps, color: accentColor, x: '5%', y: '50%', w: '40%', fontSize: 24, bold: true });
-          if (bodyText) pptxSlide.addText(bodyText, { ...bodyProps, x: '5%', y: '60%', w: '40%', fontSize: 16 });
+      case 'Section': {
+        if (picture) {
+          pptxSlide.addImage({ data: picture, x: SLIDE_W / 2, y: 0, w: SLIDE_W / 2, h: SLIDE_H, sizing: { type: 'cover', w: SLIDE_W / 2, h: SLIDE_H } });
+          const w = SLIDE_W / 2 - MARGIN * 2;
+          text(titleText, { ...titleProps, x: MARGIN, y: 1.2, w, h: 1.7, fontSize: 34, valign: 'bottom' });
+          if (subtitleText) text(subtitleText, { ...bodyProps, color: accentColor, bold: true, x: MARGIN, y: 3.0, w, h: 0.5, fontSize: 18 });
+          const bodyY = subtitleText ? 3.55 : 3.0;
+          if (bodyText) text(bodyText, { ...bodyProps, x: MARGIN, y: bodyY, w, h: SAFE_BOTTOM - bodyY, fontSize: 13 });
         } else {
-          // Center minimal
-          pptxSlide.addText(titleText, { ...titleProps, x: '10%', y: '40%', w: '80%', fontSize: 48, align: 'center' });
-          if (subtitleText) pptxSlide.addText(subtitleText, { ...bodyProps, color: accentColor, x: '10%', y: '60%', w: '80%', fontSize: 24, align: 'center' });
+          const w = SLIDE_W - MARGIN * 2;
+          text(titleText, { ...titleProps, x: MARGIN, y: 1.5, w, h: 1.8, fontSize: 40, align: 'center', valign: 'bottom' });
+          if (subtitleText) text(subtitleText, { ...bodyProps, color: accentColor, x: MARGIN, y: 3.4, w, h: 0.5, fontSize: 20, align: 'center' });
+          const bodyY = subtitleText ? 3.95 : 3.4;
+          if (bodyText) text(bodyText, { ...bodyProps, x: MARGIN, y: bodyY, w, h: SAFE_BOTTOM - bodyY, fontSize: 14, align: 'center' });
         }
         break;
+      }
 
-      case 'Quote':
-        if (slide.content.mediaUrl) addMedia(0, 0, '100%', '100%');
-        // Overlay box if media exists
-        if (slide.content.mediaUrl) {
-           pptxSlide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: '100%', fill: { color: '000000', transparency: 70 } });
-           titleProps.color = 'FFFFFF';
+      case 'Quote': {
+        if (picture) {
+          pptxSlide.addImage({ data: picture, x: 0, y: 0, w: SLIDE_W, h: SLIDE_H, sizing: { type: 'cover', w: SLIDE_W, h: SLIDE_H } });
+          pptxSlide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: SLIDE_W, h: SLIDE_H, fill: { color: '000000', transparency: 40 } });
         }
-        pptxSlide.addText('"', { ...titleProps, x: '10%', y: '15%', w: '80%', fontSize: 120, align: 'center', color: accentColor, transparency: 80 });
-        pptxSlide.addText(titleText, { ...titleProps, x: '10%', y: '35%', w: '80%', fontSize: 36, align: 'center' });
-        if (subtitleText) pptxSlide.addText(`— ${subtitleText}`, { ...bodyProps, color: accentColor, x: '10%', y: '65%', w: '80%', fontSize: 20, align: 'center', bold: true });
+        const quoteColor = picture ? 'FFFFFF' : themeStyles.headingColor.replace('#', '');
+        const w = SLIDE_W - MARGIN * 4;
+        text(titleText, { ...titleProps, color: quoteColor, x: MARGIN * 2, y: 1.5, w, h: 2.2, fontSize: 28, align: 'center', valign: 'middle', italic: true });
+        if (subtitleText) text(`— ${subtitleText}`, { ...bodyProps, color: accentColor, bold: true, x: MARGIN * 2, y: 3.9, w, h: 0.5, fontSize: 16, align: 'center' });
         break;
+      }
 
       case 'Metrics':
-      case 'Chart':
-        pptxSlide.addText(titleText, { ...titleProps, x: '5%', y: '10%', w: '90%', fontSize: 36 });
-        if (subtitleText) pptxSlide.addText(subtitleText, { ...bodyProps, color: accentColor, x: '5%', y: '22%', w: '90%', fontSize: 20 });
-        
-        if (slide.content.items && slide.content.items.length > 0) {
-          const itemCount = slide.content.items.length;
-          const widthPerItem = 90 / itemCount;
-          slide.content.items.forEach((item: SlideItem, i: number) => {
-            const xPos = 5 + (i * widthPerItem);
-            pptxSlide.addText(item.value || '', { ...titleProps, color: accentColor, x: `${xPos}%`, y: '45%', w: `${widthPerItem - 2}%`, fontSize: 48, align: 'center' });
-            pptxSlide.addText(item.heading || '', { ...titleProps, x: `${xPos}%`, y: '65%', w: `${widthPerItem - 2}%`, fontSize: 18, align: 'center' });
-            pptxSlide.addText(item.text || '', { ...bodyProps, x: `${xPos}%`, y: '75%', w: `${widthPerItem - 2}%`, fontSize: 12, align: 'center' });
+      case 'Chart': {
+        const top = addHeader(SLIDE_W - MARGIN * 2);
+        const count = Math.min(items.length, 4);
+        if (count > 0) {
+          const gap = 0.2;
+          const w = (SLIDE_W - MARGIN * 2 - gap * (count - 1)) / count;
+          const h = SAFE_BOTTOM - top;
+          items.slice(0, count).forEach((item, i) => {
+            const x = MARGIN + i * (w + gap);
+            text(String(item.value || ''), { ...titleProps, color: accentColor, x, y: top, w, h: h * 0.42, fontSize: 40, align: 'center', valign: 'bottom' });
+            text(item.heading || '', { ...titleProps, x, y: top + h * 0.44, w, h: h * 0.2, fontSize: 14, align: 'center' });
+            text(item.text || '', { ...bodyProps, x, y: top + h * 0.66, w, h: h * 0.34, fontSize: 11, align: 'center' });
           });
         }
         break;
+      }
 
       case 'Timeline':
-      case 'Process':
-        pptxSlide.addText(titleText, { ...titleProps, x: '5%', y: '10%', w: '90%', fontSize: 36, align: 'center' });
-        if (subtitleText) pptxSlide.addText(subtitleText, { ...bodyProps, color: accentColor, x: '5%', y: '22%', w: '90%', fontSize: 20, align: 'center' });
-        
-        if (slide.content.items && slide.content.items.length > 0) {
-          // Line
-          pptxSlide.addShape(pptx.ShapeType.line, { x: '10%', y: '50%', w: '80%', h: 0, line: { color: accentColor, width: 2 } });
-          const itemCount = Math.min(slide.content.items.length, 4);
-          const widthPerItem = 80 / (itemCount > 1 ? itemCount - 1 : 1);
-          
-          slide.content.items.slice(0, 4).forEach((item: SlideItem, i: number) => {
-            const xPos = 10 + (i * widthPerItem);
-            // Circle
-            const shapeTypes = pptx.ShapeType as unknown as Record<string, typeof pptx.ShapeType.ellipse>;
-            pptxSlide.addShape(shapeTypes.oval || shapeTypes.ellipse || 'ellipse', { x: `${xPos - 2}%`, y: '46%', w: '4%', h: '8%', fill: { color: bgColor }, line: { color: accentColor, width: 3 } });
-            pptxSlide.addText(`${i + 1}`, { fontFace: themeStyles.fontFamilyHeading, color: accentColor, x: `${xPos - 2}%`, y: '46%', w: '4%', h: '8%', fontSize: 14, align: 'center', valign: 'middle', bold: true });
-            
-            // Text
-            pptxSlide.addText(item.heading || '', { ...titleProps, x: `${xPos - 7.5}%`, y: '58%', w: '15%', fontSize: 16, align: 'center' });
-            pptxSlide.addText(item.text || '', { ...bodyProps, x: `${xPos - 7.5}%`, y: '68%', w: '15%', fontSize: 12, align: 'center' });
+      case 'Process': {
+        const top = addHeader(SLIDE_W - MARGIN * 2);
+        const count = Math.min(items.length, 4);
+        if (count > 0) {
+          const w = (SLIDE_W - MARGIN * 2) / count;
+          const lineY = top + 0.28;
+          pptxSlide.addShape(pptx.ShapeType.line, { x: MARGIN + w / 2, y: lineY, w: (SLIDE_W - MARGIN * 2) - w, h: 0, line: { color: accentColor, width: 2 } });
+          items.slice(0, count).forEach((item, i) => {
+            const x = MARGIN + i * w;
+            const cx = x + w / 2;
+            pptxSlide.addShape(pptx.ShapeType.ellipse, { x: cx - 0.16, y: lineY - 0.16, w: 0.32, h: 0.32, fill: { color: bgColor }, line: { color: accentColor, width: 2 } });
+            pptxSlide.addText(String(i + 1), { fontFace: themeStyles.fontFamilyHeading, color: accentColor, bold: true, x: cx - 0.16, y: lineY - 0.16, w: 0.32, h: 0.32, fontSize: 11, align: 'center', valign: 'middle' });
+            text(item.heading || '', { ...titleProps, x: x + 0.06, y: lineY + 0.3, w: w - 0.12, h: 0.42, fontSize: 13, align: 'center' });
+            text(item.text || '', { ...bodyProps, x: x + 0.06, y: lineY + 0.74, w: w - 0.12, h: SAFE_BOTTOM - (lineY + 0.74), fontSize: 11, align: 'center' });
           });
         }
         break;
+      }
 
       case 'Comparison':
       case 'Cards':
-      default:
-        pptxSlide.addText(titleText, { ...titleProps, x: '5%', y: '5%', w: '90%', fontSize: 32 });
-        if (subtitleText) pptxSlide.addText(subtitleText, { ...bodyProps, color: accentColor, x: '5%', y: '16%', w: '90%', fontSize: 18 });
-        if (bodyText) pptxSlide.addText(bodyText, { ...bodyProps, x: '5%', y: '25%', w: '90%', h: '10%', fontSize: 14 });
-
-        if (slide.content.items && slide.content.items.length > 0) {
-          const itemCount = slide.content.items.length;
-          const isTwoGrid = itemCount <= 2;
-          const yStartNum = bodyText ? 40 : 30;
-          const widthPerItem = isTwoGrid ? 40 : 28;
-          const xGap = isTwoGrid ? 10 : 4;
-          // Mirrors the on-screen grid-cols-2 / grid-cols-3 behavior: beyond that many items,
-          // wrap to a new row instead of running items off the right edge of the slide (the
-          // previous single-row layout put a 4th+ item at x >= 101%, off the slide entirely).
-          const columns = isTwoGrid ? 2 : 3;
-          const rows = Math.ceil(itemCount / columns);
-          const rowHeight = Math.min(45, (95 - yStartNum) / rows);
-
-          slide.content.items.forEach((item: SlideItem, i: number) => {
-            const col = i % columns;
-            const row = Math.floor(i / columns);
-            const xPos = 5 + (col * (widthPerItem + xGap));
-            const rowY = yStartNum + (row * rowHeight);
-
-            // Card background based on theme style
-            if (themeStyles.cardStyle === 'shadow' || themeStyles.cardStyle === 'border') {
-               pptxSlide.addShape(pptx.ShapeType.rect, { x: `${xPos}%`, y: `${rowY}%`, w: `${widthPerItem}%`, h: `${rowHeight - 2}%`, fill: { color: themeStyles.cardStyle === 'shadow' ? 'FFFFFF' : bgColor }, line: themeStyles.cardStyle === 'border' ? { color: accentColor } : undefined });
-            }
-
-            if (item.value) {
-              pptxSlide.addText(item.value, { ...titleProps, color: accentColor, x: `${xPos + 2}%`, y: `${rowY + 5}%`, w: `${widthPerItem - 4}%`, fontSize: 36 });
-            }
-            pptxSlide.addText(item.heading || '', { ...titleProps, x: `${xPos + 2}%`, y: `${rowY + 20}%`, w: `${widthPerItem - 4}%`, fontSize: 18 });
-            pptxSlide.addText(item.text || '', { ...bodyProps, x: `${xPos + 2}%`, y: `${rowY + 32}%`, w: `${widthPerItem - 4}%`, fontSize: 14 });
-          });
+      default: {
+        // The picture used to be dropped entirely here. Cards, Comparison and Standard are most
+        // of a deck, so most of the images the tool generated — and charged for — never reached
+        // the exported file. It takes the right-hand third and the cards use what remains.
+        const hasPicture = Boolean(picture);
+        const contentW = hasPicture ? SLIDE_W * 0.62 - MARGIN : SLIDE_W - MARGIN * 2;
+        if (picture) {
+          pptxSlide.addImage({ data: picture, x: SLIDE_W * 0.64, y: 0, w: SLIDE_W * 0.36, h: SLIDE_H, sizing: { type: 'cover', w: SLIDE_W * 0.36, h: SLIDE_H } });
         }
+        const top = addHeader(contentW);
+        addGrid(top, MARGIN, contentW, Math.min(items.length, hasPicture ? 4 : 6));
         break;
+      }
     }
-    
-    // Slide Notes
+
     if (slide.speakerNotes) {
       pptxSlide.addNotes(slide.speakerNotes);
     }

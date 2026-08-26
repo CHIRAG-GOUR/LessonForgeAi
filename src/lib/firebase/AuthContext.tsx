@@ -9,6 +9,7 @@ import {
   signOut as firebaseSignOut,
   User 
 } from 'firebase/auth';
+import { toolsConfig } from '@/config/tools';
 
 interface AuthContextType {
   user: User | null;
@@ -85,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(createMockAdminUser(parsed.email));
           setUserData({ 
             role: parsed.role === 'superadmin' ? 'admin' : (parsed.role || 'admin'), 
-            allowedTools: [], 
+            allowedTools: toolsConfig.map(t => t.id), 
             isVerified: true,
             name: parsed.name,
             teacherName: parsed.teacherName
@@ -138,7 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             // If admin email, allow fallback access
             if (firebaseUser.email && ADMIN_EMAILS.includes(firebaseUser.email.toLowerCase())) {
               setUser(firebaseUser);
-              setUserData({ role: 'admin', allowedTools: [], isVerified: true });
+              setUserData({ role: 'admin', allowedTools: toolsConfig.map(t => t.id), isVerified: true });
             } else {
               alert('A server error occurred while verifying your role. Please try again.');
               await firebaseSignOut(auth);

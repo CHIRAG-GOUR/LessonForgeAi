@@ -108,7 +108,7 @@ export const buildLessonHookHTML = ({ data }: ToolRendererProps): string => {
           `;
         }).join('');
 
-        html += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin:14px 0;">${cards}</div>`;
+        html += `<div style="display:flex;flex-direction:column;gap:12px;margin:14px 0;">${cards}</div>`;
       }
     } else {
       const content = renderValueToHTML(val, key);

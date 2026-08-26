@@ -53,8 +53,8 @@ const LESSON_FORGE_EXPORT = `
     page-break-inside: avoid;
   }
 
-  /* Vocabulary flip cards — avoid splitting */
-  [style*="grid-template-columns:repeat(auto-fill"] > div {
+  /* Vocabulary flip cards & stacked horizontal cards — avoid splitting */
+  [style*="flex-direction:column"] > div[style*="border-left"] {
     page-break-inside: avoid;
   }
 

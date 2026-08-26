@@ -43,7 +43,7 @@ const buildHeroBannerHTML = (data: Record<string, unknown>): string => {
       </div>
       <h1 style="font-family:Georgia,'Times New Roman',serif;font-size:22pt;font-weight:bold;margin:0 0 10px 0;line-height:1.25;color:#fff;">${escapeHTML(title)}</h1>
       ${overview ? `<p style="margin:0 0 16px 0;font-size:14.5px;line-height:1.7;color:#ccfbf1;max-width:700px;">${renderTextToHTML(overview)}</p>` : ''}
-      ${qCards ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:14px;">${qCards}</div>` : ''}
+      ${qCards ? `<div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">${qCards}</div>` : ''}
     </div>
   `;
 };
@@ -136,10 +136,9 @@ const buildDailyLessonsHTML = (days: Record<string, unknown>[]): string => {
       .map(([key, label, detailColor]) => {
         const text = day[key];
         if (!text || typeof text !== 'string') return '';
-        const isWide = key === 'keyActivities' || key === 'learningObjective';
         return `
-          <div style="background:#ffffff;border:1px solid #f1f5f9;border-radius:10px;padding:12px 14px;${isWide ? 'grid-column:1/-1;' : ''}">
-            <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:${detailColor};font-weight:800;margin-bottom:5px;">${label}</div>
+          <div style="background:#ffffff;border:1px solid #f1f5f9;border-left:4px solid ${detailColor};border-radius:8px;padding:10px 14px;">
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:${detailColor};font-weight:800;margin-bottom:4px;">${label}</div>
             <div style="margin:0;font-size:13px;line-height:1.65;color:#334155;">${renderTextToHTML(text)}</div>
           </div>
         `;
@@ -156,7 +155,7 @@ const buildDailyLessonsHTML = (days: Record<string, unknown>[]): string => {
           ${estMinutes ? `<span style="font-size:10px;font-weight:700;color:#0d9488;background:#f0fdfa;padding:2px 8px;border-radius:9999px;border:1px solid #99f6e4;">⏱ ${estMinutes} min</span>` : ''}
           <span style="color:${color};font-size:12px;font-weight:600;flex-shrink:0;">▼</span>
         </summary>
-        <div style="padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;background:#fafbfc;">
+        <div style="padding:14px;display:flex;flex-direction:column;gap:8px;background:#fafbfc;">
           ${details || '<p style="margin:8px 0;font-size:13px;color:#94a3b8;">No further details provided for this day.</p>'}
         </div>
       </details>

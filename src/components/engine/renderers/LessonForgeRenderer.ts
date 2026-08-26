@@ -90,15 +90,15 @@ const buildStepperTimelineHTML = (seq: Record<string, unknown>): string => {
     </div>
   `).join('');
 
-  // Detail cards below
+  // Detail cards below — horizontal stacked rows
   const cards = stages.map(s => `
-    <div style="background:#ffffff;border:1.5px solid ${s.color}30;border-top:4px solid ${s.color};border-radius:12px;padding:14px 16px;page-break-inside:avoid;">
-      <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
-        <span style="font-size:14px;">${s.icon}</span>
-        <h5 style="margin:0;font-size:12px;font-weight:800;color:${s.color};text-transform:uppercase;letter-spacing:0.04em;flex:1;">${s.label}</h5>
-        ${s.minutes ? `<span style="font-size:10px;font-weight:700;color:#64748b;background:#f1f5f9;padding:2px 8px;border-radius:9999px;">⏱ ${s.minutes} min</span>` : ''}
+    <div style="background:#ffffff;border:1.5px solid ${s.color}30;border-left:5px solid ${s.color};border-radius:10px;padding:12px 16px;page-break-inside:avoid;display:flex;align-items:flex-start;gap:12px;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:2px;flex-shrink:0;min-width:56px;padding-top:2px;">
+        <span style="font-size:16px;">${s.icon}</span>
+        <span style="font-size:9px;font-weight:800;color:${s.color};text-transform:uppercase;letter-spacing:0.04em;text-align:center;">${s.label}</span>
+        ${s.minutes ? `<span style="font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;padding:1px 6px;border-radius:8px;">⏱ ${s.minutes}m</span>` : ''}
       </div>
-      <div style="margin:0;font-size:13.5px;line-height:1.65;color:#334155;">${renderTextToHTML(s.text)}</div>
+      <div style="flex:1;min-width:0;font-size:13.5px;line-height:1.65;color:#334155;">${renderTextToHTML(s.text)}</div>
     </div>
   `).join('');
 
@@ -107,7 +107,7 @@ const buildStepperTimelineHTML = (seq: Record<string, unknown>): string => {
       <div style="display:flex;align-items:flex-start;justify-content:center;margin-bottom:20px;overflow-x:auto;padding:4px 0;">
         ${stepperDots}
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+      <div style="display:flex;flex-direction:column;gap:10px;">
         ${cards}
       </div>
     </div>
@@ -169,13 +169,13 @@ const buildChalkboardHTML = (board: Record<string, unknown>): string => {
 // ── Vocabulary flip-card grid ──
 const buildVocabGridHTML = (terms: { term: unknown; definition: unknown }[]): string => {
   const cards = terms.map(t => `
-    <div style="background:linear-gradient(135deg,#f0fdfa,#ffffff);border:1.5px solid #ccfbf1;border-radius:12px;padding:14px;page-break-inside:avoid;position:relative;overflow:hidden;">
-      <div style="position:absolute;top:0;left:0;width:4px;height:100%;background:#0d9488;border-radius:4px 0 0 4px;"></div>
-      <h5 style="margin:0 0 6px 8px;font-size:14px;font-weight:800;color:#0f766e;">${escapeHTML(String(t.term || ''))}</h5>
-      <p style="margin:0 0 0 8px;font-size:12.5px;line-height:1.55;color:#475569;">${renderTextToHTML(String(t.definition || ''))}</p>
+    <div style="background:linear-gradient(135deg,#f0fdfa,#ffffff);border:1.5px solid #ccfbf1;border-left:4px solid #0d9488;border-radius:10px;padding:10px 16px;page-break-inside:avoid;display:flex;align-items:baseline;gap:10px;">
+      <h5 style="margin:0;font-size:13px;font-weight:800;color:#0f766e;white-space:nowrap;flex-shrink:0;">${escapeHTML(String(t.term || ''))}</h5>
+      <span style="color:#cbd5e1;">—</span>
+      <p style="margin:0;font-size:12.5px;line-height:1.55;color:#475569;flex:1;min-width:0;">${renderTextToHTML(String(t.definition || ''))}</p>
     </div>
   `).join('');
-  return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:12px 0;">${cards}</div>`;
+  return `<div style="display:flex;flex-direction:column;gap:8px;margin:12px 0;">${cards}</div>`;
 };
 
 // ── Differentiation cards ──
@@ -188,12 +188,12 @@ const buildDiffCardsHTML = (diff: Record<string, unknown>): string => {
   const cards = DIFF_GROUPS
     .filter(([key]) => typeof diff[key] === 'string' && diff[key])
     .map(([key, label, color, dot]) => `
-      <div style="background:#ffffff;border:1.5px solid ${color}25;border-left:5px solid ${color};border-radius:12px;padding:16px;page-break-inside:avoid;">
-        <h5 style="margin:0 0 6px 0;font-size:12px;font-weight:800;color:${color};text-transform:uppercase;letter-spacing:0.04em;">${dot} ${escapeHTML(label)}</h5>
+      <div style="background:#ffffff;border:1.5px solid ${color}25;border-left:5px solid ${color};border-radius:10px;padding:12px 16px;page-break-inside:avoid;">
+        <h5 style="margin:0 0 4px 0;font-size:11px;font-weight:800;color:${color};text-transform:uppercase;letter-spacing:0.04em;">${dot} ${escapeHTML(label)}</h5>
         <p style="margin:0;font-size:13px;line-height:1.6;color:#334155;">${renderTextToHTML(String(diff[key]))}</p>
       </div>
     `).join('');
-  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0;">${cards}</div>`;
+  return `<div style="display:flex;flex-direction:column;gap:8px;margin:12px 0;">${cards}</div>`;
 };
 
 // ── Assessment method cards ──
@@ -205,12 +205,12 @@ const buildAssessmentCardsHTML = (methods: Record<string, unknown>): string => {
   const cards = rows
     .filter(([key]) => typeof methods[key] === 'string' && methods[key])
     .map(([key, label, icon, color]) => `
-      <div style="background:#ffffff;border:1.5px solid ${color}20;border-radius:12px;padding:14px;page-break-inside:avoid;border-top:3px solid ${color};">
-        <h5 style="margin:0 0 6px 0;font-size:12px;font-weight:800;color:${color};display:flex;align-items:center;gap:6px;">${icon} ${escapeHTML(label)}</h5>
+      <div style="background:#ffffff;border:1.5px solid ${color}20;border-left:5px solid ${color};border-radius:10px;padding:12px 16px;page-break-inside:avoid;">
+        <h5 style="margin:0 0 4px 0;font-size:11px;font-weight:800;color:${color};display:flex;align-items:center;gap:6px;">${icon} ${escapeHTML(label)}</h5>
         <p style="margin:0;font-size:13px;line-height:1.6;color:#334155;">${renderTextToHTML(String(methods[key]))}</p>
       </div>
     `).join('');
-  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:12px 0;">${cards}</div>`;
+  return `<div style="display:flex;flex-direction:column;gap:8px;margin:12px 0;">${cards}</div>`;
 };
 
 // ── Handouts with expandable answer keys ──

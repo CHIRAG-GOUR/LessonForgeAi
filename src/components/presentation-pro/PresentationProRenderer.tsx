@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
 import { imageLimiter, withRetry, assertRetryable } from '@/lib/concurrency';
 import { fitLayout, applyFit, CAPACITY, type LayoutName } from '@/lib/presentation-pro/layout-fit';
+import { AutoFitText } from './AutoFitText';
 import { HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout, CardsLayout } from './layouts';
 import { ImageGenerationProgress } from '@/components/engine/ImageGenerationProgress';
 import { apiFetch } from '@/lib/api-client';
@@ -344,7 +345,11 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
       </div>
 
       {/* Main Stage */}
-      <div className="flex-1 flex flex-col">
+      {/* min-w-0 is load-bearing: a flex item defaults to min-width:auto, so this column refused to
+          shrink below the slide it contains. The 1024px slide held the column at 1011px inside an
+          884px shell, and the shell's overflow-hidden clipped 383px of it — the right edge of every
+          slide, and the toolbar with it. */}
+      <div className="flex-1 flex flex-col min-w-0">
         {/* Top Toolbar */}
         <div className="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between px-4 shrink-0 relative z-50">
           <div className="flex items-center gap-3 min-w-0 pr-4">
@@ -553,18 +558,26 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                 ) : null;
 
                 const TextContentNode = ({ align = 'left' }: { align?: 'left' | 'center' | 'right' }) => (
-                  <div className={cn("flex flex-col justify-center h-full w-full max-w-4xl z-50", align === 'center' && "items-center text-center mx-auto")}>
+                  // Sizes below are all `em`, so the one multiplier AutoFitText writes scales the
+                  // whole block together and the proportions between title, subtitle and body hold
+                  // at any size. `--lf-base` keeps type tied to the width of the column it is in,
+                  // which is half the slide in a split Hero and all of it in a centred one.
+                  <AutoFitText
+                    className={cn("flex flex-col justify-center h-full w-full max-w-4xl z-50", align === 'center' && "items-center text-center mx-auto")}
+                    style={{ containerType: 'inline-size', ['--lf-base' as string]: 'clamp(0.6rem, 2.2cqw, 1.35rem)' }}
+                    fitKey={`${activeSlideIndex}:${activeSlide.content.title || ''}:${activeSlide.content.bodyText || ''}`}
+                  >
                     <h1 
-                      className="text-5xl md:text-6xl lg:text-7xl font-bold leading-tight mb-6 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                      style={{ color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
+                      className="font-bold leading-tight outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
+                      style={{ fontSize: '3.1em', marginBottom: '0.45em', color: activeTheme.headingColor, fontFamily: activeTheme.fontFamilyHeading }}
                       contentEditable suppressContentEditableWarning
                     >
                       {activeSlide.content.title || 'Untitled Slide'}
                     </h1>
                     {activeSlide.content.subtitle && (
                       <h2 
-                        className="text-2xl md:text-3xl font-medium mb-8 outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                        style={{ color: activeTheme.primaryColor }}
+                        className="font-medium outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
+                        style={{ fontSize: '1.5em', marginBottom: '0.7em', color: activeTheme.primaryColor }}
                         contentEditable suppressContentEditableWarning
                       >
                         {activeSlide.content.subtitle}
@@ -572,14 +585,14 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                     )}
                     {activeSlide.content.bodyText && (
                       <p 
-                        className="text-lg md:text-xl outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
-                        style={{ opacity: 0.9, color: activeTheme.textColor }}
+                        className="outline-none focus:ring-2 focus:ring-indigo-500/50 rounded"
+                        style={{ fontSize: '1em', lineHeight: 1.5, opacity: 0.9, color: activeTheme.textColor }}
                         contentEditable suppressContentEditableWarning
                       >
                         {activeSlide.content.bodyText}
                       </p>
                     )}
-                  </div>
+                  </AutoFitText>
                 );
 
                 const layoutProps = {
