@@ -5,6 +5,7 @@ import { getToolConfig } from '@/config/tools';
 import { getToolGenerationConfig } from '@/config/toolGenerationConfig';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { encodeEvent } from '@/lib/streaming/protocol';
+import { resolveCurriculum } from '@/lib/curriculum/resolve';
 
 /**
  * LessonForge AI Generation Pipeline:
@@ -206,6 +207,34 @@ export async function POST(req: NextRequest) {
         `4. Maintain the exact required JSON output schema format.\n`;
     }
 
+    // ── NCERT anchor ──
+    // Alignment cannot depend on the teacher naming a chapter: most of the time they type a
+    // topic and nothing else. The chapter is resolved from what they did type, against the real
+    // chapter list, and injected so the document follows the textbook's scope and vocabulary.
+    let ncertContext = '';
+    try {
+      const anchor = await resolveCurriculum({
+        // The board comes from the teacher's profile, so a school sets it once rather than
+        // choosing on every generation.
+        board: body.board ?? classesTaught ?? null,
+        topic: [inputs?.topic, inputs?.standardObjective, inputs?.assignmentDescription]
+          .filter(Boolean).join(' '),
+        grade: inputs?.grade ?? inputs?.gradeLevel,
+        subject: (inputs?.subject as string) || null,
+        level: (inputs?.ibLevel as 'SL' | 'HL') || null
+      });
+      ncertContext = anchor?.promptContext || '';
+      if (anchor) {
+        console.log(
+          `Curriculum anchor [${anchor.board}]: ${anchor.label} ` +
+          `(${anchor.method}, confidence ${anchor.confidence}${anchor.verified ? '' : ', unverified'})`
+        );
+      }
+    } catch (err) {
+      // A curriculum lookup must never cost the teacher their document.
+      console.warn('Curriculum lookup skipped:', err);
+    }
+
     // Extract URLs from userPrompt to perform live web-scraping
     const urlRegex = /(https?:\/\/[^\s\]]+)/g;
     const urls = userPrompt.match(urlRegex) || [];
@@ -290,21 +319,33 @@ export async function POST(req: NextRequest) {
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
+        // Once the reader goes away — the teacher pressed Stop, or navigated off — the controller
+        // is closed and every further enqueue throws. Funnelling writes through one helper keeps
+        // a cancelled generation from raising an uncaught exception per heartbeat.
+        let closed = false;
+        const send = (event: Parameters<typeof encodeEvent>[0]): boolean => {
+          if (closed) return false;
+          try {
+            controller.enqueue(encoder.encode(encodeEvent(event)));
+            return true;
+          } catch {
+            closed = true;
+            return false;
+          }
+        };
+
         // Open the HTTP 200 stream immediately.
-        controller.enqueue(encoder.encode(encodeEvent({ t: 'hb' })));
+        send({ t: 'hb' });
 
         // Heartbeat every 2s for the whole generation. Because each event is its own line this
         // is safe between content frames — it can never land inside the model's JSON.
         const heartbeat = setInterval(() => {
-          try {
-            controller.enqueue(encoder.encode(encodeEvent({ t: 'hb' })));
-          } catch {
-            clearInterval(heartbeat);
-          }
+          if (!send({ t: 'hb' })) clearInterval(heartbeat);
         }, 2000);
 
         try {
-          const parts: { text?: string; inlineData?: { data: string; mimeType: string } }[] = [{ text: userPrompt }];
+          const parts: { text?: string; inlineData?: { data: string; mimeType: string } }[] =
+            [{ text: ncertContext + userPrompt }];
           if (inlineImages && inlineImages.length > 0) {
             for (const img of inlineImages) {
               parts.push({
@@ -364,7 +405,9 @@ export async function POST(req: NextRequest) {
           let looped = false;
           for await (const chunk of stream) {
             if (chunk.text) {
-              controller.enqueue(encoder.encode(encodeEvent({ t: 'c', d: chunk.text })));
+              // A closed controller means nobody is listening any more; stop generating rather
+              // than spending the rest of the model call on output that goes nowhere.
+              if (!send({ t: 'c', d: chunk.text })) break;
 
               recent = (recent + chunk.text).slice(-LOOP_WINDOW_CHARS);
               if (isLooping(recent)) {
@@ -379,17 +422,14 @@ export async function POST(req: NextRequest) {
           // MAX_TOKENS means the document was cut off mid-structure, and a detected loop leaves
           // it cut off too. Report either explicitly rather than letting the client discover it
           // as a JSON parse failure.
-          controller.enqueue(encoder.encode(encodeEvent({
-            t: 'end',
-            truncated: looped || finishReason === 'MAX_TOKENS'
-          })));
-          controller.close();
+          send({ t: 'end', truncated: looped || finishReason === 'MAX_TOKENS' });
+          if (!closed) controller.close();
         } catch (error: unknown) {
           clearInterval(heartbeat);
           console.error("Streaming error:", error);
           const errorMessage = error instanceof Error ? error.message : 'Unknown streaming error';
-          controller.enqueue(encoder.encode(encodeEvent({ t: 'err', m: errorMessage })));
-          controller.close();
+          send({ t: 'err', m: errorMessage });
+          if (!closed) controller.close();
         } finally {
           clearInterval(heartbeat);
         }

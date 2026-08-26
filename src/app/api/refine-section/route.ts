@@ -4,6 +4,7 @@ import { MODELS } from '@/lib/gemini/models';
 import { getToolConfig } from '@/config/tools';
 import { getToolGenerationConfig } from '@/config/toolGenerationConfig';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
+import { resolveCurriculum } from '@/lib/curriculum/resolve';
 
 export const runtime = 'edge';
 
@@ -21,7 +22,8 @@ export async function POST(req: NextRequest) {
     const authedUser = await getRequestUser(req);
     if (!authedUser) return unauthorized();
 
-    const { toolId, sectionKey, sectionValue, instruction, documentTitle } = await req.json();
+    const { toolId, sectionKey, sectionValue, instruction, documentTitle, board, inputs } =
+      await req.json();
 
     if (!toolId || !sectionKey || !instruction?.trim()) {
       return NextResponse.json(
@@ -46,6 +48,22 @@ export async function POST(req: NextRequest) {
 
     const genConfig = getToolGenerationConfig(toolId);
 
+    // A rewritten section has to stay in the same curriculum as the document around it.
+    // Without this, refining one section of a CBSE lesson produced a section written to no
+    // syllabus at all — and the drift is invisible until a teacher reads it closely.
+    let curriculumContext = '';
+    try {
+      const anchor = await resolveCurriculum({
+        board: board ?? null,
+        topic: [inputs?.topic, documentTitle, sectionKey].filter(Boolean).join(' '),
+        grade: inputs?.grade ?? inputs?.gradeLevel,
+        subject: (inputs?.subject as string) || null
+      });
+      curriculumContext = anchor?.promptContext || '';
+    } catch (err) {
+      console.warn('Curriculum lookup skipped for section refine:', err);
+    }
+
     const systemInstruction =
       `You are LessonForge AI, an elite educational curriculum architect.\n` +
       `You are editing ONE section of an existing document titled "${documentTitle || 'Untitled'}".\n\n` +
@@ -58,6 +76,7 @@ export async function POST(req: NextRequest) {
       `- Never mention that you are an AI model or describe how you work.`;
 
     const userPrompt =
+      curriculumContext +
       `CURRENT CONTENT OF "${sectionKey}":\n` +
       `${JSON.stringify(sectionValue ?? null, null, 2)}\n\n` +
       `TEACHER'S INSTRUCTION:\n${instruction}`;

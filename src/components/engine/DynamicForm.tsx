@@ -22,6 +22,12 @@ import {
 import { apiFetch } from '@/lib/api-client';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 
+/** The boards this app anchors curriculum against. */
+const BOARD_OPTIONS = [
+  { label: 'CBSE / NCERT', value: 'CBSE' },
+  { label: 'IB (MYP / DP)', value: 'IB' },
+];
+
 export default function DynamicForm({ 
   tool, 
   onSubmit, 
@@ -100,6 +106,29 @@ export default function DynamicForm({
       advancedInputs: advanced 
     };
   }, [tool.inputs]);
+
+  // The board a school follows changes what "curriculum-aligned" means, so it is remembered
+  // rather than re-chosen on every generation: the teacher's saved profile wins, then whatever
+  // they last picked here, then CBSE — which is what most of these schools follow.
+  const [board, setBoardState] = useState<string>('CBSE');
+
+  useEffect(() => {
+    const fromProfile = typeof userProfile?.board === 'string' ? userProfile.board : '';
+    let remembered = '';
+    try {
+      remembered = localStorage.getItem('lessonforge_board') || '';
+    } catch { /* storage can be unavailable */ }
+    // Mount-time sync of external state — runs once and settles.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setBoardState(fromProfile || remembered || 'CBSE');
+  }, [userProfile]);
+
+  const setBoard = (value: string) => {
+    setBoardState(value);
+    try {
+      localStorage.setItem('lessonforge_board', value);
+    } catch { /* not fatal */ }
+  };
 
   // Reset form when tool changes or userProfile loads
   useEffect(() => {
@@ -215,7 +244,7 @@ export default function DynamicForm({
       }
     });
 
-    onSubmit({ ...modifiedData, inlineImages: allImages });
+    onSubmit({ ...modifiedData, board, inlineImages: allImages });
   };
 
   const renderSingleInput = (input: ToolInput) => {
@@ -348,6 +377,22 @@ export default function DynamicForm({
           {/* Top Row: Grade Level, Unit Length / Primary Selectors, & Actions */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/80">
             <div className="flex items-center gap-3 flex-wrap">
+              {/* Board sits here rather than in each tool's own inputs: it applies to every tool
+                  equally, and twelve copies of the same field would drift apart the first time
+                  one of them was edited. */}
+              <div className="flex items-center gap-2 min-w-40">
+                <Label htmlFor="board" className="text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                  Board:
+                </Label>
+                <CustomSelect
+                  id="board"
+                  value={board}
+                  placeholder="Select Board..."
+                  options={BOARD_OPTIONS}
+                  onChange={setBoard}
+                />
+              </div>
+
               {gradeInput && (
                 <div className="flex items-center gap-2 min-w-44">
                   <Label htmlFor={gradeInput.id} className="text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">

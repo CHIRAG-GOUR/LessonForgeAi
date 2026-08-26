@@ -3,6 +3,8 @@ import { gemini } from '@/lib/gemini/client';
 import { MODELS } from '@/lib/gemini/models';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { encodeEvent } from '@/lib/streaming/protocol';
+import { parsePartialJson } from '@/lib/streaming/partial-json';
+import { resolveCurriculum } from '@/lib/curriculum/resolve';
 import { errorMessage } from '@/lib/errors';
 
 
@@ -20,26 +22,79 @@ YOUR PROCESS:
    - Hero slides → always needsImage=true
    - Section dividers → sometimes needsImage=true
    - Timelines, Stats → usually needsImage=false
-6. IMAGE PROMPTS: Write concise but descriptive prompts (max 30 words each).
+6. IMAGE PROMPTS: Describe the SUBJECT of the picture — what is in the frame and how it is
+   arranged. Do not name a visual style; the deck's own style is applied separately. Never ask
+   for words, labels or numbers inside the image. Whenever needsImage is true, imagePrompt MUST
+   be filled in.
 
-=== OUTPUT SIZE RULES (ABSOLUTELY CRITICAL — VIOLATIONS WILL CAUSE SYSTEM FAILURE) ===
-Your TOTAL JSON output MUST be under 6000 characters. This is a hard system limit.
-- summaryContent: MAX 25 words per slide
-- bullets: MAX 4 bullets per slide, MAX 10 words each
-- imagePrompt: MAX 30 words
-- title: MAX 8 words
-- subtitle: MAX 10 words
-- quoteText: MAX 20 words
-- processSteps description: MAX 8 words each
-- timelineItems event: MAX 8 words each
-- stats: MAX 3 items per slide
-- DO NOT write essays, paragraphs, or lengthy descriptions anywhere
-- Keep text short and concise. Your job is STRUCTURE, not essays.
+=== WHAT GOES ON A SLIDE ===
+Every slide must carry real content, not just a heading. A slide with a title and nothing else is
+a failed slide.
+
+- summaryContent: REQUIRED on every slide. Two or three sentences that say something specific
+  about this topic — a mechanism, a figure, a consequence, an example. Written to be read aloud.
+- bullets: 3 to 5 on any slide where a list is the clearest form. Each bullet is a complete
+  thought of 8 to 20 words, not a fragment. Bullets must add detail the title does not already
+  give — never restate the heading in other words.
+- Use the layout's own field where one fits: stats for figures, timelineItems for chronology,
+  processSteps for a sequence, comparisonItems for two sides, quoteText for a quotation. Fill it
+  properly — 3 to 5 entries — rather than leaving it empty and falling back to a bare title.
+- Be specific to the subject. Name real mechanisms, numbers, dates, places, people. A sentence
+  that would fit on a deck about any other topic is a wasted sentence.
+- Slides are not essays: no paragraph longer than three sentences, no wall of text. Depth comes
+  from being concrete, not from being long.
+- title: short and pointed, up to 8 words.
+
+SIZE (a guide, not a straitjacket — these are what a good slide actually costs):
+- summaryContent: 25 to 60 words.
+- Each bullet: 8 to 20 words. Each item's description: up to 25 words.
+- imagePrompt: up to 40 words.
+- A whole slide's text lands between roughly 400 and 900 characters.
+- Never repeat a sentence, a bullet or a slide. If you find yourself restating something you have
+  already written, move on to the next slide instead.
 
 LAYOUT TYPES (choose the best for each slide):
 hero, section, content-image, stats, timeline, comparison, process, quote, case-study, infographic, image-focus, roadmap, closing
 
 You MUST output valid JSON matching the schema exactly.`;
+
+/**
+ * Makes sure every slide that asks for a picture actually describes one.
+ *
+ * `imagePrompt` is optional in the schema, so the model regularly returned `needsImage: true`
+ * with no prompt — and the renderer, quite reasonably, skips image generation when there is
+ * nothing to generate from. The slide then arrives with an empty frame and no explanation.
+ * Deriving a prompt from the slide's own words is always better than silently dropping it.
+ */
+function guaranteeImagePrompts(json: string): string {
+  try {
+    const doc = JSON.parse(json) as { slides?: Record<string, unknown>[] };
+    if (!Array.isArray(doc.slides)) return json;
+
+    let repaired = 0;
+    for (const slide of doc.slides) {
+      if (!slide?.needsImage) continue;
+      const prompt = typeof slide.imagePrompt === 'string' ? slide.imagePrompt.trim() : '';
+      if (prompt) continue;
+
+      const title = String(slide.title || '').trim();
+      const summary = String(slide.summaryContent || '').trim();
+      if (!title && !summary) {
+        // Nothing to describe — better an honest "no image" than an arbitrary one.
+        slide.needsImage = false;
+        continue;
+      }
+      slide.imagePrompt = [title, summary].filter(Boolean).join('. ').slice(0, 300);
+      repaired++;
+    }
+    if (repaired > 0) {
+      console.warn(`Filled in ${repaired} missing image prompt(s) from slide content.`);
+    }
+    return JSON.stringify(doc);
+  } catch {
+    return json;
+  }
+}
 
 export const maxDuration = 120; // Serverless function timeout (seconds)
 
@@ -50,13 +105,29 @@ export async function POST(req: NextRequest) {
     if (!authedUser) return unauthorized();
 
     const body = await req.json();
-    const { topic, gradeLevel, numberOfSlides, presentationStyle, designMood, presentationDepth, additionalCriteria } = body;
+    const { topic, gradeLevel, numberOfSlides, presentationStyle, designMood, presentationDepth, additionalCriteria, board, subject } = body;
 
     if (!topic) {
       return new Response(JSON.stringify({ error: 'Topic is required' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
     }
 
     const numSlides = parseInt(numberOfSlides || '7', 10);
+
+    // A deck is teaching material like any other document, so it is anchored the same way. The
+    // board selector appears on this tool too; without this it would change nothing.
+    let curriculumContext = '';
+    try {
+      const anchor = await resolveCurriculum({
+        board: board ?? null,
+        topic: String(topic || ''),
+        grade: gradeLevel,
+        subject: subject ?? null
+      });
+      curriculumContext = anchor?.promptContext || '';
+      if (anchor) console.log(`Deck anchor [${anchor.board}]: ${anchor.label}`);
+    } catch (err) {
+      console.warn('Curriculum lookup skipped for deck:', err);
+    }
 
     const styleGuide: Record<string, string> = {
       'executive': 'Executive/Corporate style — clean, authoritative, data-backed, muted colors, sharp typography.',
@@ -86,7 +157,7 @@ export async function POST(req: NextRequest) {
       'research': 'Research Grade: Extreme depth, citations, robust context.',
     };
 
-    const userPrompt = `Create a PREMIUM, CUSTOM-ARCHITECTED presentation on:
+    const userPrompt = curriculumContext + `Create a PREMIUM, CUSTOM-ARCHITECTED presentation on:
 
 TOPIC: ${topic}
 GRADE/AUDIENCE LEVEL: ${gradeLevel || 'Professional'}
@@ -100,7 +171,7 @@ STRUCTURAL INSTRUCTIONS:
 1. Build a unique narrative flow — NOT generic "Intro → Features → Conclusion".
 2. Mix at least 5 different layout types. Never repeat sequentially.
 3. Slide 1 = "hero". Last slide = "closing".
-4. Set needsImage=true for visual slides (hero, quote, image-focus, case-study). Write concise image prompts (max 30 words).
+4. Set needsImage=true for visual slides (hero, quote, image-focus, case-study), and always write the matching imagePrompt.
 
 CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enrichment API will add detail later. Your JSON must be COMPACT.`;
 
@@ -133,8 +204,8 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
               layoutType: { type: "STRING" as const, description: "One of: hero, section, content-image, stats, timeline, comparison, process, quote, case-study, infographic, image-focus, roadmap, closing" },
               title: { type: "STRING" as const, description: "Slide headline — max 8 words" },
               subtitle: { type: "STRING" as const, description: "Optional subtitle or tagline" },
-              summaryContent: { type: "STRING" as const, description: "1-3 sentences ONLY (max 50 words). KEEP SHORT TO AVOID API TIMEOUTS." },
-              bullets: { type: "ARRAY" as const, items: { type: "STRING" as const }, description: "Max 5 short bullets. Do NOT write long paragraphs here." },
+              summaryContent: { type: "STRING" as const, description: "Two or three specific sentences about this slide's point. Required on every slide — a slide with only a heading is a failed slide." },
+              bullets: { type: "ARRAY" as const, items: { type: "STRING" as const }, description: "3-5 bullets where a list is the clearest form. Each a complete thought of 8-20 words that adds detail the title does not give." },
               stats: {
                 type: "ARRAY" as const,
                 items: {
@@ -191,7 +262,9 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
               imagePrompt: { type: "STRING" as const, description: "Detailed, context-aware AI image generation prompt (only required if needsImage is true)" },
               imagePosition: { type: "STRING" as const, description: "left, right, background, or center" }
             },
-            required: ["layoutType", "title", "needsImage"]
+            // `summaryContent` was optional, so the model legitimately returned slides carrying
+            // nothing but a heading — which is exactly what a deck of empty slides looks like.
+            required: ["layoutType", "title", "needsImage", "summaryContent"]
           }
         },
         qualityScore: { type: "INTEGER" as const, description: "Self-assessed quality score 0-100. Must be ≥ 85." },
@@ -224,7 +297,7 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
               responseSchema: outputSchema,
               temperature: 0.7,
               topP: 0.9,
-              maxOutputTokens: 65536,
+              maxOutputTokens: 16384,
             }
           });
 
@@ -238,9 +311,28 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
             JSON.parse(jsonText);
             validJson = jsonText;
           } catch {
-            console.warn('Gemini returned invalid JSON, attempting server-side repair...');
-            validJson = repairJson(jsonText);
+            // Why the JSON is unusable matters: a token ceiling needs a different fix from a
+            // model that simply emitted something malformed, and without this the two are
+            // indistinguishable in the logs.
+            const finish = response.candidates?.[0]?.finishReason;
+            const used = response.usageMetadata?.candidatesTokenCount;
+            console.warn(
+              `Gemini returned invalid JSON (finishReason=${finish ?? 'unknown'}, ` +
+              `outputTokens=${used ?? '?'}, chars=${jsonText.length}); attempting repair...`
+            );
+            const repaired = repairJson(jsonText);
+            if (!repaired) {
+              controller.enqueue(encoder.encode(encodeEvent({
+                t: 'err',
+                m: 'The deck came back unreadable. Please try generating again.'
+              })));
+              controller.close();
+              return;
+            }
+            validJson = repaired;
           }
+
+          validJson = guaranteeImagePrompts(validJson);
 
           controller.enqueue(encoder.encode(encodeEvent({ t: 'c', d: validJson })));
           controller.enqueue(encoder.encode(encodeEvent({ t: 'end' })));
@@ -276,7 +368,7 @@ CRITICAL OUTPUT SIZE RULE: Keep ALL text fields extremely short. A separate enri
 }
 
 // ─── Server-side JSON repair utility ───
-function repairJson(raw: string): string {
+function repairJson(raw: string): string | null {
   let text = raw.trim();
 
   // Step 1: Close any open string literal
@@ -344,21 +436,24 @@ function repairJson(raw: string): string {
       }
     }
 
-    // Absolute last resort: return a minimal valid structure
-    console.error('JSON repair failed completely, returning minimal structure');
-    return JSON.stringify({
-      title: "Presentation",
-      subtitle: "Generated presentation",
-      theme: {
-        mood: "professional", primaryColor: "#1A365D", secondaryColor: "#2D3748",
-        accentColor: "#3182CE", backgroundColor: "#FFFFFF", surfaceColor: "#F7FAFC",
-        textColor: "#1A202C", mutedTextColor: "#718096", fontFamily: "Inter", headingFontFamily: "Inter"
-      },
-      slides: [
-        { layoutType: "hero", title: "Presentation", subtitle: "Please try generating again", needsImage: false },
-        { layoutType: "closing", title: "Thank You", needsImage: false }
-      ],
-      qualityScore: 50
-    });
+    // The bracket-matching passes above only handle a few shapes of damage. The streaming parser
+    // closes an arbitrary truncated document properly, so it rescues the common case — a deck cut
+    // off mid-slide — where the ad-hoc repair gives up.
+    const salvaged = parsePartialJson(text);
+    if (salvaged && Array.isArray((salvaged as { slides?: unknown[] }).slides)
+        && ((salvaged as { slides: unknown[] }).slides.length > 0)) {
+      console.warn(
+        `Repaired a truncated deck with the streaming parser: ` +
+        `${(salvaged as { slides: unknown[] }).slides.length} slide(s) recovered.`
+      );
+      return JSON.stringify(salvaged);
+    }
+
+    // Nothing usable. Returning a two-slide "Presentation / Thank You" placeholder here is what
+    // made a failed generation look like a successful one that produced an empty deck — the
+    // teacher saw headings with no content and no images, and no reason why. Signal the failure
+    // instead and let the caller report it.
+    console.error('JSON repair failed completely; no usable deck could be recovered.');
+    return null;
   }
 }

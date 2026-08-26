@@ -2411,6 +2411,8 @@ export default function OutputRenderer({ data, onRefineSection: _onRefineSection
           documentTitle={cleanHeaderTitle}
           data={localData}
           disabled={isStreaming}
+          board={(inputs?.board as string) ?? (userProfile?.board as string) ?? null}
+          inputs={inputs}
           onSectionUpdated={(sectionKey, value) => {
             setLocalData(prev => (prev ? { ...prev, [sectionKey]: value } : prev));
           }}

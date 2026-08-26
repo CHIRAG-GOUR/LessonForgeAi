@@ -5,6 +5,8 @@ import { Download, Plus, Trash2, Loader2, RefreshCw, Bold, Italic, Underline, Al
 import { Button } from "@/components/ui/button";
 import { ImageGenerationProgress } from "@/components/engine/ImageGenerationProgress";
 import { apiFetch } from '@/lib/api-client';
+import { fetchInlineAssets } from '@/lib/export/document';
+import { imageLimiter, withRetry, assertRetryable } from '@/lib/concurrency';
 import FeedbackButtons from '@/components/engine/FeedbackButtons';
 
 // ─── Interfaces & Types ───
@@ -98,7 +100,14 @@ function SlideImageContainer({ slide, theme, className = "w-full h-full object-c
     return (
       <div className="relative w-full h-full group overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={slide.imageUrl} alt="" className={className} />
+        <img
+          src={slide.imageUrl}
+          alt=""
+          className={className}
+          loading="lazy"
+          decoding="async"
+          onError={retryImageOnce}
+        />
         {slide.isCached ? (
           <span className="absolute bottom-3 left-3 bg-emerald-950/80 backdrop-blur-md text-emerald-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1 shadow-lg pointer-events-none z-20">
             ⚡ Reused from School Vault
@@ -113,6 +122,24 @@ function SlideImageContainer({ slide, theme, className = "w-full h-full object-c
   }
 
   return <div className="w-full h-full bg-slate-100 dark:bg-slate-800 opacity-60" style={{ background: isBackground ? theme.secondaryColor : undefined }} />;
+}
+
+/**
+ * Retries a slide picture once after a transient connection failure.
+ *
+ * Vault images are around 600 KB each, so opening a ten-slide deck asks the browser for several
+ * megabytes at once and the odd connection gets dropped — `ERR_CONNECTION_CLOSED` — leaving a
+ * permanently blank frame on a picture that is perfectly fine on the server. One retry with a
+ * cache-busting parameter recovers it; a second failure is left alone rather than looping.
+ */
+function retryImageOnce(event: React.SyntheticEvent<HTMLImageElement>) {
+  const img = event.currentTarget;
+  if (img.dataset.lfRetried) return;
+  img.dataset.lfRetried = '1';
+  const src = img.src;
+  setTimeout(() => {
+    img.src = `${src}${src.includes('?') ? '&' : '?'}lfRetry=1`;
+  }, 600);
 }
 
 // ─── Slide Layout Components ───
@@ -699,6 +726,11 @@ export default function PresentationRenderer({ data, generationId, toolId, input
       const generateImages = async () => {
         const updatedSlides = [...data.slides!];
 
+        // Each slide's image is an independent task run through the shared limiter. It used to be
+        // a plain `await` in this loop, so a ten-slide deck meant ten sequential waits of roughly
+        // twenty seconds — over three minutes before the last picture appeared.
+        const tasks: Promise<void>[] = [];
+
         for (let i = 0; i < updatedSlides.length; i++) {
           const slide = updatedSlides[i];
           if (slide.needsImage && !slide.imageUrl && !slide.isGeneratingImage) {
@@ -728,15 +760,22 @@ export default function PresentationRenderer({ data, generationId, toolId, input
               });
             }, 400);
 
+            tasks.push((async () => {
             try {
               const fallbackPrompt = `High quality presentation slide image about ${data.title || 'education'}`;
               const promptText = slide.imagePrompt || slide.title || fallbackPrompt;
 
-              const response = await apiFetch('/api/generate-slide-image', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle })
-              });
+              const response = await imageLimiter(() =>
+                withRetry(async () => {
+                  const res = await apiFetch('/api/generate-slide-image', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle })
+                  });
+                  assertRetryable(res);
+                  return res;
+                }, { label: `slide ${i + 1} image` })
+              );
 
               clearInterval(interval);
 
@@ -763,9 +802,19 @@ export default function PresentationRenderer({ data, generationId, toolId, input
               clearInterval(interval);
               console.error("Failed to generate image for slide", i, err);
               updatedSlides[i] = { ...slide, isGeneratingImage: false, imageUrl: 'failed' };
+              setLocalData((prev) => {
+                const newSlides = [...(prev.slides || [])];
+                newSlides[i] = updatedSlides[i];
+                return { ...prev, slides: newSlides };
+              });
             }
+            })());
           }
         }
+
+        // The caller writes the finished deck to history afterwards, so it has to wait for the
+        // whole batch rather than for the loop that queued it.
+        await Promise.allSettled(tasks);
       };
 
       const syncOutput = async (finalData: PresentationData) => {
@@ -801,13 +850,6 @@ export default function PresentationRenderer({ data, generationId, toolId, input
     }
   }, [data, generationId]);
 
-  // The deck can get shorter than the current selection: a document still streaming in has only
-  // the slides written so far, and a refinement can return fewer than the teacher was looking at.
-  const slideCount = Array.isArray(localData?.slides) ? localData.slides.length : 0;
-  useEffect(() => {
-    if (slideCount > 0 && selectedSlide > slideCount - 1) setSelectedSlide(slideCount - 1);
-  }, [slideCount, selectedSlide]);
-
   // `slides` is an empty array until the model writes the first one, and an empty array is
   // truthy — so the old `!localData?.slides` guard let it through and `slides[0]` was undefined.
   if (!Array.isArray(localData?.slides) || localData.slides.length === 0) {
@@ -826,8 +868,10 @@ export default function PresentationRenderer({ data, generationId, toolId, input
   };
 
   const slides = localData.slides;
-  // The clamping effect above corrects the selection, but it only runs after this render — so
-  // the index is bounded here too, or the first render after a deck shrinks still crashes.
+  // The deck can be shorter than the current selection: a document still streaming in has only
+  // the slides written so far, and a refinement can return fewer than the teacher was viewing.
+  // Bounding the index here rather than correcting the state in an effect means the very first
+  // render after the deck shrinks is already correct, with no intermediate crashing pass.
   const slideIndex = Math.min(Math.max(0, selectedSlide), slides.length - 1);
   const currentSlide = slides[slideIndex];
 
@@ -945,6 +989,16 @@ export default function PresentationRenderer({ data, generationId, toolId, input
 
     try {
       const PptxGenJS = (await import("pptxgenjs")).default;
+
+      // pptxgenjs queues a `path` and fetches it with XMLHttpRequest inside `writeFile()`, which
+      // is CORS-gated — so vault images silently never reached the exported file. Resolving the
+      // bytes up front through the server-side proxy is what actually puts them in the deck.
+      const remoteSlideImages = (localData.slides as SlideItem[] || [])
+        .map(sl => String(sl.imageUrl || ''))
+        .filter(url => /^https?:\/\//i.test(url) && !url.includes('failed'));
+      const inlinedSlideImages = remoteSlideImages.length
+        ? await fetchInlineAssets(remoteSlideImages)
+        : {};
       const pptx = new PptxGenJS();
       pptx.layout = 'LAYOUT_16x9';
 
@@ -1079,12 +1133,14 @@ export default function PresentationRenderer({ data, generationId, toolId, input
         // Try adding image
         if (slide.imageUrl && !slide.imageUrl.includes('failed') && !slide.isGeneratingImage) {
           try {
-            const isBase64 = slide.imageUrl.startsWith('data:');
+            const inlined = slide.imageUrl.startsWith('data:')
+              ? slide.imageUrl
+              : inlinedSlideImages[slide.imageUrl];
             const imgConfig: Record<string, unknown> = { x: imgX as unknown as number, y: imgY as unknown as number, w: imgW as unknown as number, h: imgH as unknown as number, sizing: { type: 'cover', w: imgSizeW, h: imgSizeH } };
-            if (isBase64) imgConfig.data = slide.imageUrl;
-            else imgConfig.path = slide.imageUrl;
+            // Only embeddable bytes are used; a URL here would be re-fetched at write time.
+            if (inlined) imgConfig.data = inlined;
 
-            if (['hero', 'image-focus', 'content-image', 'case-study'].includes(slide.layoutType)) {
+            if (imgConfig.data && ['hero', 'image-focus', 'content-image', 'case-study'].includes(slide.layoutType)) {
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               s.addImage(imgConfig as any);
             }

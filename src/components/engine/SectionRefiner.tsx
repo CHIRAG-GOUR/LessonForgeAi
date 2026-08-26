@@ -15,6 +15,9 @@ interface Props {
   onSectionUpdated: (sectionKey: string, value: unknown) => void;
   /** Suppressed while the document is still arriving. */
   disabled?: boolean;
+  /** Board and original inputs, so a rewritten section stays in the same curriculum. */
+  board?: string | null;
+  inputs?: Record<string, unknown> | null;
 }
 
 interface Anchor {
@@ -49,7 +52,9 @@ export default function SectionRefiner({
   documentTitle,
   data,
   onSectionUpdated,
-  disabled
+  disabled,
+  board,
+  inputs
 }: Props) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -120,7 +125,9 @@ export default function SectionRefiner({
           sectionKey: key,
           sectionValue: data?.[key] ?? null,
           instruction: text,
-          documentTitle
+          documentTitle,
+          board,
+          inputs
         })
       });
       const result = await res.json();

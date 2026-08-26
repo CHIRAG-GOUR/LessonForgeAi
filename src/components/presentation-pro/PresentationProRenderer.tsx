@@ -6,6 +6,7 @@ import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wan
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
+import { imageLimiter, withRetry, assertRetryable } from '@/lib/concurrency';
 import { HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout, CardsLayout } from './layouts';
 import { ImageGenerationProgress } from '@/components/engine/ImageGenerationProgress';
 import { apiFetch } from '@/lib/api-client';
@@ -85,11 +86,21 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
         THEME_REGISTRY[themeIdRef.current]?.styles.imageArtDirection
         || 'modern professional presentation';
 
-      const response = await apiFetch('/api/generate-slide-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, artStyle })
-      });
+      // Queued rather than fired immediately: this used to be called once per slide with no
+      // `await` and no limit, so a twenty-slide deck opened twenty simultaneous generations and
+      // the rate limiter refused most of them. A 429 is retried with backoff rather than being
+      // treated as a permanent failure.
+      const response = await imageLimiter(() =>
+        withRetry(async () => {
+          const res = await apiFetch('/api/generate-slide-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt, artStyle })
+          });
+          assertRetryable(res);
+          return res;
+        }, { label: `slide ${index + 1} image` })
+      );
 
       clearInterval(interval);
 
@@ -167,6 +178,9 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                 // Each slide was written knowing only its own title, so consecutive slides
                 // restated the same points. Handing over the running order lets a slide build on
                 // what came before and leave alone what is covered later.
+                board: (inputs?.board as string) ?? null,
+                gradeLevel: (inputs?.gradeLevel as string) ?? (inputs?.grade as string) ?? null,
+                subject: (inputs?.subject as string) ?? null,
                 deckOutline: outline.slides.map(sl => `${sl.slideNumber}. ${sl.title}`),
                 slidePosition: i + 1,
                 slideCount: outline.slides.length

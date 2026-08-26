@@ -3,6 +3,7 @@ import { gemini } from '@/lib/gemini/client';
 import { MODELS } from '@/lib/gemini/models';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { errorMessage } from '@/lib/errors';
+import { resolveCurriculum } from '@/lib/curriculum/resolve';
 
 export const maxDuration = 60; // Serverless function timeout
 
@@ -19,11 +20,27 @@ export async function POST(req: NextRequest) {
       return new Response(JSON.stringify({ error: 'Missing slide or presentation context' }), { status: 400 });
     }
 
+    // Anchored per slide from the deck's own context, so every slide in a deck sits in the same
+    // curriculum rather than only the first one the teacher happened to look at.
+    let curriculumContext = '';
+    try {
+      const anchor = await resolveCurriculum({
+        board: presentationContext.board ?? null,
+        topic: [presentationContext.presentationTitle, slide.title, slide.intent]
+          .filter(Boolean).join(' '),
+        grade: presentationContext.gradeLevel ?? presentationContext.targetAudience,
+        subject: presentationContext.subject ?? null
+      });
+      curriculumContext = anchor?.promptContext || '';
+    } catch (err) {
+      console.warn('Curriculum lookup skipped for slide:', err);
+    }
+
     const outlineList = Array.isArray(presentationContext.deckOutline)
       ? presentationContext.deckOutline.join(String.fromCharCode(10))
       : '(not provided)';
 
-    const systemPrompt = `You are the content designer for a presentation studio whose decks are
+    const systemPrompt = curriculumContext + `You are the content designer for a presentation studio whose decks are
 expected to stand next to work made by hand.
 
 DECK

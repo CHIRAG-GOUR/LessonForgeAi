@@ -66,6 +66,7 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
  */
 async function generateWithRetry(finalPrompt: string, attempts = 3): Promise<{ data: string; mimeType: string }> {
   let lastError = 'Unknown image generation failure';
+  let rateLimited = false;
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const response = await gemini.models.generateContent({
@@ -83,8 +84,16 @@ async function generateWithRetry(finalPrompt: string, attempts = 3): Promise<{ d
       lastError = err instanceof Error ? err.message : String(err);
       // A hard content-policy block will not succeed on retry — fail fast.
       if (/SAFETY|PROHIBITED_CONTENT|INVALID_ARGUMENT/i.test(lastError)) break;
+      rateLimited = /RESOURCE_EXHAUSTED|429|rate limit|quota/i.test(lastError);
     }
-    if (attempt < attempts - 1) await sleep(700 * Math.pow(2, attempt));
+    if (attempt < attempts - 1) {
+      // Being told to slow down needs a real pause, not the sub-second retry that suits a
+      // transient blip — retrying a rate limit too quickly just spends another unit of quota on
+      // the same refusal. Jitter keeps a batch that was limited together from retrying in lockstep.
+      const base = rateLimited ? 4000 : 700;
+      const jitter = Math.random() * 500;
+      await sleep(base * Math.pow(2, attempt) + jitter);
+    }
   }
   throw new Error(lastError);
 }

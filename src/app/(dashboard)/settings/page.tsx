@@ -19,6 +19,9 @@ export default function SettingsPage() {
   // Printed on every exported document. The crest is kept as a data URI so an export needs no
   // network fetch — the same reason diagrams are inlined.
   const [schoolName, setSchoolName] = useState('');
+  // The school's board. Sets the default for every tool; a teacher can still switch
+  // per generation from the dropdown on the form.
+  const [board, setBoard] = useState('CBSE');
   const [schoolLogo, setSchoolLogo] = useState('');
   const [logoError, setLogoError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -34,6 +37,7 @@ export default function SettingsPage() {
           setClassesTaught(data.classesTaught || '');
           setSchoolName(data.schoolName || '');
           setSchoolLogo(data.schoolLogo || '');
+          setBoard(data.board || 'CBSE');
           return;
         }
         try {
@@ -44,6 +48,7 @@ export default function SettingsPage() {
             setClassesTaught(data.classesTaught || '');
             setSchoolName((data.schoolName as string) || '');
             setSchoolLogo((data.schoolLogo as string) || '');
+            setBoard((data.board as string) || 'CBSE');
           }
         } catch (e) {
           console.error("Failed to load context", e);
@@ -58,7 +63,7 @@ export default function SettingsPage() {
     setIsSaving(true);
     
     if (user.uid === 'hardcoded-admin') {
-      localStorage.setItem('mock_admin_settings', JSON.stringify({ preContext, teacherName, classesTaught, schoolName, schoolLogo }));
+      localStorage.setItem('mock_admin_settings', JSON.stringify({ preContext, teacherName, classesTaught, schoolName, schoolLogo, board }));
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
       setIsSaving(false);
@@ -72,7 +77,8 @@ export default function SettingsPage() {
         name: teacherName,
         classesTaught,
         schoolName,
-        schoolLogo
+        schoolLogo,
+        board
       });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -172,6 +178,23 @@ export default function SettingsPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
+                  Curriculum Board
+                </label>
+                <select
+                  value={board}
+                  onChange={(e) => setBoard(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
+                >
+                  <option value="CBSE">CBSE / NCERT</option>
+                  <option value="IB">IB (MYP / DP)</option>
+                </select>
+                <p className="mt-1 text-[10px] text-slate-400">
+                  Anchors generated material to this curriculum. Switchable per generation.
+                </p>
+              </div>
+
               <div>
                 <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
                   School Name

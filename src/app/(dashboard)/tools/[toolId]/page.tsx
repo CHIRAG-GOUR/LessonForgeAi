@@ -287,7 +287,16 @@ function ToolView({ toolId }: { toolId: string }) {
       const apiUrl = isPresentationTool ? '/api/generate-presentation' : '/api/generate';
       const apiBody = isPresentationTool
         ? { topic: data.topic, gradeLevel: data.gradeLevel, numberOfSlides: data.numberOfSlides, presentationStyle: data.presentationStyle, designMood: data.designMood, presentationDepth: data.presentationDepth, additionalCriteria: data.additionalCriteria }
-        : { toolId: tool.id, inputs: data, preContext, teacherName, classesTaught };
+        // The board travels as its own field rather than inside `inputs`: it is not a prompt
+        // input, it selects which curriculum the document is anchored against.
+        : {
+            toolId: tool.id,
+            inputs: data,
+            board: data.board ?? userProfile?.board ?? null,
+            preContext,
+            teacherName,
+            classesTaught
+          };
 
       const controller = new AbortController();
       generationAbortRef.current = controller;
@@ -415,6 +424,7 @@ function ToolView({ toolId }: { toolId: string }) {
         body: JSON.stringify({
           toolId: tool.id,
           inputs: lastInputs,
+          board: lastInputs?.board ?? userProfile?.board ?? null,
           previousOutput: output,
           refinementPrompt: promptToSend
         }),
