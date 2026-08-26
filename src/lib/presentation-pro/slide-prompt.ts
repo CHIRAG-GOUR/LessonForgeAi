@@ -214,3 +214,97 @@ export function buildSlideSchema(glossaryLanguage?: string | null) {
     required: ['title', 'bodyText', 'items', 'keyTerms', 'support', 'stretch', 'requiresImage', 'speakerNotes'],
   };
 }
+
+/** What a teacher is most likely to want, so they need not guess what the box accepts. */
+export const SLIDE_COMMAND_PRESETS: ReadonlyArray<{ label: string; command: string }> = [
+  { label: 'Simplify', command: 'Simplify this slide. Plainer words, shorter sentences, same idea.' },
+  { label: 'Make it harder', command: 'Raise the demand of this slide. Ask why rather than what, and use the precise terms.' },
+  { label: 'Shorten', command: 'Cut this slide down. Keep the point, remove everything that is not carrying it.' },
+  { label: 'Add an example', command: 'Add a concrete example to this slide, one an Indian classroom would recognise.' },
+  { label: 'More visual', command: 'Rework this slide so it leans on a picture, with less text around it.' },
+  { label: 'Break into steps', command: 'Turn this slide into an ordered sequence of at least three numbered steps, each heading starting "Step 1:", "Step 2:" and so on.' },
+];
+
+/**
+ * Rewrites one slide to a teacher's instruction.
+ *
+ * The whole slide is rewritten rather than patched, because the instructions teachers actually
+ * give — "simplify this", "break it into steps" — change the shape of the content, not a field
+ * of it. Rewriting also keeps the three pitches in step: editing only the core version would
+ * leave the support and stretch versions describing the slide as it used to be, and a teacher
+ * would not find out until they printed the handout for the group that needs it most.
+ */
+export function buildSlideCommandPrompt(options: {
+  command: string;
+  current: {
+    title?: string;
+    subtitle?: string;
+    bodyText?: string;
+    items?: Array<{ heading?: string; text?: string; value?: string }>;
+    keyTerms?: Array<{ term?: string; translation?: string; meaning?: string }>;
+  };
+  presentationContext: SlidePromptContext;
+  curriculumContext?: string;
+  hasPicture?: boolean;
+}): string {
+  const { command, current, presentationContext, curriculumContext = '', hasPicture } = options;
+
+  const itemsNow = (current.items || [])
+    .map(i => `  - ${i.heading || ''}${i.value ? ` (${i.value})` : ''}: ${i.text || ''}`)
+    .join(String.fromCharCode(10)) || '  (none)';
+
+  const outlineList = Array.isArray(presentationContext.deckOutline)
+    ? presentationContext.deckOutline.join(String.fromCharCode(10))
+    : '(not provided)';
+
+  const glossaryInstruction = presentationContext.glossaryLanguage
+    ? ` Give 'translation': the same term in ${presentationContext.glossaryLanguage}. Translate the term only, never the meaning line.`
+    : '';
+
+  return curriculumContext + `A teacher is editing one slide of a deck they generated. Rewrite that slide to
+their instruction and return the whole slide.
+
+DECK
+Title: ${presentationContext.presentationTitle || ''}
+Audience: ${presentationContext.targetAudience || ''}
+Running order:
+${outlineList}
+
+THE SLIDE AS IT STANDS
+Title: ${current.title || ''}
+${current.subtitle ? `Subtitle: ${current.subtitle}` : ''}
+Body: ${current.bodyText || ''}
+Items:
+${itemsNow}
+
+WHAT THE TEACHER ASKED FOR
+"${command}"
+
+HOW TO DO IT
+- Do what was asked, and nothing else. A teacher who asked you to simplify the wording has not
+  asked you to change the example, retitle the slide, or move it to a different point in the
+  lesson. Unasked-for changes are the reason people stop trusting an edit button.
+- Keep the slide about the same thing. It still has to sit where it sits in the running order and
+  lead into the slide after it.
+- Rewrite the support and stretch versions to match the edit. Leaving them as they were would
+  leave the teacher printing a handout that describes the slide as it used to be.
+- Update 'keyTerms' if the words the slide depends on have changed.${glossaryInstruction}
+${hasPicture
+  ? "- This slide already has a picture the teacher may have positioned by hand. Leave 'requiresImage' true and repeat the existing subject in 'imagePrompt' unless the edit genuinely changes what should be shown."
+  : "- Set 'requiresImage' only if the edit calls for a picture."}
+- The slide stays in English. A second language belongs on the key terms and nowhere else.
+
+HOW THE PARTS ARE READ
+The same conventions the slide was written under still apply, and the layout is decided from the
+shape of what you return — so an edit that ignores them silently changes how the slide is drawn.
+- 'items' is for content that genuinely breaks into parts: 3 to 6 entries, each a short concrete
+  'heading' and a 'text' that adds what the heading does not. Leave it empty only where the slide
+  really is one continuous thought.
+- Where the parts run in order, say so in the heading — "Step 1: Heating", "Phase 2", "1947".
+  That is the only signal that they are a sequence rather than a set, so an instruction to break
+  something into steps means numbering the headings, not merely splitting the text.
+- Where a part carries a number — a percentage, a quantity, a year — put it in 'value' with its
+  unit. That is what turns a list into a figures slide.
+
+Return strictly valid JSON.`;
+}

@@ -16,6 +16,7 @@ import { DIFFERENTIATION_LEVELS } from '@/types/presentation-v2';
 import { applyLevel, hasLevel, notesForLevel } from '@/lib/presentation-pro/apply-level';
 import { printHandout } from '@/lib/presentation-pro/handout';
 import CompanionPanel from './CompanionPanel';
+import SlideCommandBar from './SlideCommandBar';
 import {
   HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout, CardsLayout,
   ComparisonLayout, ProcessLayout, ChartLayout, SectionLayout, StandardLayout,
@@ -91,6 +92,95 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
   // teacher switches to print the support version for one group without regenerating anything.
   const [level, setLevel] = useState<DifferentiationLevel>('core');
   const [isCompanionOpen, setIsCompanionOpen] = useState(false);
+  const [commandError, setCommandError] = useState<string | null>(null);
+
+  // One step of undo per slide, held from before the last edit. A teacher who asks to simplify a
+  // slide and dislikes the result needs the old one back immediately — regenerating it is neither
+  // fast nor guaranteed to return what they had.
+  const [undoStack, setUndoStack] = useState<Record<number, SlideV2>>({});
+
+  const runSlideCommand = useCallback(async (command: string) => {
+    const index = activeSlideIndex;
+    const slide = presentation.slides[index];
+    if (!slide) return;
+
+    setCommandError(null);
+    const previous = slide;
+
+    try {
+      const res = await apiFetch('/api/presentation-pro/slide-command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          command,
+          hasPicture: Boolean(slide.content.mediaUrl),
+          current: {
+            title: slide.content.title,
+            subtitle: slide.content.subtitle,
+            bodyText: slide.content.bodyText,
+            items: slide.content.items,
+            keyTerms: slide.content.keyTerms,
+          },
+          presentationContext: {
+            presentationTitle: outline.presentationTitle,
+            targetAudience: outline.targetAudience,
+            deckOutline: outline.slides.map(sl => `${sl.slideNumber}. ${sl.title}${sl.role ? ` [${sl.role}]` : ''}`),
+            board: (inputs?.board as string) ?? null,
+            gradeLevel: (inputs?.gradeLevel as string) ?? (inputs?.grade as string) ?? null,
+            subject: (inputs?.subject as string) ?? null,
+            glossaryLanguage: (inputs?.glossaryLanguage as string) || null,
+          },
+        }),
+      });
+
+      const edited = await res.json();
+      if (!res.ok) throw new Error(edited?.error || 'Could not apply the edit.');
+
+      // The picture and its hand-placed frame survive a text edit: the teacher positioned it, and
+      // an instruction about wording is not an instruction to throw it away.
+      const merged = {
+        ...slide.content,
+        ...edited,
+        mediaUrl: slide.content.mediaUrl,
+        mediaFrame: slide.content.mediaFrame,
+        isGeneratingImage: false,
+      };
+
+      // Re-decided, because an edit changes the shape of the content: "break this into steps"
+      // turns a paragraph into a sequence, and a slide left on its old layout would then drop the
+      // steps it just gained.
+      const decision = fitLayout(merged, slide.layoutComponent as LayoutName, outline.slides[index]?.role);
+      const fitted = applyFit(merged, decision);
+
+      setUndoStack(prev => ({ ...prev, [index]: previous }));
+      setPresentation(prev => ({
+        ...prev,
+        slides: prev.slides.map((sl, i) =>
+          i === index
+            ? { ...sl, layoutComponent: decision.layout, content: fitted, speakerNotes: edited.speakerNotes || sl.speakerNotes }
+            : sl
+        ),
+      }));
+    } catch (err) {
+      setCommandError(err instanceof Error ? err.message : 'Could not apply the edit.');
+    }
+  }, [activeSlideIndex, presentation.slides, outline, inputs]);
+
+  const undoSlideCommand = useCallback(() => {
+    const index = activeSlideIndex;
+    const previous = undoStack[index];
+    if (!previous) return;
+    setPresentation(prev => ({
+      ...prev,
+      slides: prev.slides.map((sl, i) => (i === index ? previous : sl)),
+    }));
+    setUndoStack(prev => {
+      const next = { ...prev };
+      delete next[index];
+      return next;
+    });
+    setCommandError(null);
+  }, [activeSlideIndex, undoStack]);
 
   const setMediaFrame = useCallback((index: number, frame: MediaFrame | undefined) => {
     setPresentation(prev => ({
@@ -854,6 +944,14 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
           </div>
 
         </div>
+
+        <SlideCommandBar
+          onRun={runSlideCommand}
+          onUndo={undoSlideCommand}
+          canUndo={Boolean(undoStack[activeSlideIndex])}
+          disabled={activeSlide.status !== 'completed'}
+          error={commandError}
+        />
 
         {isCompanionOpen && (
           <CompanionPanel
