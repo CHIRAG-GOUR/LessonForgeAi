@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { parseImageSource } from "@/lib/images/source";
 import { Download, Plus, Trash2, Loader2, RefreshCw, Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight, Maximize2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImageGenerationProgress } from "@/components/engine/ImageGenerationProgress";
@@ -650,6 +651,12 @@ export default function PresentationRenderer({ data, generationId, toolId, input
   // Pictures already placed in this deck, so the vault is told not to hand one back twice.
   const deckImageUrls = useRef<Set<string>>(new Set());
 
+  // Where this deck's pictures come from — 'generated', vault reuse only, or none at all. Held in
+  // a ref because the generation effect must read the current choice without re-running the whole
+  // deck when it changes.
+  const imageSourceRef = useRef(parseImageSource(inputs?.imageSource));
+  useEffect(() => { imageSourceRef.current = parseImageSource(inputs?.imageSource); }, [inputs]);
+
   const [selectedSlide, setSelectedSlide] = useState(0);
   const [isExporting, setIsExporting] = useState(false);
   const [showDetailedMode, setShowDetailedMode] = useState(false);
@@ -736,7 +743,9 @@ export default function PresentationRenderer({ data, generationId, toolId, input
 
         for (let i = 0; i < updatedSlides.length; i++) {
           const slide = updatedSlides[i];
-          if (slide.needsImage && !slide.imageUrl && !slide.isGeneratingImage) {
+          // A deck set to text only never opens the request, which is most of what makes that
+          // setting fast — no spinner, no round trip, no spend.
+          if (imageSourceRef.current !== 'none' && slide.needsImage && !slide.imageUrl && !slide.isGeneratingImage) {
             setLocalData((prev) => {
               const newSlides = [...(prev.slides || [])];
               newSlides[i] = {
@@ -775,7 +784,7 @@ export default function PresentationRenderer({ data, generationId, toolId, input
                     headers: { 'Content-Type': 'application/json' },
                     // Without this, two slides on one subject in one art style match the same
                     // stored asset and the deck repeats a picture.
-                    body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle, excludeUrls: Array.from(deckImageUrls.current) })
+                    body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle, excludeUrls: Array.from(deckImageUrls.current), source: imageSourceRef.current })
                   });
                   assertRetryable(res);
                   return res;
@@ -786,7 +795,16 @@ export default function PresentationRenderer({ data, generationId, toolId, input
 
               if (response.ok) {
                 const result = await response.json();
-                if (result.imageUrl) deckImageUrls.current.add(result.imageUrl);
+                if (result.skipped || !result.imageUrl) {
+                  updatedSlides[i] = { ...slide, isGeneratingImage: false, imageProgress: 0, imageStage: '' };
+                  setLocalData((prev) => {
+                    const newSlides = [...(prev.slides || [])];
+                    newSlides[i] = updatedSlides[i];
+                    return { ...prev, slides: newSlides };
+                  });
+                  return;
+                }
+                deckImageUrls.current.add(result.imageUrl);
                 updatedSlides[i] = {
                   ...slide,
                   imageUrl: result.imageUrl,
@@ -930,7 +948,7 @@ export default function PresentationRenderer({ data, generationId, toolId, input
       const response = await apiFetch('/api/generate-slide-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle, excludeUrls: Array.from(deckImageUrls.current) })
+        body: JSON.stringify({ prompt: promptText, artStyle: data.artStyle, excludeUrls: Array.from(deckImageUrls.current), source: imageSourceRef.current })
       });
       if (response.ok) {
         const result = await response.json();

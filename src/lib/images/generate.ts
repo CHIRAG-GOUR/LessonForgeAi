@@ -1,6 +1,7 @@
 import { gemini } from '@/lib/gemini/client';
 import { MODELS } from '@/lib/gemini/models';
 import { findMatchingImage, saveImageToVault } from '@/lib/firebase/image-vault';
+import { DEFAULT_IMAGE_SOURCE, type ImageSource } from './source';
 
 const IMAGE_MODEL = MODELS.image;
 
@@ -16,14 +17,23 @@ export interface GenerateImageOptions {
   userEmail?: string;
   /** Explicit regenerate signal from the UI — bypasses the vault and stores a new variant. */
   forceNew?: boolean;
+  /** Where pictures may come from. Defaults to generating one. */
+  source?: ImageSource;
 }
 
 export interface GeneratedImage {
+  /** Empty when the chosen source had nothing to offer — see `skipped`. */
   imageUrl: string;
   cached: boolean;
   reuseCount: number;
   primaryTopic?: string;
   possibleTopics?: string[];
+  /**
+   * Set when no image was produced *by choice* rather than by failure — the deck asked for vault
+   * pictures only and none matched, or asked for no pictures at all. Callers show the slide
+   * without art instead of reporting an error the teacher did not cause.
+   */
+  skipped?: 'no-vault-match' | 'images-disabled';
   /**
    * Resolves when the vault has finished indexing this asset for future reuse. The image is
    * already usable before this settles — callers keep it only so a serverless request can stay
@@ -106,6 +116,13 @@ export async function generateEducationalImage(options: GenerateImageOptions): P
   const prompt = options.prompt.trim().slice(0, 2000);
   const artStyle = options.artStyle || 'modern professional presentation';
   const excludeUrls = options.excludeUrls || [];
+  const source = options.source || DEFAULT_IMAGE_SOURCE;
+
+  // Nothing to do, and nothing to spend. Checked before the vault lookup so a text-only deck
+  // costs no reads either.
+  if (source === 'none') {
+    return { imageUrl: '', cached: false, reuseCount: 0, skipped: 'images-disabled' };
+  }
 
   if (!options.forceNew) {
     const cached = await findMatchingImage(prompt, artStyle, excludeUrls);
@@ -118,6 +135,13 @@ export async function generateEducationalImage(options: GenerateImageOptions): P
         possibleTopics: cached.possibleTopics
       };
     }
+  }
+
+  // Vault-only decks stop here. Returning empty rather than falling through to generation is the
+  // whole point of the setting: a teacher who chose reuse should never be billed for a render
+  // because the vault happened to miss.
+  if (source === 'vault') {
+    return { imageUrl: '', cached: false, reuseCount: 0, skipped: 'no-vault-match' };
   }
 
   // Label legibility is the single most common defect in generated classroom diagrams, and the

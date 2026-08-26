@@ -1,6 +1,7 @@
 "use client";
 
 import { ToolConfig, ToolInput } from '@/types/engine';
+import { IMAGE_SOURCE_OPTIONS, DEFAULT_IMAGE_SOURCE } from '@/lib/images/source';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,6 +22,9 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api-client';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+
+/** Where pictures come from. Derived from the module that defines the type so the two cannot drift. */
+const IMAGE_SOURCE_SELECT = IMAGE_SOURCE_OPTIONS.map(o => ({ label: o.label, value: o.value }));
 
 /** The boards this app anchors curriculum against. */
 const BOARD_OPTIONS = [
@@ -127,6 +131,29 @@ export default function DynamicForm({
     setBoardState(value);
     try {
       localStorage.setItem('lessonforge_board', value);
+    } catch { /* not fatal */ }
+  };
+
+  // Image generation is the slowest and costliest part of a generation, and a teacher printing a
+  // black-and-white handout does not want it at all. Remembered like the board, because whoever
+  // turns it off is usually turning it off for the rest of the afternoon.
+  const [imageSource, setImageSourceState] = useState<string>(DEFAULT_IMAGE_SOURCE);
+
+  useEffect(() => {
+    let remembered = '';
+    try {
+      remembered = localStorage.getItem('lessonforge_image_source') || '';
+    } catch { /* storage can be unavailable */ }
+    if (!remembered) return;
+    // Mount-time sync of external state — runs once and settles.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setImageSourceState(remembered);
+  }, []);
+
+  const setImageSource = (value: string) => {
+    setImageSourceState(value);
+    try {
+      localStorage.setItem('lessonforge_image_source', value);
     } catch { /* not fatal */ }
   };
 
@@ -244,7 +271,7 @@ export default function DynamicForm({
       }
     });
 
-    onSubmit({ ...modifiedData, board, inlineImages: allImages });
+    onSubmit({ ...modifiedData, board, imageSource, inlineImages: allImages });
   };
 
   const renderSingleInput = (input: ToolInput) => {
@@ -390,6 +417,19 @@ export default function DynamicForm({
                   placeholder="Select Board..."
                   options={BOARD_OPTIONS}
                   onChange={setBoard}
+                />
+              </div>
+
+              <div className="flex items-center gap-2 min-w-44">
+                <Label htmlFor="imageSource" className="text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                  Images:
+                </Label>
+                <CustomSelect
+                  id="imageSource"
+                  value={imageSource}
+                  placeholder="Image source..."
+                  options={IMAGE_SOURCE_SELECT}
+                  onChange={setImageSource}
                 />
               </div>
 

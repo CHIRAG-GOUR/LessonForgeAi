@@ -9,6 +9,7 @@ import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
 import { imageLimiter, withRetry, assertRetryable } from '@/lib/concurrency';
 import { fitLayout, applyFit, CAPACITY, type LayoutName } from '@/lib/presentation-pro/layout-fit';
 import { AutoFitText } from './AutoFitText';
+import { parseImageSource } from '@/lib/images/source';
 import {
   HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout, CardsLayout,
   ComparisonLayout, ProcessLayout, ChartLayout, SectionLayout, StandardLayout,
@@ -70,6 +71,11 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
   // was passing one.
   const usedImageUrls = useRef<Set<string>>(new Set());
 
+  // Where this deck's pictures come from. Held in a ref for the same reason the theme is:
+  // `generateSlideImage` is a stable callback and must not close over a stale value.
+  const imageSourceRef = useRef(parseImageSource(inputs?.imageSource));
+  useEffect(() => { imageSourceRef.current = parseImageSource(inputs?.imageSource); }, [inputs]);
+
   const generateSlideImage = useCallback(async (index: number, prompt: string) => {
     setImageProgressState(prev => ({
       ...prev,
@@ -108,7 +114,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
           const res = await apiFetch('/api/generate-slide-image', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt, artStyle, excludeUrls: Array.from(usedImageUrls.current) })
+            body: JSON.stringify({ prompt, artStyle, excludeUrls: Array.from(usedImageUrls.current), source: imageSourceRef.current })
           });
           assertRetryable(res);
           return res;
@@ -119,7 +125,26 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
 
       if (response.ok) {
         const result = await response.json();
-        if (result.imageUrl) usedImageUrls.current.add(result.imageUrl);
+
+        // The vault can legitimately have nothing for a slide. That is the setting working, not a
+        // failure, so the slide finishes without art rather than showing an error the teacher did
+        // not cause.
+        if (result.skipped || !result.imageUrl) {
+          setImageProgressState(prev => {
+            const next = { ...prev };
+            delete next[index];
+            return next;
+          });
+          setPresentation(prev => ({
+            ...prev,
+            slides: prev.slides.map((slide, i) =>
+              i === index ? { ...slide, content: { ...slide.content, isGeneratingImage: false } } : slide
+            ),
+          }));
+          return;
+        }
+
+        usedImageUrls.current.add(result.imageUrl);
         setImageProgressState(prev => ({
           ...prev,
           [index]: {
@@ -250,8 +275,13 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
             return { ...prev, slides: newSlides };
           });
 
-          // Kick off background image generation if required
-          if (generatedContent.requiresImage && generatedContent.mediaCaption) {
+          // Kick off background image generation if required. A deck set to text only never
+          // makes the request at all, which is most of what makes that setting fast.
+          if (
+            imageSourceRef.current !== 'none' &&
+            generatedContent.requiresImage &&
+            generatedContent.mediaCaption
+          ) {
             generateSlideImage(i, generatedContent.mediaCaption);
           }
 

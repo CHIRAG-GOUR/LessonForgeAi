@@ -42,7 +42,10 @@ export default function OutlineEditor({ outline, selectedThemeId, onThemeSelect,
 
   const addSlide = () => {
     const newSlide: OutlineSlide = {
-      id: Math.random().toString(36).substring(7),
+      // Not `Math.random().toString(36).substring(7)`: that yields an empty string whenever the
+      // random value is short enough to print in few digits, and an empty key reproduces exactly
+      // the missing-key warning this id exists to prevent.
+      id: `slide-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`,
       slideNumber: outline.slides.length + 1,
       title: 'New Slide',
       intent: 'Describe what this slide should cover.',

@@ -20,6 +20,7 @@ import OutlineEditor from '@/components/presentation-pro/OutlineEditor';
 import PresentationProRenderer from '@/components/presentation-pro/PresentationProRenderer';
 import { ThemeId } from '@/lib/presentation-pro/themes';
 import { PresentationOutline } from '@/types/presentation-v2';
+import { normalizeOutline } from '@/lib/presentation-pro/normalize-outline';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { getGeneration, saveGeneration } from '@/lib/firebase/firestore';
 import { apiFetch } from '@/lib/api-client';
@@ -341,7 +342,7 @@ function ToolView({ toolId }: { toolId: string }) {
       if (response.body) {
         const result = await consumeGeneration(response.body, (partial) => {
           if (isPresentationPro) {
-            setOutline(partial as unknown as PresentationOutline);
+            setOutline(normalizeOutline(partial));
           } else {
             setOutput(partial);
           }
@@ -366,7 +367,7 @@ function ToolView({ toolId }: { toolId: string }) {
           sanitizeLoopingText(parsedOutput) as Record<string, unknown>
         );
         if (isPresentationPro) {
-          setOutline(sanitized as unknown as PresentationOutline);
+          setOutline(normalizeOutline(sanitized));
         } else {
           setOutput(sanitized);
         }
@@ -459,7 +460,7 @@ function ToolView({ toolId }: { toolId: string }) {
 
       const result = await consumeGeneration(response.body, (partial) => {
         if (isPresentationPro) {
-          setOutline(partial as unknown as PresentationOutline);
+          setOutline(normalizeOutline(partial));
         } else {
           setOutput(partial);
         }
@@ -481,7 +482,7 @@ function ToolView({ toolId }: { toolId: string }) {
         sanitizeLoopingText(refined) as Record<string, unknown>
       );
       if (isPresentationPro) {
-        setOutline(sanitized as unknown as PresentationOutline);
+        setOutline(normalizeOutline(sanitized));
       } else {
         setOutput(sanitized);
       }

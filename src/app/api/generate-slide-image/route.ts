@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getRequestUser, unauthorized } from '@/lib/auth/verify-token';
 import { generateEducationalImage } from '@/lib/images/generate';
+import { parseImageSource } from '@/lib/images/source';
 
 export const maxDuration = 60;
 
@@ -14,7 +15,7 @@ export async function POST(req: NextRequest) {
     const authedUser = await getRequestUser(req);
     if (!authedUser) return unauthorized();
 
-    const { prompt, artStyle, excludeUrls, forceNew } = await req.json();
+    const { prompt, artStyle, excludeUrls, forceNew, source } = await req.json();
 
     if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
       return NextResponse.json({ error: 'Missing prompt' }, { status: 400 });
@@ -25,7 +26,8 @@ export async function POST(req: NextRequest) {
       artStyle,
       excludeUrls: Array.isArray(excludeUrls) ? excludeUrls : [],
       userEmail: authedUser.email,
-      forceNew: !!forceNew
+      forceNew: !!forceNew,
+      source: parseImageSource(source)
     });
 
     return NextResponse.json(result, { status: 200 });
