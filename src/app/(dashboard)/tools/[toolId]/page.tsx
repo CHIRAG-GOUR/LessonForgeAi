@@ -181,15 +181,33 @@ function ToolView({ toolId }: { toolId: string }) {
     notFound();
   }
 
-  if (!authLoading && tool.id === 'presentation-pro') {
-    const allowedEmails = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
-    const userEmail = user?.email?.toLowerCase();
-    if (!userEmail || !allowedEmails.includes(userEmail)) {
+  if (!authLoading) {
+    const isRootAdmin = user?.email && ['pa1@skillizee.io', 'pa2@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'].includes(user.email.toLowerCase());
+    const isSuper = isRootAdmin || userData?.role === 'superadmin';
+
+    if (tool.id === 'presentation-pro') {
+      const allowedEmails = ['pa1@skillizee.io', 'pa2@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
+      const userEmail = user?.email?.toLowerCase();
+      const isProAllowed = (userEmail && allowedEmails.includes(userEmail)) || isSuper || (userData?.allowedTools && userData.allowedTools.includes('presentation-pro'));
+      if (!isProAllowed) {
+        return (
+          <div className="flex flex-col items-center justify-center h-full w-full text-center p-8 bg-slate-50 dark:bg-slate-950">
+            <div className="max-w-md">
+              <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-200 mb-2">Access Restricted</h2>
+              <p className="text-slate-500 mb-6">Presentation Pro is currently in exclusive closed beta. You do not have permission to access this tool.</p>
+              <Link href="/dashboard" className="bg-[var(--lf-primary)] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-teal-700 transition-colors">
+                Return to Dashboard
+              </Link>
+            </div>
+          </div>
+        );
+      }
+    } else if (!isSuper && userData?.allowedTools && !userData.allowedTools.includes(tool.id)) {
       return (
         <div className="flex flex-col items-center justify-center h-full w-full text-center p-8 bg-slate-50 dark:bg-slate-950">
           <div className="max-w-md">
-            <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-200 mb-2">Access Restricted</h2>
-            <p className="text-slate-500 mb-6">Presentation Pro is currently in exclusive closed beta. You do not have permission to access this tool.</p>
+            <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-200 mb-2">Tool Not Assigned</h2>
+            <p className="text-slate-500 mb-6">This tool ({tool.name}) has not been assigned to your account. Please contact your school administrator to request access.</p>
             <Link href="/dashboard" className="bg-[var(--lf-primary)] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-teal-700 transition-colors">
               Return to Dashboard
             </Link>

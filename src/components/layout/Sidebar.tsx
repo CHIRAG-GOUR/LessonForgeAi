@@ -229,12 +229,15 @@ export default function Sidebar() {
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
 
   const isToolAllowed = (toolId: string) => {
-    const isSuper = isSuperAdmin || userData?.role === 'superadmin' || userData?.role === 'admin';
+    if (isSuperAdmin || userData?.role === 'superadmin') return true;
     if (toolId === 'presentation-pro') {
-      const allowedEmails = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
-      return (user?.email && allowedEmails.includes(user.email.toLowerCase())) || isSuper;
+      const allowedEmails = ['pa1@skillizee.io', 'pa2@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
+      if (user?.email && allowedEmails.includes(user.email.toLowerCase())) return true;
     }
-    return isSuper || (userData?.allowedTools && userData.allowedTools.includes(toolId));
+    if (userData?.allowedTools) {
+      return userData.allowedTools.includes(toolId);
+    }
+    return userData?.role === 'admin';
   };
 
   const toolMap = new Map(toolsConfig.map(t => [t.id, t]));

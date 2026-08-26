@@ -94,7 +94,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Your access has expired. Please contact the administrator.', allowed: false }, { status: 403 });
     }
 
-    const resolvedTools = (userRoleDoc.allowedTools && userRoleDoc.allowedTools.length > 0)
+    const resolvedTools = Array.isArray(userRoleDoc.allowedTools)
       ? userRoleDoc.allowedTools
       : ((userRoleDoc.role === 'superadmin' || userRoleDoc.role === 'admin') ? ALL_TOOLS : DEFAULT_TEACHER_TOOLS);
 

@@ -125,7 +125,7 @@ export async function POST(req: Request) {
       }
     }
 
-    const resolvedTools = (allowedTools && allowedTools.length > 0)
+    const resolvedTools = Array.isArray(allowedTools)
       ? allowedTools
       : ((role === 'superadmin' || role === 'admin') ? ALL_TOOLS : DEFAULT_TEACHER_TOOLS);
 
@@ -263,7 +263,7 @@ export async function PATCH(req: Request) {
 
     if (preContext !== undefined) admins[adminIndex].preContext = preContext;
     if (defaultGrade !== undefined) admins[adminIndex].defaultGrade = defaultGrade;
-    if (allowedTools !== undefined) admins[adminIndex].allowedTools = allowedTools;
+    if (allowedTools !== undefined) admins[adminIndex].allowedTools = Array.isArray(allowedTools) ? allowedTools : [];
 
     if (approvedUntil !== undefined) {
       admins[adminIndex].approvedUntil = approvedUntil === null ? null : new Date(approvedUntil).getTime();
@@ -275,7 +275,7 @@ export async function PATCH(req: Request) {
       const user = await authAdmin.getUserByEmail(email);
       await adminDb.collection('users').doc(user.uid).set({
         ...(role !== undefined && { role }),
-        ...(allowedTools !== undefined && { allowedTools }),
+        ...(allowedTools !== undefined && { allowedTools: Array.isArray(allowedTools) ? allowedTools : [] }),
         ...(preContext !== undefined && { preContext }),
         ...(defaultGrade !== undefined && { defaultGrade }),
         ...(isVerified !== undefined && { isVerified: Boolean(isVerified) }),

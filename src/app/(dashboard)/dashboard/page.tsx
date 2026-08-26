@@ -287,12 +287,16 @@ export default function DashboardPage() {
   };
 
   const isToolAllowed = (toolId: string) => {
-    const isSuperAdmin = userData?.role === 'superadmin';
+    const isRootAdmin = user?.email && ['pa1@skillizee.io', 'pa2@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'].includes(user.email.toLowerCase());
+    if (isRootAdmin || userData?.role === 'superadmin') return true;
     if (toolId === 'presentation-pro') {
-      const allowedEmails = ['pa1@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
-      return (user?.email && allowedEmails.includes(user.email.toLowerCase())) || isSuperAdmin;
+      const allowedEmails = ['pa1@skillizee.io', 'pa2@skillizee.io', 'aarna@cambridgecourtgroup.com', 'tech@skillizee.io', 'pm@skillizee.io'];
+      if (user?.email && allowedEmails.includes(user.email.toLowerCase())) return true;
     }
-    return isSuperAdmin || (userData?.allowedTools && userData.allowedTools.includes(toolId));
+    if (userData?.allowedTools) {
+      return userData.allowedTools.includes(toolId);
+    }
+    return userData?.role === 'admin';
   };
 
   const toolMap = useMemo(() => new Map(toolsConfig.map(t => [t.id, t])), []);

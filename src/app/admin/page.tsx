@@ -51,6 +51,20 @@ import Link from 'next/link';
 import { toolsConfig } from '@/config/tools';
 import { errorMessage } from '@/lib/errors';
 
+const DEFAULT_TEACHER_TOOLS_LIST = [
+  'lesson-forge',
+  'assessment-studio',
+  'rubric-builder',
+  'academic-content',
+  'lesson-hook',
+  'worksheet-generator',
+  'text-proofreader',
+  'presentation-generator',
+  'unit-plan-generator',
+  'letter-of-recommendation',
+  'project-based-learning'
+];
+
 interface AdminUser {
   email: string;
   role: 'admin' | 'subadmin' | 'coordinator' | 'teacher' | 'superadmin';
@@ -114,6 +128,47 @@ export default function AdminSettings() {
 
   // Edit role/user modal state
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
+
+  // Dedicated Tool Assignment Modal state
+  const [toolModalUser, setToolModalUser] = useState<AdminUser | null>(null);
+  const [selectedTools, setSelectedTools] = useState<string[]>([]);
+  const [toolSearchQuery, setToolSearchQuery] = useState('');
+  const [isSavingTools, setIsSavingTools] = useState(false);
+
+  const openToolModal = (targetUser: AdminUser) => {
+    setToolModalUser(targetUser);
+    const initialTools = Array.isArray(targetUser.allowedTools)
+      ? [...targetUser.allowedTools]
+      : toolsConfig.map(t => t.id);
+    setSelectedTools(initialTools);
+    setToolSearchQuery('');
+  };
+
+  const handleSaveToolModal = async () => {
+    if (!toolModalUser) return;
+    setIsSavingTools(true);
+    try {
+      await handleUpdateUser(toolModalUser.email, { allowedTools: selectedTools });
+      setToolModalUser(null);
+      showMessage(`Tool permissions updated for ${toolModalUser.email} (${selectedTools.length} tools assigned).`);
+    } catch (e) {
+      showMessage(errorMessage(e) || 'Failed to update tool assignments', true);
+    } finally {
+      setIsSavingTools(false);
+    }
+  };
+
+  const toggleToolSelection = (toolId: string) => {
+    setSelectedTools(prev =>
+      prev.includes(toolId) ? prev.filter(id => id !== toolId) : [...prev, toolId]
+    );
+  };
+
+  const toggleNewUserToolSelection = (toolId: string) => {
+    setNewAllowedTools(prev =>
+      prev.includes(toolId) ? prev.filter(id => id !== toolId) : [...prev, toolId]
+    );
+  };
 
   // CSV Import State
   const [csvFile, setCsvFile] = useState<File | null>(null);
@@ -304,6 +359,7 @@ export default function AdminSettings() {
         setNewTeacherId('');
         setNewPreContext('');
         setNewDefaultGrade('');
+        setNewAllowedTools(toolsConfig.map(t => t.id));
         showMessage(`User ${newEmail} created and provisioned successfully.`);
       } else {
         showMessage(data.error || 'Failed to create user', true);
@@ -845,13 +901,34 @@ coordinator.mark@school.edu,Welcome@123,Mark Davis,coordinator,5th Grade,lesson-
                             </td>
 
                             <td className="py-3.5 px-4">
-                              <span className="text-slate-600 dark:text-slate-300 font-medium">
-                                {adminUser.allowedTools ? `${adminUser.allowedTools.length} tools` : 'All tools'}
-                              </span>
+                              <button
+                                onClick={() => openToolModal(adminUser)}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all hover:scale-105 active:scale-95 bg-teal-50/70 dark:bg-teal-950/30 text-teal-700 dark:text-teal-300 border-teal-200/80 dark:border-teal-800/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 shadow-2xs"
+                                title="Click to assign or remove tools for this user"
+                              >
+                                <SlidersHorizontal className="w-3 h-3 text-teal-600 dark:text-teal-400 shrink-0" />
+                                <span>
+                                  {adminUser.allowedTools
+                                    ? adminUser.allowedTools.length === toolsConfig.length
+                                      ? `All Tools (${toolsConfig.length})`
+                                      : adminUser.allowedTools.length === 0
+                                      ? '0 Tools (Restricted)'
+                                      : `${adminUser.allowedTools.length} / ${toolsConfig.length} Tools`
+                                    : `All Tools (${toolsConfig.length})`}
+                                </span>
+                              </button>
                             </td>
 
                             <td className="py-3.5 px-4 text-right">
                               <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  onClick={() => openToolModal(adminUser)}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-950/30 transition-colors"
+                                  title="Manage assigned tools"
+                                >
+                                  <SlidersHorizontal className="w-4 h-4" />
+                                </button>
+
                                 {!isVerified && (
                                   <button
                                     onClick={() => handleVerifyTeacher(adminUser.email, true)}
@@ -1582,6 +1659,73 @@ coordinator.mark@school.edu,Welcome@123,Mark Davis,coordinator,5th Grade,lesson-
                   />
                 </div>
 
+                {/* Initial Tool Permissions */}
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase">
+                        Assigned Tools ({newAllowedTools.length} / {toolsConfig.length})
+                      </label>
+                      <p className="text-[10px] text-slate-400">Select which tools this user can access upon creation.</p>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setNewAllowedTools(toolsConfig.map(t => t.id))}
+                        className="px-2 py-1 rounded text-[10px] font-bold bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 hover:bg-teal-100"
+                      >
+                        All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNewAllowedTools(DEFAULT_TEACHER_TOOLS_LIST)}
+                        className="px-2 py-1 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                      >
+                        Teacher
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNewAllowedTools([])}
+                        className="px-2 py-1 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-red-50 hover:text-red-600"
+                      >
+                        None
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="max-h-40 overflow-y-auto custom-scrollbar border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 space-y-1.5 bg-slate-50/50 dark:bg-slate-800/20">
+                    {toolsConfig.map(t => {
+                      const checked = newAllowedTools.includes(t.id);
+                      return (
+                        <div
+                          key={t.id}
+                          onClick={() => toggleNewUserToolSelection(t.id)}
+                          className={`flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer select-none transition-colors ${
+                            checked
+                              ? 'bg-teal-50 dark:bg-teal-950/30 text-teal-900 dark:text-teal-200 font-semibold'
+                              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 truncate pr-2">
+                            <div className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${
+                              checked ? 'bg-teal-600 text-white' : 'border border-slate-300 dark:border-slate-600'
+                            }`}>
+                              {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                            </div>
+                            <span className="truncate">{t.name}</span>
+                          </div>
+                          {t.id === 'presentation-pro' && (
+                            <span className="px-1 py-0.5 rounded text-[8px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 shrink-0">
+                              PRO
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                   <button
                     type="button"
@@ -1609,7 +1753,7 @@ coordinator.mark@school.edu,Welcome@123,Mark Davis,coordinator,5th Grade,lesson-
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div>
-                  <h3 className="font-bold text-base text-slate-900 dark:text-white">Edit User Role & Status</h3>
+                  <h3 className="font-bold text-base text-slate-900 dark:text-white">Edit User Role & Permissions</h3>
                   <p className="text-xs text-slate-400 font-mono mt-0.5">{editingUser.email}</p>
                 </div>
                 <button onClick={() => setEditingUser(null)}><X className="w-4 h-4 text-slate-400" /></button>
@@ -1654,6 +1798,34 @@ coordinator.mark@school.edu,Welcome@123,Mark Davis,coordinator,5th Grade,lesson-
                   </div>
                 </div>
 
+                {/* Manage Tools Shortcut */}
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        Tool Access Permissions
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {editingUser.allowedTools
+                          ? `${editingUser.allowedTools.length} of ${toolsConfig.length} tools assigned`
+                          : `All tools (${toolsConfig.length})`}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = editingUser;
+                        setEditingUser(null);
+                        openToolModal(target);
+                      }}
+                      className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5"
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      <span>Configure Tools</span>
+                    </button>
+                  </div>
+                </div>
+
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
                   <button
                     onClick={() => setEditingUser(null)}
@@ -1662,6 +1834,182 @@ coordinator.mark@school.edu,Welcome@123,Mark Davis,coordinator,5th Grade,lesson-
                     Done
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* DEDICATED TOOL PERMISSIONS MANAGEMENT MODAL */}
+        {toolModalUser && (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-3xl w-full shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+              
+              {/* Header */}
+              <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3 shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-2xl bg-teal-50 dark:bg-teal-950/50 text-[var(--lf-primary)] dark:text-teal-400 border border-teal-100 dark:border-teal-900/50">
+                    <SlidersHorizontal className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-base text-slate-900 dark:text-white">
+                        Manage Assigned Tools
+                      </h3>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                        toolModalUser.role === 'admin'
+                          ? 'bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300'
+                          : toolModalUser.role === 'subadmin'
+                          ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300'
+                          : toolModalUser.role === 'coordinator'
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                          : 'bg-teal-100 text-teal-800 dark:bg-teal-950/40 dark:text-teal-300'
+                      }`}>
+                        {toolModalUser.role}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Assign or remove tools for <span className="font-semibold text-slate-700 dark:text-slate-200">{toolModalUser.name || 'Educator'}</span> (<span className="font-mono">{toolModalUser.email}</span>)
+                    </p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => setToolModalUser(null)} 
+                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Controls: Search & Preset Buttons */}
+              <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between shrink-0">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={toolSearchQuery}
+                    onChange={e => setToolSearchQuery(e.target.value)}
+                    placeholder="Search tools by name, description, or id..."
+                    className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+                  />
+                </div>
+
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTools(toolsConfig.map(t => t.id))}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 hover:bg-teal-100 transition-colors shrink-0"
+                  >
+                    Select All ({toolsConfig.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTools(DEFAULT_TEACHER_TOOLS_LIST)}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition-colors shrink-0"
+                  >
+                    Teacher Default (11)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTools([])}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors shrink-0"
+                  >
+                    Deselect All
+                  </button>
+                </div>
+              </div>
+
+              {/* Status Indicator Bar */}
+              <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/50 px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-800 text-xs shrink-0">
+                <span className="text-slate-600 dark:text-slate-300 font-medium">
+                  Active Tools: <strong className="text-teal-600 dark:text-teal-400 font-bold">{selectedTools.length}</strong> of {toolsConfig.length} assigned
+                </span>
+                <span className="text-[11px] text-slate-400 font-medium">
+                  {selectedTools.length === toolsConfig.length 
+                    ? 'Full Platform Access' 
+                    : selectedTools.length === 0 
+                    ? 'All Tools Restricted' 
+                    : 'Custom Tool Assignment'}
+                </span>
+              </div>
+
+              {/* Tools Selection Grid */}
+              <div className="overflow-y-auto custom-scrollbar flex-1 pr-1 -mr-1">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {toolsConfig
+                    .filter(tool => {
+                      if (!toolSearchQuery.trim()) return true;
+                      const q = toolSearchQuery.toLowerCase();
+                      return (
+                        tool.name.toLowerCase().includes(q) ||
+                        tool.description.toLowerCase().includes(q) ||
+                        tool.id.toLowerCase().includes(q)
+                      );
+                    })
+                    .map(tool => {
+                      const isSelected = selectedTools.includes(tool.id);
+                      const isPro = tool.id === 'presentation-pro';
+
+                      return (
+                        <div
+                          key={tool.id}
+                          onClick={() => toggleToolSelection(tool.id)}
+                          className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 select-none relative ${
+                            isSelected
+                              ? 'border-teal-500 bg-teal-50/40 dark:bg-teal-950/25 dark:border-teal-500/80 shadow-xs'
+                              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 opacity-75 hover:opacity-100 hover:border-slate-300 dark:hover:border-slate-700'
+                          }`}
+                        >
+                          <div className={`mt-0.5 w-5 h-5 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                            isSelected
+                              ? 'bg-teal-600 text-white'
+                              : 'border-2 border-slate-300 dark:border-slate-600 bg-transparent'
+                          }`}>
+                            {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                          </div>
+
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-xs text-slate-900 dark:text-white truncate">
+                                {tool.name}
+                              </span>
+                              {isPro && (
+                                <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 uppercase">
+                                  PRO
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5 leading-relaxed">
+                              {tool.description}
+                            </p>
+                            <span className="inline-block font-mono text-[10px] text-slate-400 mt-1">
+                              {tool.id}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800 pt-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setToolModalUser(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isSavingTools || isActionLoading}
+                  onClick={handleSaveToolModal}
+                  className="px-5 py-2.5 bg-[var(--lf-primary)] hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-sm transition-all disabled:opacity-50 flex items-center gap-2"
+                >
+                  {isSavingTools ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  <span>{isSavingTools ? 'Saving Changes...' : `Save Tools (${selectedTools.length})`}</span>
+                </button>
               </div>
             </div>
           </div>
