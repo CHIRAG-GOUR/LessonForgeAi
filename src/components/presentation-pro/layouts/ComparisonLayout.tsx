@@ -12,6 +12,10 @@ import type { SlideItem } from '@/types/presentation-v2';
  *
  * Sizes are in `em` throughout so the slide-level auto-fit can scale the whole layout with one
  * multiplier; fixed `text-2xl` classes would ignore it and overflow the slide.
+ *
+ * A picture takes its own column rather than sitting behind the text. Laid underneath at seven
+ * per cent it was neither visible as a picture nor out of the way: generated classroom art carries
+ * its own lettering, and those ghosted words showed through between the columns.
  */
 export const ComparisonLayout: React.FC<LayoutProps> = ({
   slide,
@@ -20,17 +24,15 @@ export const ComparisonLayout: React.FC<LayoutProps> = ({
   mediaComponent,
 }) => {
   const items: SlideItem[] = Array.isArray(slide.content.items) ? slide.content.items : [];
-  const columns = Math.min(items.length || 2, 4);
+  // Fewer columns when a picture is taking a third of the width. Four columns of prose in what
+  // remains is narrower than the words in them.
+  const columns = Math.min(items.length || 2, hasMedia ? 2 : 4);
 
   return (
-    <div className="flex flex-col h-full w-full p-[3em] relative">
-      {hasMedia && (
-        <div className="absolute inset-0 opacity-[0.07] dark:opacity-[0.12] pointer-events-none">
-          {mediaComponent}
-        </div>
-      )}
+    <div className="flex h-full w-full">
+      <div className="flex-1 flex flex-col p-[3em] min-w-0">
 
-      <div className="mb-[1.6em] relative z-10">
+      <div className="mb-[1.4em]">
         <h1
           className="text-[2.6em] font-bold leading-tight outline-none"
           style={{ color: theme.headingColor, fontFamily: theme.fontFamilyHeading }}
@@ -55,7 +57,7 @@ export const ComparisonLayout: React.FC<LayoutProps> = ({
       </div>
 
       <div
-        className="flex-1 grid relative z-10 items-stretch"
+        className="flex-1 grid items-stretch"
         style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
       >
         {items.slice(0, columns).map((item, i) => (
@@ -99,6 +101,11 @@ export const ComparisonLayout: React.FC<LayoutProps> = ({
           </div>
         ))}
       </div>
+      </div>
+
+      {hasMedia && (
+        <div className="w-[30%] shrink-0 relative">{mediaComponent}</div>
+      )}
     </div>
   );
 };

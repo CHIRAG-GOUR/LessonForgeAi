@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import { PresentationOutline, PresentationV2, SlideItem, SlideV2 } from '@/types/presentation-v2';
 import { THEME_REGISTRY, ThemeId } from '@/lib/presentation-pro/themes';
-import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wand2, Minus, Plus, Type, Printer, FileQuestion } from 'lucide-react';
+import { Loader2, Download, LayoutTemplate, Play, ChevronLeft, ChevronRight, Wand2, Minus, Plus, Type, Printer, FileQuestion, ChevronUp, ChevronDown, Copy, Trash2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { exportToPptx } from '@/lib/presentation-pro/pptx-generator';
@@ -17,6 +17,7 @@ import { applyLevel, hasLevel, notesForLevel } from '@/lib/presentation-pro/appl
 import { printHandout } from '@/lib/presentation-pro/handout';
 import CompanionPanel from './CompanionPanel';
 import SlideCommandBar from './SlideCommandBar';
+import { useDeckAutosave } from '@/lib/presentation-pro/use-deck-autosave';
 import {
   HeroLayout, QuoteLayout, MetricsLayout, TimelineLayout, CardsLayout,
   ComparisonLayout, ProcessLayout, ChartLayout, SectionLayout, StandardLayout,
@@ -31,9 +32,11 @@ interface Props {
   toolId?: string;
   inputs?: Record<string, unknown> | null;
   generationId?: string | null;
+  /** A previously saved deck, when this generation is being reopened rather than made. */
+  savedDeck?: PresentationV2 | null;
 }
 
-export default function PresentationProRenderer({ outline, selectedThemeId = 'apple-keynote', toolId, inputs, generationId }: Props) {
+export default function PresentationProRenderer({ outline, selectedThemeId = 'apple-keynote', toolId, inputs, generationId, savedDeck }: Props) {
   const [localThemeId, setLocalThemeId] = useState<ThemeId>(selectedThemeId);
   const selectedTheme = THEME_REGISTRY[localThemeId];
   // Read by the image generator, which is a stable callback and must not close over the theme.
@@ -49,7 +52,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [imageProgressState, setImageProgressState] = useState<Record<number, { progress: number; stage: string; cached?: boolean; primaryTopic?: string }>>({});
 
-  const [presentation, setPresentation] = useState<PresentationV2>({
+  const [presentation, setPresentation] = useState<PresentationV2>(() => savedDeck ?? {
     id: 'draft-presentation-v2',
     title: outline.presentationTitle,
     themeId: selectedThemeId,
@@ -98,6 +101,105 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
   // slide and dislikes the result needs the old one back immediately — regenerating it is neither
   // fast nor guaranteed to return what they had.
   const [undoStack, setUndoStack] = useState<Record<number, SlideV2>>({});
+
+  // Arrow keys move between slides, as they do in every deck editor a teacher has used. Ignored
+  // while they are typing, or a left arrow inside a slide title would jump the slide instead of
+  // moving the caret — and the slides themselves are contentEditable.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (
+        target.isContentEditable ||
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+      )) return;
+
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        e.preventDefault();
+        setActiveSlideIndex(i => Math.min(presentation.slides.length - 1, i + 1));
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        setActiveSlideIndex(i => Math.max(0, i - 1));
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        setActiveSlideIndex(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        setActiveSlideIndex(presentation.slides.length - 1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [presentation.slides.length]);
+
+  /**
+   * Slide management, which existed only in the outline editor.
+   *
+   * Once slides were generated the deck was fixed: a teacher who realised on slide six that they
+   * wanted the order changed, or an extra slide, had to start over. Renumbering happens on every
+   * change because the number is what the companion questions cite when they say which slide to
+   * go back to.
+   */
+  const renumber = useCallback((slides: SlideV2[]): SlideV2[] =>
+    slides.map((slide, i) => ({ ...slide, slideNumber: i + 1 })), []);
+
+  const moveSlide = useCallback((index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= presentation.slides.length) return;
+    setPresentation(prev => {
+      const slides = [...prev.slides];
+      [slides[index], slides[target]] = [slides[target], slides[index]];
+      return { ...prev, slides: renumber(slides) };
+    });
+    setActiveSlideIndex(target);
+  }, [presentation.slides.length, renumber]);
+
+  const duplicateSlide = useCallback((index: number) => {
+    setPresentation(prev => {
+      const original = prev.slides[index];
+      if (!original) return prev;
+      const copy: SlideV2 = {
+        ...original,
+        // A fresh identity, or React keys collide and the two slides share a row.
+        id: `${original.id}-copy-${Date.now().toString(36)}`,
+        content: { ...original.content },
+      };
+      const slides = [...prev.slides];
+      slides.splice(index + 1, 0, copy);
+      return { ...prev, slides: renumber(slides) };
+    });
+    setActiveSlideIndex(index + 1);
+  }, [renumber]);
+
+  const deleteSlide = useCallback((index: number) => {
+    setPresentation(prev => {
+      // Never leave a deck with nothing in it; there would be no way back to a usable state.
+      if (prev.slides.length <= 1) return prev;
+      const slides = prev.slides.filter((_, i) => i !== index);
+      return { ...prev, slides: renumber(slides) };
+    });
+    setActiveSlideIndex(i => Math.max(0, Math.min(i, presentation.slides.length - 2)));
+  }, [presentation.slides.length, renumber]);
+
+  const addSlide = useCallback(() => {
+    setPresentation(prev => {
+      const slides = [...prev.slides];
+      slides.push({
+        id: `slide-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`,
+        slideNumber: slides.length + 1,
+        layoutComponent: 'Standard',
+        status: 'completed',
+        content: { title: 'New slide', bodyText: '' },
+        design: {},
+        speakerNotes: '',
+      });
+      return { ...prev, slides: renumber(slides) };
+    });
+    setActiveSlideIndex(presentation.slides.length);
+  }, [presentation.slides.length, renumber]);
+
+  const deckSettled = presentation.slides.every(sl => sl.status === 'completed' || sl.status === 'failed');
+  const { state: saveState, saveNow } = useDeckAutosave(presentation, generationId, deckSettled);
 
   const runSlideCommand = useCallback(async (command: string) => {
     const index = activeSlideIndex;
@@ -161,10 +263,13 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
             : sl
         ),
       }));
+      // Checkpointed rather than left to the debounce: an edit a teacher waited on is exactly the
+      // thing they would be most annoyed to lose.
+      setTimeout(saveNow, 0);
     } catch (err) {
       setCommandError(err instanceof Error ? err.message : 'Could not apply the edit.');
     }
-  }, [activeSlideIndex, presentation.slides, outline, inputs]);
+  }, [activeSlideIndex, presentation.slides, outline, inputs, saveNow]);
 
   const undoSlideCommand = useCallback(() => {
     const index = activeSlideIndex;
@@ -191,6 +296,8 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
     }));
   }, []);
 
+
+
   /**
    * Pins a layout-placed picture to exactly where it already is, so the first click does not make
    * it jump before the teacher has moved anything. Measured against the slide box, in the same
@@ -213,7 +320,12 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
     });
   }, [setMediaFrame]);
 
-  const generateSlideImage = useCallback(async (index: number, prompt: string) => {
+  const generateSlideImage = useCallback(async (
+    index: number,
+    prompt: string,
+    /** Set when the teacher asked for a different picture, so the vault is bypassed. */
+    options: { forceNew?: boolean } = {}
+  ) => {
     setImageProgressState(prev => ({
       ...prev,
       [index]: { progress: 12, stage: 'Searching School Asset Vault...' }
@@ -251,7 +363,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
           const res = await apiFetch('/api/generate-slide-image', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt, artStyle, excludeUrls: Array.from(usedImageUrls.current), source: imageSourceRef.current })
+            body: JSON.stringify({ prompt, artStyle, excludeUrls: Array.from(usedImageUrls.current), source: imageSourceRef.current, forceNew: options.forceNew })
           });
           assertRetryable(res);
           return res;
@@ -322,6 +434,20 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
       });
     }
   }, []);
+
+  /** Asks for a different picture, bypassing the vault so it is genuinely new. */
+  const regenerateImage = useCallback(async (index: number) => {
+    const slide = presentation.slides[index];
+    const prompt = slide?.content.mediaCaption || slide?.content.title;
+    if (!prompt) return;
+    setPresentation(prev => ({
+      ...prev,
+      slides: prev.slides.map((sl, i) =>
+        i === index ? { ...sl, content: { ...sl.content, isGeneratingImage: true } } : sl
+      ),
+    }));
+    await generateSlideImage(index, prompt, { forceNew: true });
+  }, [presentation.slides, generateSlideImage]);
 
   // Progressive Generation Hook
   useEffect(() => {
@@ -492,11 +618,11 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
         </div>
         <div className="p-3 flex flex-col gap-3">
           {presentation.slides.map((slide, index) => (
+            <div key={slide.id} className="relative group/thumb">
             <button
-              key={slide.id}
               onClick={() => setActiveSlideIndex(index)}
               className={cn(
-                "relative text-left rounded-lg p-3 text-sm transition-all border-2",
+                "relative text-left rounded-lg p-3 text-sm transition-all border-2 w-full",
                 activeSlideIndex === index 
                   ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20" 
                   : "border-transparent bg-slate-50 dark:bg-slate-800 hover:border-slate-300"
@@ -520,7 +646,49 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                 </div>
               )}
             </button>
+
+            {/* Slide actions, revealed on hover so the list stays readable. Siblings of the select
+                button rather than children of it: a button inside a button is invalid markup and
+                the inner click never reaches its handler. */}
+            <div className="absolute top-1.5 right-1.5 hidden group-hover/thumb:flex items-center gap-0.5 rounded-md bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 shadow-sm p-0.5">
+              <button
+                onClick={() => moveSlide(index, -1)}
+                disabled={index === 0}
+                title="Move up"
+                className="p-1 rounded text-slate-500 hover:text-indigo-600 disabled:opacity-30 disabled:hover:text-slate-500"
+              >
+                <ChevronUp className="w-3 h-3" />
+              </button>
+              <button
+                onClick={() => moveSlide(index, 1)}
+                disabled={index === presentation.slides.length - 1}
+                title="Move down"
+                className="p-1 rounded text-slate-500 hover:text-indigo-600 disabled:opacity-30 disabled:hover:text-slate-500"
+              >
+                <ChevronDown className="w-3 h-3" />
+              </button>
+              <button onClick={() => duplicateSlide(index)} title="Duplicate" className="p-1 rounded text-slate-500 hover:text-indigo-600">
+                <Copy className="w-3 h-3" />
+              </button>
+              <button
+                onClick={() => deleteSlide(index)}
+                disabled={presentation.slides.length <= 1}
+                title="Delete"
+                className="p-1 rounded text-slate-500 hover:text-red-600 disabled:opacity-30 disabled:hover:text-slate-500"
+              >
+                <Trash2 className="w-3 h-3" />
+              </button>
+            </div>
+            </div>
           ))}
+
+          <button
+            onClick={addSlide}
+            className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-700 p-2.5 text-xs font-medium text-slate-500 hover:border-indigo-400 hover:text-indigo-600 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add slide
+          </button>
         </div>
       </div>
 
@@ -537,6 +705,22 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
               {presentation.title}
             </div>
             {toolId && <FeedbackButtons toolId={toolId} inputs={inputs} generationId={generationId} />}
+            {/* Shown only once there is something to say. A permanent "Saved" badge on a deck that
+                has never been edited is noise, and an "unsaved" one would be a lie during
+                generation. */}
+            {generationId && saveState !== 'idle' && (
+              <span
+                className={cn(
+                  'text-[11px] font-medium px-2 py-0.5 rounded-full',
+                  saveState === 'saving' && 'text-slate-500',
+                  saveState === 'saved' && 'text-emerald-600 dark:text-emerald-400',
+                  saveState === 'error' && 'text-amber-600 dark:text-amber-400'
+                )}
+                title={saveState === 'error' ? 'The last save did not go through. Your next edit will try again.' : undefined}
+              >
+                {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : 'Not saved'}
+              </span>
+            )}
           </div>
 
           {/* Pitch. Only offered when the deck actually carries other pitches — a toggle that
@@ -638,17 +822,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                     className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg flex items-center gap-2"
                   >
                     <Download className="w-3.5 h-3.5 text-indigo-500" />
-                    <span>Editable PowerPoint</span>
-                  </button>
-                  <button 
-                    onClick={() => {
-                      exportToPptx(presentation, localThemeId, level);
-                      setIsExportMenuOpen(false);
-                    }}
-                    className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg flex items-center gap-2"
-                  >
-                    <Download className="w-3.5 h-3.5 text-purple-500" />
-                    <span>High Fidelity Shapes</span>
+                    <span>PowerPoint{level !== 'core' ? ` (${level})` : ''}</span>
                   </button>
 
                   <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
@@ -716,7 +890,7 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
           <div 
             ref={containerRef}
             onClick={() => setSelectedMediaSlide(null)}
-            className="w-full max-w-5xl aspect-video shadow-2xl overflow-hidden relative flex flex-col transition-all duration-500"
+            className="w-full max-w-[1400px] aspect-video shadow-2xl overflow-hidden relative flex flex-col transition-all duration-500"
             style={{
               backgroundColor: activeTheme.backgroundColor,
               background: activeTheme.backgroundPattern || activeTheme.backgroundColor,
@@ -828,6 +1002,14 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
                     ) : (
                       <>
                         <Image src={activeSlide.content.mediaUrl!} alt="Slide Visual" width={800} height={600} unoptimized className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        <button
+                          onClick={e => { e.stopPropagation(); regenerateImage(activeSlideIndex); }}
+                          title="Ask for a different picture"
+                          className="absolute top-3 right-3 hidden group-hover:flex items-center gap-1 rounded-md bg-slate-900/85 px-2 py-1 text-[11px] font-medium text-white shadow-lg backdrop-blur hover:bg-slate-800 z-20"
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                          New picture
+                        </button>
                         {progressInfo.cached ? (
                           <span className="absolute bottom-3 left-3 bg-emerald-950/80 backdrop-blur-md text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-full border border-emerald-500/30 flex items-center gap-1 shadow-lg pointer-events-none z-20">
                             ⚡ Reused from School Vault
@@ -993,11 +1175,24 @@ export default function PresentationProRenderer({ outline, selectedThemeId = 'ap
               onBlur={(e) => {
                 const text = e.currentTarget.innerText;
                 setPresentation(prev => {
-                  const newSlides = [...prev.slides];
-                  newSlides[activeSlideIndex] = {
-                    ...newSlides[activeSlideIndex],
-                    speakerNotes: text
-                  };
+                  // Edits go back to the pitch being shown. This panel displays the support or
+                  // stretch notes when that pitch is selected, so writing every edit to the core
+                  // field meant editing the support notes silently overwrote the core ones — and
+                  // the teacher only discovered it after switching back.
+                  const newSlides = prev.slides.map((slide, i) => {
+                    if (i !== activeSlideIndex) return slide;
+                    if (level === 'core') return { ...slide, speakerNotes: text };
+                    return {
+                      ...slide,
+                      content: {
+                        ...slide.content,
+                        variants: {
+                          ...slide.content.variants,
+                          [level]: { ...slide.content.variants?.[level], speakerNotes: text },
+                        },
+                      },
+                    };
+                  });
                   return { ...prev, slides: newSlides };
                 });
               }}

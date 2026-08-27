@@ -11,6 +11,15 @@ export interface GenerationDoc {
   toolName: string;
   inputs: Record<string, unknown>;
   output: Record<string, unknown>;
+  /**
+   * The fully generated presentation, for tools that build one.
+   *
+   * `output` holds the outline the model planned; this holds what the teacher actually ended up
+   * with — every slide's written content, its three pitches, key terms, hand-placed pictures and
+   * any edits. Those cost minutes of generation and real spend, and lived only in component
+   * state, so a refresh threw them away and the teacher started again from the outline.
+   */
+  deck?: Record<string, unknown>;
   /** ISO string for documents written by saveGeneration; older rows may hold a Firestore Timestamp. */
   createdAt: string | number | { toDate: () => Date };
   status: 'completed' | 'failed';

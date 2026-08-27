@@ -19,7 +19,9 @@ export const SectionLayout: React.FC<LayoutProps> = ({
     {hasMedia && (
       <>
         <div className="absolute inset-0">{mediaComponent}</div>
-        <div className="absolute inset-0" style={{ backgroundColor: theme.backgroundColor, opacity: 0.82 }} />
+        {/* Enough scrim to read a heading over, not so much that the picture disappears. At 0.82
+            the image was a barely-there smudge, which is the worst of both. */}
+        <div className="absolute inset-0 bg-black/50" />
       </>
     )}
 
@@ -33,7 +35,7 @@ export const SectionLayout: React.FC<LayoutProps> = ({
       {slide.content.subtitle && (
         <div
           className="text-[0.8em] font-bold uppercase tracking-[0.22em] mb-[1em] outline-none"
-          style={{ color: theme.primaryColor }}
+          style={{ color: hasMedia ? '#ffffff' : theme.primaryColor, opacity: hasMedia ? 0.85 : 1 }}
           contentEditable suppressContentEditableWarning
         >
           {slide.content.subtitle}
@@ -42,7 +44,7 @@ export const SectionLayout: React.FC<LayoutProps> = ({
 
       <h1
         className="text-[3.4em] font-bold leading-[1.05] outline-none"
-        style={{ color: theme.headingColor, fontFamily: theme.fontFamilyHeading }}
+        style={{ color: hasMedia ? '#ffffff' : theme.headingColor, fontFamily: theme.fontFamilyHeading }}
         contentEditable suppressContentEditableWarning
       >
         {slide.content.title}
@@ -51,6 +53,7 @@ export const SectionLayout: React.FC<LayoutProps> = ({
       {slide.content.bodyText && (
         <p
           className="text-[1.05em] leading-relaxed opacity-80 mt-[0.9em] max-w-[34em] outline-none"
+          style={hasMedia ? { color: '#ffffff' } : undefined}
           contentEditable suppressContentEditableWarning
         >
           {slide.content.bodyText}

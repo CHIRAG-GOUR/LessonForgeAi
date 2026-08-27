@@ -190,7 +190,7 @@ export function buildCompanionHtml(
   const questions = Array.isArray(material.questions) ? material.questions : [];
   const totalMarks = questions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0);
 
-  const questionsHtml = questions.map((q, i) => {
+  const questionsHtml = questions.map((q) => {
     const optionsHtml = q.type === 'mcq' && Array.isArray(q.options) && q.options.length
       ? `<ol class="options" type="A">${q.options.map(o => `<li>${escapeHtml(o)}</li>`).join('')}</ol>`
       : '';

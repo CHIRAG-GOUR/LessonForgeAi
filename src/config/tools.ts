@@ -1275,7 +1275,10 @@ Output strictly in the required JSON schema.`,
           }
         }
       },
-      required: ['presentationTitle', 'targetAudience', 'tone', 'slides']
+      // 'narrative' is required for the same reason 'role' is: the model fills what a schema
+      // requires and skips what it does not, so an optional narrative simply never came back and
+      // the arc the planner was told to choose was never written down.
+      required: ['presentationTitle', 'targetAudience', 'tone', 'narrative', 'slides']
     } as Schema,
     exemplarInputs: {
       topic: 'The Future of Artificial Intelligence in Healthcare',

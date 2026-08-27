@@ -3,7 +3,7 @@ import { PresentationOutline, OutlineSlide } from '@/types/presentation-v2';
 import { ThemeId } from '@/lib/presentation-pro/themes';
 import ThemeGallery from './ThemeGallery';
 import { Button } from '@/components/ui/button';
-import { MoveUp, MoveDown, Trash2, Plus, Edit2, PlayCircle } from 'lucide-react';
+import { MoveUp, MoveDown, Trash2, Plus, Edit2, PlayCircle, Route } from 'lucide-react';
 
 interface OutlineEditorProps {
   outline: PresentationOutline;
@@ -40,6 +40,12 @@ export default function OutlineEditor({ outline, selectedThemeId, onThemeSelect,
     onUpdate({ ...outline, slides: updatedSlides });
   };
 
+  const slideCount = outline.slides?.length || 0;
+  // Read from where the teacher set it, on the form they came from.
+  const imageSource = typeof window !== 'undefined'
+    ? (() => { try { return localStorage.getItem('lessonforge_image_source') || 'generated'; } catch { return 'generated'; } })()
+    : 'generated';
+
   const addSlide = () => {
     const newSlide: OutlineSlide = {
       // Not `Math.random().toString(36).substring(7)`: that yields an empty string whenever the
@@ -64,19 +70,49 @@ export default function OutlineEditor({ outline, selectedThemeId, onThemeSelect,
               Review and edit your presentation blueprint before generating slides.
             </p>
           </div>
-          <Button 
-            onClick={onGenerateSlides}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md flex items-center gap-2"
-          >
-            <PlayCircle className="w-5 h-5" />
-            Generate Slides
-          </Button>
+          <div className="flex flex-col items-end gap-1">
+            <Button 
+              onClick={onGenerateSlides}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md flex items-center gap-2"
+            >
+              <PlayCircle className="w-5 h-5" />
+              Generate Slides
+            </Button>
+            {/* What the run will actually do, before it starts. Pictures are the slow and costly
+                part, and the setting that turns them off sits on the previous screen — so the
+                number is only useful here, where the teacher can still go back and change it. */}
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              {slideCount} slide{slideCount === 1 ? '' : 's'}
+              {imageSource === 'none'
+                ? ' · no pictures'
+                : imageSource === 'vault'
+                  ? ' · vault pictures only'
+                  : ` · up to ${slideCount} pictures`}
+            </span>
+          </div>
         </div>
 
         <ThemeGallery 
           selectedThemeId={selectedThemeId} 
           onSelectTheme={onThemeSelect} 
         />
+
+        {/* The arc the planner chose. It is what makes the deck read as one lesson rather than a
+            list of topics, and it was being generated and then never shown — so a teacher could
+            neither check it nor argue with it. */}
+        {outline.narrative && (
+          <div className="bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-900/50 rounded-xl p-4 mb-6">
+            <div className="flex items-start gap-2">
+              <Route className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mt-0.5 shrink-0" />
+              <div className="min-w-0">
+                <span className="block text-[11px] font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300 mb-0.5">
+                  How this lesson runs
+                </span>
+                <p className="text-sm text-indigo-900/90 dark:text-indigo-200/90 leading-relaxed">{outline.narrative}</p>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 mb-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -122,6 +158,23 @@ export default function OutlineEditor({ outline, selectedThemeId, onThemeSelect,
                     placeholder="Slide Title"
                   />
                   <div className="flex gap-2">
+                    {/* The slide's job in the lesson. Editable, because a teacher rearranging the
+                        outline is the person best placed to say what a slide is for. */}
+                    <select
+                      value={slide.role || ''}
+                      onChange={(e) => handleSlideChange(index, 'role', e.target.value)}
+                      title="What this slide is for in the lesson"
+                      className="text-xs bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 rounded-full px-3 py-1 border border-indigo-200 dark:border-indigo-800 focus:outline-none cursor-pointer"
+                    >
+                      <option value="">Role…</option>
+                      <option value="hook">Hook</option>
+                      <option value="context">Context</option>
+                      <option value="concept">Concept</option>
+                      <option value="example">Example</option>
+                      <option value="practice">Practice</option>
+                      <option value="check">Check</option>
+                      <option value="summary">Summary</option>
+                    </select>
                     <select 
                       value={slide.suggestedLayout || 'Standard'}
                       onChange={(e) => handleSlideChange(index, 'suggestedLayout', e.target.value)}

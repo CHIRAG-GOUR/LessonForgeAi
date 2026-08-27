@@ -19,11 +19,12 @@ import PresentationRenderer from '@/components/engine/PresentationRenderer';
 import OutlineEditor from '@/components/presentation-pro/OutlineEditor';
 import PresentationProRenderer from '@/components/presentation-pro/PresentationProRenderer';
 import { ThemeId } from '@/lib/presentation-pro/themes';
-import { PresentationOutline } from '@/types/presentation-v2';
+import { PresentationOutline, PresentationV2 } from '@/types/presentation-v2';
 import { normalizeOutline } from '@/lib/presentation-pro/normalize-outline';
 import { useAuth } from '@/lib/firebase/AuthContext';
 import { getGeneration, saveGeneration } from '@/lib/firebase/firestore';
 import { apiFetch } from '@/lib/api-client';
+import { cn } from '@/lib/utils';
 import { consumeEventStream } from '@/lib/streaming/protocol';
 import { parsePartialJson } from '@/lib/streaming/partial-json';
 import { normalizeOutput } from '@/lib/output/normalize';
@@ -86,6 +87,10 @@ function ToolView({ toolId }: { toolId: string }) {
   const [isLoading, setIsLoading] = useState(false);
   const [output, setOutput] = useState<Record<string, unknown> | null>(null);
   const [outline, setOutline] = useState<PresentationOutline | null>(null);
+  // A deck saved on a previous visit. Reopening from history used to return only the outline, so
+  // every slide had to be generated again — minutes of waiting and real spend for work that had
+  // already been done once.
+  const [savedDeck, setSavedDeck] = useState<PresentationV2 | null>(null);
   const [isGeneratingSlides, setIsGeneratingSlides] = useState(false);
   const [lastInputs, setLastInputs] = useState<Record<string, unknown> | null>(null);
   const [refinementPrompt, setRefinementPrompt] = useState("");
@@ -146,6 +151,13 @@ function ToolView({ toolId }: { toolId: string }) {
           if (doc && doc.output) {
             setOutput(doc.output as Record<string, unknown>);
             if (doc.inputs) setLastInputs(doc.inputs as Record<string, unknown>);
+            if (doc.deck) setSavedDeck(doc.deck as unknown as PresentationV2);
+            // For the Pro builder the stored output *is* the outline, and nothing was putting it
+            // back into outline state — so reopening one from history rendered an empty page
+            // regardless of what had been saved.
+            if (doc.toolId === 'presentation-pro') {
+              setOutline(normalizeOutline(doc.output));
+            }
             setGenerationId(doc.id || historyId);
             setIsLoading(false);
             return;
@@ -637,7 +649,14 @@ function ToolView({ toolId }: { toolId: string }) {
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 max-w-6xl mx-auto w-full px-4 md:px-8 py-6 space-y-6">
+      <div className={cn(
+        'flex-1 w-full py-6 space-y-6',
+        // A generated deck gets the window. Every other tool produces a document, which reads
+        // badly at full width, so those keep the measure.
+        isPresentationPro && (outline || savedDeck)
+          ? 'px-3 md:px-6'
+          : 'max-w-6xl mx-auto px-4 md:px-8'
+      )}>
         
         {/* Verification Warning */}
         {userData && userData.isVerified === false && (
@@ -770,7 +789,10 @@ function ToolView({ toolId }: { toolId: string }) {
 
         {/* OUTPUT RENDERED DOCUMENT VIEW */}
         {(output || outline) && (
-          <div className="space-y-6 max-w-5xl mx-auto">
+          <div className={cn(
+            'space-y-6',
+            isPresentationPro && (outline || savedDeck) ? 'w-full' : 'max-w-5xl mx-auto'
+          )}>
 
             {/* Still streaming — keep the checklist in view above the growing document */}
             {(isLoading || isRefining) && (
@@ -787,7 +809,13 @@ function ToolView({ toolId }: { toolId: string }) {
             
             {/* Output Component */}
             <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-2.5 sm:p-5 md:p-8 shadow-sm">
-              {isPresentationPro && outline && !isGeneratingSlides ? (
+              {/* A generation reopened with a saved deck goes straight to the deck. Sending it to
+                  the outline editor instead would leave the only way forward a "Generate Slides"
+                  button that rebuilds everything already saved — which is the cost the saving was
+                  there to avoid. */}
+              {isPresentationPro && savedDeck && outline ? (
+                <PresentationProRenderer outline={outline} selectedThemeId={selectedThemeId} toolId={tool.id} inputs={lastInputs} generationId={generationId} savedDeck={savedDeck} />
+              ) : isPresentationPro && outline && !isGeneratingSlides ? (
                 <OutlineEditor 
                   outline={outline}
                   selectedThemeId={selectedThemeId}
@@ -796,7 +824,7 @@ function ToolView({ toolId }: { toolId: string }) {
                   onGenerateSlides={() => setIsGeneratingSlides(true)} 
                 />
               ) : isPresentationPro && outline && isGeneratingSlides ? (
-                <PresentationProRenderer outline={outline} selectedThemeId={selectedThemeId} toolId={tool.id} inputs={lastInputs} generationId={generationId} />
+                <PresentationProRenderer outline={outline} selectedThemeId={selectedThemeId} toolId={tool.id} inputs={lastInputs} generationId={generationId} savedDeck={savedDeck} />
               ) : isPresentationTool && output ? (
                 <PresentationRenderer data={output} generationId={generationId} toolId={tool.id} inputs={lastInputs} />
               ) : (
